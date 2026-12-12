@@ -257,6 +257,7 @@
                 <span class="bl-meta">
                   <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ row.players }}</span>
                   <span><bl-icon name="clock" [size]="15" />{{ row.minutes }} min</span>
+                  @if (row.checkouts) { <span class="bl-checkouts"><bl-icon name="refresh" [size]="15" />{{ row.checkouts }}</span> }
                 </span>
               </span>
             </button>

@@ -563,6 +563,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 12 | Library "Most played (all time)" sort shows each copy's checkout count ("137 checkouts") |
 | Nov 23 | Library: New chip, "N new games since your last visit" banner and tab number (new games BGG adds between cons) |
 | Nov 23 | Every add-to-list button (Library, search, shelves, Most played, Friends' picks, a friend's list) shows a small "List" label under the round ＋ / ✓ |
 | Nov 23 | Screen readers: add-to-list, bell and map buttons no longer announce a pressed state on top of a label that already says it |

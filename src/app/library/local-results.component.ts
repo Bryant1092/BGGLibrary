@@ -1,3 +1,4 @@
+import { checkoutsText } from './checkouts-text';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { NetworkHealth } from '../service/network-health';
 import { timeout } from 'rxjs';
@@ -65,6 +66,7 @@ const STATUS_ALL_MAX = 120;
             <span class="bl-meta">
               <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ range(g.minPlayers, g.maxPlayers) }}</span>
               <span><bl-icon name="clock" [size]="15" />{{ range(g.minMinutes, g.maxMinutes) }} min</span>
+              @if (sort() === 'popular') { <span class="bl-checkouts"><bl-icon name="refresh" [size]="15" />{{ checkoutsText(g.checkouts) }}</span> }
             </span>
           </span>
         </button>
@@ -96,6 +98,8 @@ const STATUS_ALL_MAX = 120;
   `,
 })
 export class LocalResultsComponent {
+  /** "214 checkouts" (Most played sort). */
+  checkoutsText = checkoutsText;
   shelf = inject(ShelfService);
   private bgg = inject(BggService);
   private toast = inject(ToastService);

@@ -313,6 +313,8 @@ body {
 .bl-shelf { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
 .bl-meta { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--bl-muted); flex-wrap: wrap; }
 .bl-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+/* Most played (all time): the number the list is sorted by, so it stands out a little. */
+.bl-meta > .bl-checkouts { color: var(--bl-text); font-weight: 600; }
 .bl-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 13px; font-weight: 600; background: var(--bl-avail-bg); color: var(--bl-avail-fg); white-space: nowrap; }
 .bl-pill.out { background: var(--bl-out-bg); color: var(--bl-out-fg); }
 /* Recently viewed rows: a whole-row button, slightly smaller than search results. */

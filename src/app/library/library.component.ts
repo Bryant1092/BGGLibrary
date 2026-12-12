@@ -35,6 +35,7 @@ import { RatingControlsComponent } from '../shared/rating-controls.component';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
 import { NewGamesService } from '../service/new-games.service';
 import { parseTteDate } from '../util/time-ago';
+import { checkoutsText } from './checkouts-text';
 
 /**
  * 12 per page. Tabletop.Events' response time grows with page size (measured
@@ -294,6 +295,8 @@ export class LibraryComponent implements OnInit, OnDestroy {
       busy: busy.has(item.id),
       addLabel: ids.has(item.id) ? `Remove ${item.name} from ${list}` : `Add ${item.name} to ${list || 'a list'}`,
       /** New view only: "Added Wed · 2 copies", the NEW tag, and its week (rowGroups). */
+      /** Most played (all time) only: this copy's checkouts across every con (asked 2026-12-12). */
+      checkouts: this.filters().sort === 'popular' ? checkoutsText(item.checkout_count) : '',
       added: newestMode ? addedText(item, now, copies.get((item.name || '').trim().toLowerCase()) || 1) : '',
       newTag: newestMode && (parseTteDate(item.date_created)?.getTime() || 0) > tagSince,
       week: newestMode ? weekLabel(parseTteDate(item.date_created)?.getTime() || 0, now) : '',
@@ -729,3 +732,4 @@ export function addedText(item: Pick<BggItem, 'date_created'>, now: number, copi
     : { month: 'short', day: 'numeric', timeZone: 'America/Chicago' };
   return `Added ${new Date(ms).toLocaleDateString('en-US', opts)}${copies > 1 ? ` · ${copies} copies` : ''}`;
 }
+
