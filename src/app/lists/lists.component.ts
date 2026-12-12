@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
-import { scrolledPast } from '../util/scrolled';
+import { scrolledPast, scrollToTop } from '../util/scrolled';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -105,6 +105,9 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy';
   `,
 })
 export class ListsComponent implements OnInit, OnDestroy {
+  /** Tapping the page title scrolls back to the top, like an iPhone title bar (2026-12-12). */
+  toTop(): void { scrollToTop(); }
+
   private bggService = inject(BggService);
   private userService = inject(UserService);
   private gameService = inject(GameService);

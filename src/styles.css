@@ -195,6 +195,9 @@ body {
 .bl-title-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .bl-title-row img { width: 30px; height: 30px; border-radius: 8px; }
 .bl-title-row h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; flex: 1; }
+/* Tap the page title to go back to the top (2026-12-12). A shortcut like the iPhone title bar;
+   the same thing is a tap on the active tab, which screen readers reach as a link. */
+.bl-tap-top { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
 /* Library status badge in the header: tinted pill, two short lines, colored by state. */
 .bl-status {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; border-radius: 14px;

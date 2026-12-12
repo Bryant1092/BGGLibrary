@@ -88,6 +88,11 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   with no `aria-pressed` — never both (WAI-ARIA practice). The add buttons, the game sheet's bell
   and the map buttons change their labels, so they have no `aria-pressed` (fixed Nov 23). Filter
   chips and options keep one label and use `aria-pressed`.
+- **Getting back to the top of a long list:** tapping the tab you're already on scrolls to the
+  top (a second tap at the top focuses the page's search box), and so does tapping the page title.
+  These are the iPhone/Android habits; no floating "back to top" button, since the bottom right is
+  used by toasts. On iPhone, tapping the status bar (the clock) also works, because the pages
+  scroll the whole document. Keep pages scrolling the document (not an inner box) so it keeps working.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started
@@ -563,6 +568,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 12 | Back to the top: tap the tab you're on (again at the top = search box), or tap the page title (Library, My Lists, Alerts, Account) |
 | Dec 12 | Library "Most played (all time)" sort shows each copy's checkout count ("137 checkouts") |
 | Nov 23 | Library: New chip, "N new games since your last visit" banner and tab number (new games BGG adds between cons) |
 | Nov 23 | Every add-to-list button (Library, search, shelves, Most played, Friends' picks, a friend's list) shows a small "List" label under the round ＋ / ✓ |

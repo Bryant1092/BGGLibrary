@@ -1,3 +1,4 @@
+import { scrollToTop } from '../util/scrolled';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -80,7 +81,7 @@ import { currentOrNextConvention } from '../util/library-time';
       <header class="bl-header">
         <div class="bl-title-row">
           <img src="icons/icon-72x72.png" alt="" width="30" height="30">
-          <h1>Account</h1>
+          <h1 class="bl-tap-top" (click)="toTop()">Account</h1>
         </div>
       </header>
 
@@ -237,6 +238,9 @@ import { currentOrNextConvention } from '../util/library-time';
   `,
 })
 export class AccountComponent implements OnInit {
+  /** Tapping the page title scrolls back to the top, like an iPhone title bar (2026-12-12). */
+  toTop(): void { scrollToTop(); }
+
   private userService = inject(UserService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);

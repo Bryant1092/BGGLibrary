@@ -28,7 +28,7 @@ import { ConPopularComponent } from '../shared/con-popular.component';
 import { LocalResultsComponent } from './local-results.component';
 import { LocalSearchService } from '../service/local-search.service';
 import { ConCheckoutsService } from '../service/con-checkouts.service';
-import { revealControls, scrolledPast } from '../util/scrolled';
+import { revealControls, scrolledPast, scrollToTop } from '../util/scrolled';
 import { PrizeService } from '../service/prize.service';
 import { InViewDirective } from '../shared/in-view.directive';
 import { RatingControlsComponent } from '../shared/rating-controls.component';
@@ -97,6 +97,9 @@ export class LibraryPageState {
   templateUrl: './library.component.html',
 })
 export class LibraryComponent implements OnInit, OnDestroy {
+  /** Tapping the page title scrolls back to the top, like an iPhone title bar (2026-12-12). */
+  toTop(): void { scrollToTop(); }
+
   private bggService = inject(BggService);
   private userService = inject(UserService);
   private gameService = inject(GameService);

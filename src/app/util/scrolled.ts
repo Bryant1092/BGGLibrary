@@ -25,3 +25,16 @@ export function revealControls(input?: HTMLInputElement): void {
   input?.focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+/**
+ * Back to the top of the page (2026-12-12): tapping the tab you're already on, or a page's title,
+ * like native iPhone and Android apps. Smooth unless the phone asks for reduced motion.
+ * Returns false when the page was already at the top, so the caller can do something else
+ * (the tab bar then puts the cursor in the page's search box).
+ */
+export function scrollToTop(): boolean {
+  if (typeof window === 'undefined' || window.scrollY <= 4) return false;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  return true;
+}

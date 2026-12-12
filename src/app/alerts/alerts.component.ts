@@ -1,3 +1,4 @@
+import { scrollToTop } from '../util/scrolled';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -50,7 +51,7 @@ const REFRESH_MS = 2 * 60_000;
       <header class="bl-header">
         <div class="bl-title-row">
           <img src="icons/icon-72x72.png" alt="" width="30" height="30">
-          <h1>Alerts</h1>
+          <h1 class="bl-tap-top" (click)="toTop()">Alerts</h1>
         </div>
         <app-offline-bar />
       </header>
@@ -130,6 +131,9 @@ const REFRESH_MS = 2 * 60_000;
   `,
 })
 export class AlertsComponent implements OnInit, OnDestroy {
+  /** Tapping the page title scrolls back to the top, like an iPhone title bar (2026-12-12). */
+  toTop(): void { scrollToTop(); }
+
   private alertsService = inject(AlertsService);
   private bgg = inject(BggService);
   private desk = inject(DeskActivity);

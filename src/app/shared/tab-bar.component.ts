@@ -5,6 +5,7 @@ import { ConInfoService } from '../service/con-info.service';
 import { FriendsService } from '../service/friends.service';
 import { AlertsService } from '../service/alerts.service';
 import { IconComponent } from './icon.component';
+import { scrollToTop } from '../util/scrolled';
 
 /**
  * Bottom navigation (Library / My Lists / Events / Alerts / Account), replacing the top navbar
@@ -26,18 +27,18 @@ import { IconComponent } from './icon.component';
   template: `
     <nav class="bl-tabbar" aria-label="Main">
       <!-- Games added to the library since you last opened the New view (NewGamesService, 2026-11-23). -->
-      <a routerLink="/library/home" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="libraryLabel()">
+      <a routerLink="/library/home" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="libraryLabel()">
         <span class="bl-tab-icon">
           <bl-icon name="grid" [size]="24" />
           @if (newGames()) { <span class="bl-count" aria-hidden="true">{{ newGames() > 9 ? '9+' : newGames() }}</span> }
         </span>
         Library
       </a>
-      <a routerLink="/library/user" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <a routerLink="/library/user" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)">
         <bl-icon name="list" [size]="24" />My Lists
       </a>
       <!-- The visible number is hidden from screen readers; the link's label says it in words instead. -->
-      <a routerLink="/events" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="eventsLabel()">
+      <a routerLink="/events" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="eventsLabel()">
         <span class="bl-tab-icon">
           <bl-icon name="calendar" [size]="24" />
           @if (unread()) { <span class="bl-count" aria-hidden="true">{{ unread() > 9 ? '9+' : unread() }}</span> }
@@ -45,7 +46,7 @@ import { IconComponent } from './icon.component';
         Events
       </a>
       <!-- "Game is back" alerts not seen yet (AlertsService; added 2026-11-20). Opening the tab clears it. -->
-      <a routerLink="/alerts" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="alertsLabel()">
+      <a routerLink="/alerts" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="alertsLabel()">
         <span class="bl-tab-icon">
           <bl-icon name="bellOutline" [size]="24" />
           @if (alerts()) { <span class="bl-count" aria-hidden="true">{{ alerts() > 9 ? '9+' : alerts() }}</span> }
@@ -53,7 +54,7 @@ import { IconComponent } from './icon.component';
         Alerts
       </a>
       <!-- Friend requests waiting for an answer: same number badge as Events. -->
-      <a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="accountLabel()">
+      <a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="accountLabel()">
         <span class="bl-tab-icon">
           <bl-icon name="user" [size]="24" />
           @if (requests()) { <span class="bl-count" aria-hidden="true">{{ requests() > 9 ? '9+' : requests() }}</span> }
@@ -71,6 +72,17 @@ export class TabBarComponent {
     return n ? `Library, ${n} new ${n === 1 ? 'game' : 'games'}` : null;
   });
   constructor() { this.newGamesService.refresh(); }
+
+  /**
+   * Tapping the tab you're already on scrolls back to the top, where search and filters are
+   * (asked 2026-12-12; the iPhone/Android habit, built into iOS 18 tab bars). Tapping it again
+   * at the top puts the cursor in the page's search box. Other tabs just navigate as before.
+   */
+  retap(event: MouseEvent): void {
+    const tab = event.currentTarget as HTMLElement;
+    if (!tab.classList.contains('active')) return;
+    if (!scrollToTop()) document.querySelector<HTMLInputElement>('main .bl-search input, .bl-search input')?.focus();
+  }
   private info = inject(ConInfoService);
   unread = this.info.unreadCount;
   private friends = inject(FriendsService);
