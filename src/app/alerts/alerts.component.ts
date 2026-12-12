@@ -51,7 +51,7 @@ const REFRESH_MS = 2 * 60_000;
       <header class="bl-header">
         <div class="bl-title-row">
           <img src="icons/icon-72x72.png" alt="" width="30" height="30">
-          <h1 class="bl-tap-top" (click)="toTop()">Alerts</h1>
+          <h1><button type="button" class="bl-tap-top" (click)="toTop()" [attr.aria-label]="'Alerts, back to top'">Alerts</button></h1>
         </div>
         <app-offline-bar />
       </header>

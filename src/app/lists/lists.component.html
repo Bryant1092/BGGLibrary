@@ -2,7 +2,7 @@
   <header class="bl-header">
     <div class="bl-title-row">
       <img src="icons/icon-72x72.png" alt="" width="30" height="30">
-      <h1 class="bl-tap-top" (click)="toTop()">My Lists</h1>
+      <h1><button type="button" class="bl-tap-top" (click)="toTop()" [attr.aria-label]="'My Lists, back to top'">My Lists</button></h1>
       @if (scrolled() && view() === 'lists' && selectedList(); as list) {
         <!-- The list picker scrolled away: the list's name stays reachable here (audit 2026-11-20). -->
         <button type="button" class="bl-title-list" (click)="sheet.set('lists')" [attr.aria-label]="'Showing ' + list.name + '. Change list'">

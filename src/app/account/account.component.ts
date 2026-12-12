@@ -81,7 +81,7 @@ import { currentOrNextConvention } from '../util/library-time';
       <header class="bl-header">
         <div class="bl-title-row">
           <img src="icons/icon-72x72.png" alt="" width="30" height="30">
-          <h1 class="bl-tap-top" (click)="toTop()">Account</h1>
+          <h1><button type="button" class="bl-tap-top" (click)="toTop()" [attr.aria-label]="'Account, back to top'">Account</button></h1>
         </div>
       </header>
 
