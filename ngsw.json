@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1795485552994,
+  "timestamp": 1797092202050,
   "index": "/BGGLibrary/index.html",
   "assetGroups": [
     {
@@ -13,7 +13,9 @@
       "urls": [
         "/BGGLibrary/chunk-2723TRHO.js",
         "/BGGLibrary/chunk-2NHZT3G7.js",
+        "/BGGLibrary/chunk-2W22TYS7.js",
         "/BGGLibrary/chunk-5GUZS3CZ.js",
+        "/BGGLibrary/chunk-7WDWXGO2.js",
         "/BGGLibrary/chunk-ACKELEN3.js",
         "/BGGLibrary/chunk-C3SV4VWF.js",
         "/BGGLibrary/chunk-CK5ISP6D.js",
@@ -22,11 +24,9 @@
         "/BGGLibrary/chunk-DP67Y6XB.js",
         "/BGGLibrary/chunk-EQHXX5TE.js",
         "/BGGLibrary/chunk-EUNU5NQQ.js",
-        "/BGGLibrary/chunk-FKCOC3ZJ.js",
         "/BGGLibrary/chunk-JWTPXETJ.js",
         "/BGGLibrary/chunk-KDHVGNBH.js",
         "/BGGLibrary/chunk-L34GGDOX.js",
-        "/BGGLibrary/chunk-LSR6I7JH.js",
         "/BGGLibrary/chunk-M547L7BD.js",
         "/BGGLibrary/chunk-MFC3ZYJF.js",
         "/BGGLibrary/chunk-N54GGJ4H.js",
@@ -45,10 +45,10 @@
         "/BGGLibrary/chunk-ZFRUVEG4.js",
         "/BGGLibrary/favicon.ico",
         "/BGGLibrary/index.html",
-        "/BGGLibrary/main-VQB4GXVS.js",
+        "/BGGLibrary/main-HF3WUYAB.js",
         "/BGGLibrary/manifest.webmanifest",
         "/BGGLibrary/polyfills-RP2QB4T4.js",
-        "/BGGLibrary/styles-P4UMIFTV.css"
+        "/BGGLibrary/styles-XDGPIBRC.css"
       ],
       "patterns": []
     },
@@ -216,7 +216,9 @@
     "/BGGLibrary/apple-touch-icon.png": "6704c2a082a1b18b632fb5426b4eb893440afc01",
     "/BGGLibrary/chunk-2723TRHO.js": "74d386e2d9736371430297c59a473825ae190197",
     "/BGGLibrary/chunk-2NHZT3G7.js": "8d8fee22f78bd43f5db29224b51b2af847e4b26d",
+    "/BGGLibrary/chunk-2W22TYS7.js": "2bfb8ff97c2258754c81de713b418d9386f7491a",
     "/BGGLibrary/chunk-5GUZS3CZ.js": "f67aa5e4f6df3a25cbff3d393bf7ae919959e448",
+    "/BGGLibrary/chunk-7WDWXGO2.js": "0d51fdaa165812d6f0882cb99f5d37b4b8c5654b",
     "/BGGLibrary/chunk-ACKELEN3.js": "b17e175d65a322e6bd558769190fe4c33d121b71",
     "/BGGLibrary/chunk-C3SV4VWF.js": "070552588e47567cb11827bcb61b03405d828c8e",
     "/BGGLibrary/chunk-CK5ISP6D.js": "3a5be7298c5bd5202cd298f446148a4abf9e46f3",
@@ -225,11 +227,9 @@
     "/BGGLibrary/chunk-DP67Y6XB.js": "c8e111c333402868063d4de1104d1dc800c57c9f",
     "/BGGLibrary/chunk-EQHXX5TE.js": "4f7f7911f7035d59092db4231e6901410721940a",
     "/BGGLibrary/chunk-EUNU5NQQ.js": "676e47c9bf6d63fc2475e0a5f4f7af23576eabbd",
-    "/BGGLibrary/chunk-FKCOC3ZJ.js": "0dc7b4ff52a52a6b48aee7853449be6010fe494e",
     "/BGGLibrary/chunk-JWTPXETJ.js": "bf75ef92d27114431939f110203dafd0df994aa9",
     "/BGGLibrary/chunk-KDHVGNBH.js": "3d47fd055bcafcdae533060cfa5e579b0ceae88b",
     "/BGGLibrary/chunk-L34GGDOX.js": "fa6a1c9f7bafd6c9d3db297a0555a58e4952a971",
-    "/BGGLibrary/chunk-LSR6I7JH.js": "2f1ee7e6adf06a27f5b686d6b4d01c6edb983430",
     "/BGGLibrary/chunk-M547L7BD.js": "29cd564f1c90e7eaa80ae02c0d74e3e5aa32a75a",
     "/BGGLibrary/chunk-MFC3ZYJF.js": "9d65ba49c548a44a8ca160d9bcc906b223fcbe4d",
     "/BGGLibrary/chunk-N54GGJ4H.js": "73b4388e24c34e0c48b17ec0107259262b4178e5",
@@ -255,8 +255,8 @@
     "/BGGLibrary/icons/icon-512x512.png": "d24a09790572ab7b9b1fba5e357411f0495c259b",
     "/BGGLibrary/icons/icon-72x72.png": "386e78d6dc23614566cd68c5fd03c720e3c10241",
     "/BGGLibrary/icons/icon-96x96.png": "370da15df6d29df497952d29078b3d6774993e15",
-    "/BGGLibrary/index.html": "5ee75b8d5a2759197d4e477a7346b89f551c3b76",
-    "/BGGLibrary/main-VQB4GXVS.js": "bc69e8eaeede743c1ded4669b4d5ed6ee933b6b4",
+    "/BGGLibrary/index.html": "df26604195a96ced67a3efc910ec17874670ff55",
+    "/BGGLibrary/main-HF3WUYAB.js": "9f66ae9e0832bd96319cd52808f05787d70c5dc0",
     "/BGGLibrary/manifest.webmanifest": "02fd681aa859fb7e11b7fcdf99d3a14607b751db",
     "/BGGLibrary/maps/bggcon-2026/floor-atrium.svg": "262ac9a949ed9a1c472dce0b630ad01745057a90",
     "/BGGLibrary/maps/bggcon-2026/floor-exhibition.svg": "e22a76e06b91fb3ee2e76e7868ee486b036018c2",
@@ -349,7 +349,7 @@
     "/BGGLibrary/shelves/x.json": "7acedd55964750bab246f15ba63d2304022a4018",
     "/BGGLibrary/shelves/y.json": "896351df380ea0d53d217c4ca98faf77d5674d10",
     "/BGGLibrary/shelves/z.json": "8383f8c74c73cbeaee81b978be7da1070314b54d",
-    "/BGGLibrary/styles-P4UMIFTV.css": "c9e9e087ebd9801785a21d616b8e16878d395f9c"
+    "/BGGLibrary/styles-XDGPIBRC.css": "ec5c14deb6ca12be16401ac65265e506c55ae2b8"
   },
   "navigationUrls": [
     {
