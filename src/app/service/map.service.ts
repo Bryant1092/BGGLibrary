@@ -57,6 +57,11 @@ export class MapService {
   /** Every con that has a map, for the switcher. */
   readonly mapNames = Object.keys(VENUE_MAPS);
 
+  /** The current/next con's name (what the map shows when nothing else is picked). */
+  currentName(): string | undefined {
+    return currentOrNextConvention()?.name;
+  }
+
   /** The con whose map is shown: the picked one, else the current/next con. */
   mapName(): string | undefined {
     const o = this.override();
@@ -68,16 +73,6 @@ export class MapService {
   maps(): ConventionMaps | undefined {
     const name = this.mapName();
     return name ? VENUE_MAPS[name] : undefined;
-  }
-
-  /**
-   * Switch the open map to another con's. The viewer reads its map once when it opens, so it's
-   * closed and reopened on the new one (on its home floor, nothing selected).
-   */
-  switchTo(name: string): void {
-    this.override.set(name === currentOrNextConvention()?.name ? null : name);
-    this.request.set(null);
-    setTimeout(() => this.request.set({}));
   }
 
   show(request: MapRequest): void {

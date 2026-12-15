@@ -1,5 +1,5 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, signal, untracked, viewChild } from '@angular/core';
-import { FloorId, PlaceKind, Pt, VenueBooth, VenueMark, VenueRoom } from '../config/venue-maps';
+import { ConventionMaps, FloorId, PlaceKind, Pt, VenueBooth, VenueMark, VenueRoom } from '../config/venue-maps';
 import { EventsService } from '../service/events.service';
 import { MapService } from '../service/map.service';
 import { ToastService } from '../service/toast.service';
@@ -110,9 +110,8 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; font-size: 14px; font-weight: 600; white-space: nowrap; border: 1.5px solid var(--bl-hair); background: var(--bl-surface); color: var(--bl-text); }
     .chip.on { border-color: var(--bl-accent); background: var(--bl-accent); color: #fff; }
     /* Con picker chip: the select fills the chip, the chevron sits on top without taking taps. */
-    .con-pick { position: relative; padding: 0 34px 0 0; border-color: var(--bl-accent); }
-    .con-pick select { appearance: none; -webkit-appearance: none; height: 100%; padding: 0 0 0 14px; border: 0; background: transparent; color: var(--bl-accent-text); font: inherit; font-size: 14px; font-weight: 800; }
-    .con-pick bl-icon { position: absolute; right: 12px; pointer-events: none; color: var(--bl-accent-text); }
+    /* Con chips (map switcher): the picked one filled dark so it reads apart from the orange filters. */
+    .con-chip.on { border-color: var(--bl-text); background: var(--bl-text); color: var(--bl-surface); }
     .chip .dot { width: 10px; height: 10px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, .25); }
 
     .viewport { position: relative; flex: 1; overflow: hidden; touch-action: none; background: var(--bl-surface); cursor: grab; }
@@ -242,17 +241,14 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
       </div>
       @if (!listOpen()) {
         <div class="chips" role="radiogroup" aria-label="Highlight">
-          <!-- Temporary: look at any con's map (config/features.ts SHOW_MAP_SWITCHER). A native select:
-               iPhone shows its own picker wheel, and it's announced as a popup button. -->
+          <!-- Temporary: look at any con's map (config/features.ts SHOW_MAP_SWITCHER). One chip per con
+               (a native dropdown didn't switch on iPhone, 2026-12-15); the map switches in place. -->
           @if (showSwitcher) {
-            <label class="chip con-pick">
-              <span class="visually-hidden">Convention map</span>
-              <!-- [selected] per option: a [value] on the select is set before its options exist, so it showed the first con. -->
-              <select (change)="service.switchTo($any($event.target).value)">
-                @for (n of service.mapNames; track n) { <option [value]="n" [selected]="n === service.mapName()">{{ n }}</option> }
-              </select>
-              <bl-icon name="chevronDown" [size]="16" [stroke]="2.4" />
-            </label>
+            @for (n of service.mapNames; track n) {
+              <button type="button" class="chip con-chip" [class.on]="n === mapName()" [attr.aria-pressed]="n === mapName()" (click)="switchCon(n)">
+                <bl-icon name="map" [size]="15" [stroke]="2.3" /> {{ n }}
+              </button>
+            }
           }
           <!-- Your starred events today, first: the rooms you're headed to (only when there are some). -->
           @if (myEventsToday().length) {
@@ -459,7 +455,21 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
 
   /** Only created when a request is set for a convention with maps (see AppComponent). */
-  readonly maps = this.service.maps()!;
+  // Read live (a getter over the service's signal), so switching cons updates every view in place.
+  get maps(): ConventionMaps { return this.service.maps()!; }
+  mapName = computed(() => { this.service.override(); return this.service.mapName(); });
+
+  /** Switch the open map to another con's map (temporary switcher): home floor, nothing selected. */
+  switchCon(name: string): void {
+    if (name === this.mapName()) return;
+    this.service.override.set(name === this.service.currentName() ? null : name);
+    this.clearSelection(); this.kindHighlight.set(null); this.filter.set('all');
+    this.keyOpen.set(false); this.notesOpen.set(false);
+    this.pendingView = 'fit';
+    const home = this.maps.home ?? 'L';
+    if (home !== this.floorId()) this.floorId.set(home);
+    else requestAnimationFrame(() => this.applyPendingView());
+  }
   readonly filters = FILTERS;
   readonly showSwitcher = SHOW_MAP_SWITCHER && this.service.mapNames.length > 1;
 
