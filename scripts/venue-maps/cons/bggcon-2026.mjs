@@ -21,6 +21,8 @@ export default {
   MARKS: [
     { floor: 'E', kind: 'elev', x: 257.6, y: 492.2 }, // by the Marsalis Hall entrance (The Connection)
     { floor: 'L', kind: 'elev', x: 266.8, y: 328.7 }, // beside the restrooms west of Reunion Ballroom
+    { floor: '3', kind: 'elev', x: 273.7, y: 321.8 }, // the middle of the six cars on the Third level
+    { floor: 'A', kind: 'esc', x: 191, y: 622.5 },    // top of the escalator running from the Atrium star
   ],
   // Icons moved from where the PDF-label pass put them (owner's circles and arrows, 2026-12-15).
   // near = where it was; to = where it goes. Elevators: the middle of their cars on the plan.
