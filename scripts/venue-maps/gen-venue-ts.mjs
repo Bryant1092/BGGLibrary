@@ -100,6 +100,10 @@ export interface VenueBooth { num: string; name: string; logo: string; poly: Pt[
 export interface VenueMark {
   floor: FloorId; kind: 'elev' | 'esc' | 'wc' | 'stairs' | 'food' | 'text'; x: number; y: number;
   text?: string; title?: string; detail?: string; hours?: [string, string][];
+  /** Price range from the menus, e.g. "Breakfast $12–25 · lunch $14–21". */
+  prices?: string;
+  /** Links to the place's own menus (opened on its website). */
+  menus?: { label: string; url: string }[];
   /** Hours in words when they differ by day (shown instead of Open/Closed). */
   hoursNote?: string;
   /** Degrees, for a place name the plan prints turned (e.g. -90 = reading upward). */

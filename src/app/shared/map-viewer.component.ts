@@ -161,14 +161,14 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .key-tap { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--bl-hair); background: transparent; color: var(--bl-text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; }
     .key-show { margin-left: auto; display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--bl-accent-text); }
     /* "More places to play": same spot as the highlight pill, quieter (surface with accent text). */
-    .more-btn { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 84px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .more-btn { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 144px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .note { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--bl-hair); }
     .note strong { font-size: 17px; }
     .note span { font-size: 15px; line-height: 20px; color: var(--bl-text); }
     .note-go { align-self: flex-start; min-height: 44px; margin: 0 0 -8px -4px; padding: 0 4px; display: flex; align-items: center; gap: 2px; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 700; color: var(--bl-accent-text); }
     .hl-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Starts just right of the floor buttons (which it sits beside) so it gets the full width left. */
-    .hl-pill { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 84px); display: flex; align-items: center; gap: 2px; padding: 0 2px 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; background: var(--bl-accent); color: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .2); }
+    .hl-pill { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 144px); display: flex; align-items: center; gap: 2px; padding: 0 2px 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; background: var(--bl-accent); color: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .2); }
     .hl-pill .icon-btn { color: #fff; }
     .key-sheet p { margin: 12px 0 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
     .pin { position: absolute; width: 44px; height: 44px; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--inv, 1)); border: 3px solid var(--bl-accent); box-shadow: 0 0 0 3px #fff; pointer-events: none; }
@@ -207,6 +207,8 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .vm-floor-links { display: flex; flex-wrap: wrap; gap: 6px; }
     .vm-floor-links button { height: 36px; padding: 0 12px; border-radius: 18px; border: 1.5px solid var(--bl-hair); background: var(--bl-surface); color: var(--bl-text); font-size: 14px; font-weight: 600; }
     .vm-floor-links button.on { border-color: var(--bl-accent); color: var(--bl-accent-text); }
+    .vm-menus { display: flex; flex-wrap: wrap; gap: 8px; }
+    .vm-menus a { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 22px; border: 1.5px solid var(--bl-accent); color: var(--bl-accent-text); font-size: 15px; font-weight: 700; text-decoration: none; }
     .vm-actions { display: flex; gap: 8px; }
     .vm-actions button { flex: 1; height: 44px; border-radius: 12px; font-size: 15px; font-weight: 700; border: 1.5px solid var(--bl-accent); background: transparent; color: var(--bl-accent-text); }
     .vm-actions button:first-child { background: var(--bl-accent); color: #fff; }
@@ -361,6 +363,14 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
           @if (c.lines.length) {
             <div class="vm-lines">
               @for (l of c.lines; track $index) { <div><b [class.live]="l.live">{{ l.tag }}</b><span>{{ l.text }}</span></div> }
+            </div>
+          }
+          @if (c.menus.length) {
+            <!-- Real links to the hotel's menu PDFs (they keep them current); need internet. -->
+            <div class="vm-menus">
+              @for (m of c.menus; track m.url) {
+                <a [href]="m.url" target="_blank" rel="noopener" [attr.aria-label]="(m.label === 'Menu' ? 'Menu' : m.label + ' menu') + ', opens the hotel website'"><bl-icon name="external" [size]="15" [stroke]="2.3" /> {{ m.label === 'Menu' ? 'Menu' : m.label }}</a>
+              }
             </div>
           }
           @if (c.floorLinks.length > 1) {
@@ -842,13 +852,15 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       if (kind === 'food') lines.push(mark.hoursNote ? { tag: 'Hours', text: mark.hoursNote, live: false } : this.hoursLine(mark.hours, now));
       if (mark.detail) lines.push({ tag: kind === 'food' ? 'Serves' : kind === 'stairs' || kind === 'elev' || kind === 'esc' ? 'Goes' : 'Info', text: mark.detail, live: false });
       share('mark:' + markId(mark), title, where);
-      return { title, where, logo: '', color: '', kind: kind as PictogramKind | null, lines, floorLinks: [], actions };
+      // Price range from the menus, and links to the restaurant's own menus (opened on its website).
+      if (mark.prices) lines.push({ tag: 'Prices', text: mark.prices, live: false });
+      return { title, where, logo: '', color: '', kind: kind as PictogramKind | null, lines, floorLinks: [], actions, menus: mark.menus ?? [] };
     }
     if (booths.length) {
       const b = booths[0];
       if (this.service.onExhibitor) actions.push({ label: 'Exhibitor details', run: () => { this.service.onExhibitor?.(b.num); this.close(); } });
       share('booth:' + b.num, b.name || 'Booth ' + b.num, `Booth ${b.num}`);
-      return { title: b.name || 'Booth ' + b.num, where: `Booth ${b.num} · Exhibit hall (Marsalis A)`, logo: b.logo, color: '#fff', kind: null as PictogramKind | null, lines: this.boothLines(b, now), floorLinks: [], actions };
+      return { title: b.name || 'Booth ' + b.num, where: `Booth ${b.num} · Exhibit hall (Marsalis A)`, logo: b.logo, color: '#fff', kind: null as PictogramKind | null, lines: this.boothLines(b, now), floorLinks: [], actions, menus: [] as { label: string; url: string }[] };
     }
     if (rooms.length) {
       const first = rooms[0]; const tte = [...new Set(rooms.flatMap(r => r.tte))];
@@ -861,7 +873,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       // One room: "Meet me here" (several selected, e.g. My events, isn't one spot to meet at).
       if (rooms.length === 1) share('room:' + first.id, title, where);
       return {
-        title, where, logo: '', color: KIND_COLORS[first.kind], kind: null as PictogramKind | null, lines: this.roomLines(rooms, tte, now), actions,
+        title, where, logo: '', color: KIND_COLORS[first.kind], kind: null as PictogramKind | null, lines: this.roomLines(rooms, tte, now), actions, menus: [] as { label: string; url: string }[],
         floorLinks: floors.map(id => { const here = rooms.filter(r => r.floor === id); return { id, text: floorName(id).replace(/ \(.*\)/, '') + ' · ' + (here.length === 1 ? here[0].sub.split(' · ')[0] : here.length + ' rooms') }; }),
       };
     }
@@ -869,7 +881,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     if (p) {
       const label = this.selectionLabel() || 'Here';
       if (this.service.onEventsHere && this.selectionLabel()) actions.push({ label: 'Events here', run: () => { this.service.onEventsHere?.(label); this.close(); } });
-      return { title: label, where: floorName(p.floor), logo: '', color: 'var(--bl-accent)', kind: null as PictogramKind | null, lines: [], floorLinks: [], actions };
+      return { title: label, where: floorName(p.floor), logo: '', color: 'var(--bl-accent)', kind: null as PictogramKind | null, lines: [], floorLinks: [], actions, menus: [] as { label: string; url: string }[] };
     }
     return null;
   });
