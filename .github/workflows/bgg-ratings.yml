@@ -6,6 +6,11 @@ name: BGG ratings (manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      test_ids:
+        description: 'Test only: BGG ids (e.g. 13,822) to fetch and print; nothing is saved'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -26,16 +31,20 @@ jobs:
       - name: Download from BGG
         env:
           BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+          BGG_TEST_IDS: ${{ inputs.test_ids }}
         run: node scripts/bgg-ratings.mjs
       - name: Save to the app
+        if: inputs.test_ids == ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/bgg/ratings.json
+          # ratings.json + details/ (game descriptions etc., added 2026-12-15)
+          git add public/bgg/
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "BGG ratings refreshed $(date -u +%Y-%m-%d)"
           git push origin HEAD:feature/redesign
       - name: Publish the app with the new ratings
+        if: inputs.test_ids == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy-pages.yml --ref feature/redesign

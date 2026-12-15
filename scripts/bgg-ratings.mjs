@@ -11,8 +11,17 @@
 //  - 202 (queued) / 429 / 5xx: wait and retry with a growing pause, then give up on that batch.
 // Library list: Tabletop.Events' public API (same source as npm run shelves), only for the BGG ids.
 //
-// Output: { fetchedAt, source, games: { "<bggId>": [avgRating, weight, rank, bestMin, bestMax, ratings] } }
-// avgRating 0–10 (1 decimal), weight 1–5 (2 decimals), rank 0 = not ranked, best* 0 = no poll result.
+// Output (2026-12-15: categories, mechanics, expansions and details added for the game pop-up):
+//  public/bgg/ratings.json  { fetchedAt, source, fields, games: { "<bggId>": [avgRating, weight, rank, bestMin,
+//     bestMax, ratings, isExpansion, tags, expansions, bases] }, tags: { "<tagId>": [name, 'c' | 'm'] } }
+//     avgRating 0–10 (1 decimal), weight 1–5 (2 decimals), rank 0 = not ranked, best* 0 = no poll result;
+//     tags = category and mechanic ids; expansions = this game's expansions that are IN the library (BGG lists
+//     every promo ever made, up to hundreds); bases = the base games an expansion needs. Loaded at start,
+//     because the Library's filters and sorts need every game's numbers.
+//  public/bgg/details/<bggId % 32>.json  { "<bggId>": { d, age, year, img, lang, des, bn } } — description,
+//     minimum age, year, full-size cover, language dependence (BGG poll, 1–5), designers, base game names.
+//     Split in 32 files so opening a game downloads ~1/32 of the text, not all 8 MB.
+// Test without saving (prints what was parsed): BGG_TEST_IDS=13,822 node scripts/bgg-ratings.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const TOKEN = process.env.BGG_TOKEN;
@@ -21,6 +30,8 @@ if (!TOKEN) { console.error('BGG_TOKEN is not set'); process.exit(1); }
 const LIBRARY = 'https://tabletop.events/api/library/0AEB11DA-2B7D-11EC-B400-855F800FD618/librarygames';
 const BGG = 'https://boardgamegeek.com/xmlapi2/thing'; // no "www": BGG says it can break authorization
 const BATCH = 20, GAP_MS = 5000;
+const CHUNKS = 32; // details files; must match BggDataService.CHUNKS in the app
+const TEST_IDS = (process.env.BGG_TEST_IDS || '').split(',').map(Number).filter(n => n > 0);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 1. Every BGG id in the library (in circulation), from Tabletop.Events, 4 pages at a time.
@@ -63,6 +74,23 @@ async function bggBatch(ids) {
 
 // 3. The few fields we show, from BGG's XML (no XML library needed for these flat attributes).
 const attr = (s, re) => { const m = s.match(re); return m ? m[1] : ''; };
+// BGG's text is XML-escaped HTML-escaped text (e.g. "&amp;mdash;", "&#10;" for line breaks): undo both.
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…',
+  rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', bull: '•', eacute: 'é', egrave: 'è', uuml: 'ü', ouml: 'ö', auml: 'ä',
+  times: '×', deg: '°', copy: '©', reg: '®', trade: '™', middot: '·', laquo: '«', raquo: '»', ntilde: 'ñ', aacute: 'á', oacute: 'ó', iacute: 'í', uacute: 'ú' };
+const decodeOnce = t => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
+  e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : NAMED[e.toLowerCase()] ?? m);
+const decode = t => decodeOnce(decodeOnce(t));
+const DESC_MAX = 1500; // the pop-up shows ~300 characters with "More"; longer text is cut at a sentence
+function shortDesc(text) {
+  const t = decode(text).replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (t.length <= DESC_MAX) return t;
+  const cut = t.slice(0, DESC_MAX), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n'));
+  return (end > DESC_MAX / 2 ? cut.slice(0, end + 1) : cut.trimEnd() + '…');
+}
+const tagNames = {};
+const details = {};
+let libraryIdSet = new Set();
 function parse(xml, out) {
   for (const item of xml.split('<item ').slice(1)) {
     const id = Number(attr(item, /^[^>]*\bid="(\d+)"/));
@@ -84,11 +112,40 @@ function parse(xml, out) {
     // Fewer than 10 votes isn't a real "best with": leave it blank.
     const bestMin = votes >= 10 && best.length ? Math.min(...best) : 0;
     const bestMax = votes >= 10 && best.length ? Math.max(...best) : 0;
-    out[id] = [Math.round(avg * 10) / 10, Math.round(weight * 100) / 100, rank, bestMin, bestMax, ratings];
+    // Categories (Party Game, Fantasy…) and mechanics (Cooperative Game, Deck Building…) as ids + one name list.
+    const links = [...item.matchAll(/<link type="(boardgamecategory|boardgamemechanic|boardgameexpansion|boardgamedesigner)" id="(\d+)" value="([^"]*)"( inbound="true")?/g)];
+    const tags = [];
+    for (const [, type, tid, name] of links) {
+      if (type !== 'boardgamecategory' && type !== 'boardgamemechanic') continue;
+      tagNames[tid] = [decode(name), type === 'boardgamecategory' ? 'c' : 'm'];
+      tags.push(Number(tid));
+    }
+    const isExp = /^[^>]*type="boardgameexpansion"/.test(item) ? 1 : 0;
+    // On a base game, expansion links point to its expansions; on an expansion, inbound links point to its base games.
+    const exps = links.filter(l => l[1] === 'boardgameexpansion' && !l[4] && (TEST_IDS.length || libraryIdSet.has(Number(l[2])))).map(l => Number(l[2]));
+    const baseLinks = isExp ? links.filter(l => l[1] === 'boardgameexpansion' && l[4]).slice(0, 6) : [];
+    out[id] = [Math.round(avg * 10) / 10, Math.round(weight * 100) / 100, rank, bestMin, bestMax, ratings, isExp, tags, exps, baseLinks.map(l => Number(l[2]))];
+    // Language dependence: the level most voters picked (1 = no text needed … 5 = unplayable in another language).
+    const lpoll = item.match(/<poll name="language_dependence"[\s\S]*?<\/poll>/)?.[0] ?? '';
+    let lang = 0, top = 0, lvotes = 0;
+    for (const r of lpoll.matchAll(/<result level="(\d)"[^>]*numvotes="(\d+)"/g)) {
+      const n = Number(r[2]); lvotes += n;
+      if (n > top) { top = n; lang = Number(r[1]); }
+    }
+    details[id] = {
+      d: shortDesc(attr(item, /<description>([\s\S]*?)<\/description>/)),
+      age: Number(attr(item, /<minage value="(\d+)"/)) || 0,
+      year: Number(attr(item, /<yearpublished value="(-?\d+)"/)) || 0,
+      img: attr(item, /<image>\s*([^<\s]+)\s*<\/image>/).replace('https://cf.geekdo-images.com/', '~'),
+      lang: lvotes >= 3 ? lang : 0,
+      des: links.filter(l => l[1] === 'boardgamedesigner' && l[3] !== '(Uncredited)').slice(0, 3).map(l => decode(l[3])),
+      bn: baseLinks.map(l => decode(l[3])),
+    };
   }
 }
 
-const ids = await libraryIds();
+const ids = TEST_IDS.length ? TEST_IDS : await libraryIds();
+libraryIdSet = new Set(TEST_IDS.length ? [] : ids);
 console.log(`${ids.length} BGG games in the library; ${Math.ceil(ids.length / BATCH)} BGG requests (~${Math.ceil(ids.length / BATCH * GAP_MS / 60000)} min)`);
 const games = {};
 let failed = 0;
@@ -101,9 +158,22 @@ for (let i = 0; i < ids.length; i += BATCH) {
 }
 console.log();
 const got = Object.keys(games).length;
+if (TEST_IDS.length) {
+  // Test run: show what was parsed, save nothing.
+  for (const id of TEST_IDS) console.log(id, JSON.stringify(games[id]), JSON.stringify(details[id]).slice(0, 700));
+  console.log('tags', Object.keys(tagNames).length, JSON.stringify(Object.entries(tagNames).slice(0, 8)));
+  process.exit(0);
+}
 if (got < ids.length * 0.9) { console.error(`Only ${got} of ${ids.length} games came back (${failed} batches failed); not saving.`); process.exit(1); }
 mkdirSync(new URL('../public/bgg/', import.meta.url), { recursive: true });
+const fetchedAt = new Date().toISOString();
 writeFileSync(new URL('../public/bgg/ratings.json', import.meta.url), JSON.stringify({
-  fetchedAt: new Date().toISOString(), source: 'BoardGameGeek XML API', fields: ['rating', 'weight', 'rank', 'bestMin', 'bestMax', 'ratings'], games,
+  fetchedAt, source: 'BoardGameGeek XML API',
+  fields: ['rating', 'weight', 'rank', 'bestMin', 'bestMax', 'ratings', 'isExpansion', 'tags', 'expansions', 'bases'], games, tags: tagNames,
 }));
+const dir = new URL('../public/bgg/details/', import.meta.url);
+mkdirSync(dir, { recursive: true });
+const chunks = Array.from({ length: CHUNKS }, () => ({}));
+for (const [id, d] of Object.entries(details)) chunks[Number(id) % CHUNKS][id] = d;
+chunks.forEach((c, i) => writeFileSync(new URL(`${i}.json`, dir), JSON.stringify(c)));
 console.log(`Saved ${got} games (${failed} batches failed) to public/bgg/ratings.json`);
