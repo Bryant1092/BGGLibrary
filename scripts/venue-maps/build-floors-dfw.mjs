@@ -177,8 +177,9 @@ const moveMark = (floor, kind, near, to, extra = {}) => {
 };
 // Restroom icon: into the restroom area right of the MEN/WOMEN labels.
 moveMark('L', 'wc', [338.5, 430.3], [350, 438]); // clear of the turned "Innovation Wing" label
-// Elevator icon: between the two elevator banks, not on the label above them.
-moveMark('L', 'elev', [340.6, 489.1], [340.5, 512]);
+// Elevator icon: centered on the six elevator cars (the middle of their boxes on the plan), as on
+// the Ground level.
+moveMark('L', 'elev', [340.6, 489.1], [342.2, 516.8]);
 // "Innovation Wing" is printed turned 90° (reading upward) along its corridor; the label-merging
 // above assumes level text, so place it at the PDF's own spot and turn it the same way.
 moveMark('L', 'text', [384.2, 463], [364.9, 446.4], { rotate: -90 });
