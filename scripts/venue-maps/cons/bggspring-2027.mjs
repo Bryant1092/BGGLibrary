@@ -30,11 +30,13 @@ export default {
     { floor: 'G', kind: 'stairs', x: 286, y: 469, title: 'Stairs', detail: 'Up to the Lobby · front desk and main entry' },
     { floor: '11', kind: 'stairs', x: 386, y: 428, title: 'Stairs', detail: 'Next to room 1109' },
     // Hotel dining, all on the Lobby level, from the hotel's dining page (Dec 2026; check again before
-    // the con). Hours are daily, Dallas time; [open, close] pairs, '24:00' = midnight.
-    { floor: 'L', kind: 'food', x: 249.5, y: 489, title: 'Jett’s Coffee Bar', detail: 'illy coffee, bagels, pastries, sandwiches, grab-and-go', hours: [['05:00', '13:00']] },
-    { floor: 'L', kind: 'food', x: 227.8, y: 437, title: 'Jacob’s Spring Grille', detail: 'American · breakfast buffet, then à la carte lunch', hours: [['06:00', '10:00'], ['11:00', '14:00']] },
-    { floor: 'L', kind: 'food', x: 209, y: 495, title: 'ACES Lobby Bar', detail: 'Cocktails, beer and a nightly menu · kitchen closes 11 PM', hours: [['11:00', '24:00']] },
-    { floor: 'L', kind: 'food', x: 138.6, y: 510, title: 'Mister G’s', detail: 'Sushi, beer and cocktails · hours not posted, ask the hotel' },
+    // the con). Hours are daily, Dallas time; [open, close] pairs, '24:00' = midnight. Menus link to the
+    // hotel's own PDFs; prices are ranges from the June 2026 menus. (Jett's menu says 5 AM–1 AM; the
+    // dining page says 5 AM–1 PM, which is used.)
+    { floor: 'L', kind: 'food', x: 249.5, y: 489, title: 'Jett’s Coffee Bar', detail: 'illy coffee and espresso, pastries, smoothies, sandwiches and salads, all-day breakfast and pizza, grab-and-go', hours: [['05:00', '13:00']], prices: 'Coffee $3.75–7.25 · pastries $5–8 · breakfast and pizza $9 · sandwiches $11–13', menus: [{ label: 'Menu', url: 'https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/dfwap/documents/en_us/dining/jett%27s-coffee-bar/Jetts-6-2026.pdf' }] },
+    { floor: 'L', kind: 'food', x: 227.8, y: 437, title: 'Jacob’s Spring Grille', detail: 'American, aviation-themed · breakfast buffet, then à la carte lunch (nachos, wings, salads, burgers, sandwiches)', hours: [['06:00', '10:00'], ['11:00', '14:00']], prices: 'Lunch: starters $15–22 · salads $18–21 · sandwiches and plates $17–26', menus: [{ label: 'Lunch', url: 'https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/dfwap/documents/en_us/dining/jacobs/JSL-LUNCH-6-2026.pdf' }] },
+    { floor: 'L', kind: 'food', x: 209, y: 495, title: 'ACES Lobby Bar', detail: 'Cocktails and beer, sports on 7 TVs · American dinner: nachos, wings, burgers, steaks · kitchen closes 11 PM · online wait list', hours: [['11:00', '24:00']], prices: 'Starters $15–22 · sandwiches $18–24 · plates $18–39 · steaks $33–53', menus: [{ label: 'Dinner', url: 'https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/dfwap/documents/en_us/dining/aces/Aces-Dinner-6-2026-Menu.pdf' }] },
+    { floor: 'L', kind: 'food', x: 138.6, y: 510, title: 'Mister G’s', detail: 'Sushi, sashimi, poke bowls, beer and cocktails · reopening January 11, 2027', hoursNote: 'Not posted · ask the hotel', prices: 'Starters $10–21 · nigiri $8–18 · poke bowls $18–24 · rolls $16–24', menus: [{ label: 'Menu', url: 'https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/dfwap/documents/en_us/dining/mr-gs/Mr-Gs-6-2026.pdf' }] },
   ],
   // "More places to play" notes, shown from a button on the map (owner's request 2026-12-15). From
   // BGG's BGG.Spring 2025 map; the 2027 schedule lists both the "25's" and the 11th-floor rooms.
