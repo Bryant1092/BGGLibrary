@@ -4,8 +4,8 @@ export default {
   floorsFile: 'floors/floors-dfw.json',
   boothsFile: null, // add when BGG posts the 2027 exhibit hall map
   srcDir: 'maps/bggspring-2027',
-  // The map opens on the Ground level: almost all of the con is there.
-  home: 'G',
+  // Every map opens on the Lobby level, where people come in (owner's request 2026-12-15).
+  home: 'L',
   shorts: { G: 'G', L: 'L', '11': '11' },
   // Tabletop.Events room_name (exact spelling) -> room shapes. All 30 rooms of BGG.Spring 2027 as of
   // Dec 2026; check again when the schedule is published (new rooms need an entry here or in POINTS).

@@ -483,8 +483,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   readonly filters = FILTERS;
   readonly showSwitcher = SHOW_MAP_SWITCHER && this.service.mapNames.length > 1;
 
-  // The floor the map opens on: the con's own (BGG.Spring's hotel has nearly everything on the
-  // Ground level), else the Lobby as at BGG.CON.
+  // The floor the map opens on: the con's own (`home`), else the Lobby. Every map opens on the
+  // Lobby, where people come in (owner's request 2026-12-15).
   floorId = signal<FloorId>(this.maps.home ?? 'L');
   /** Highlighted places: "room:<id>" and "booth:<num>". */
   selection = signal<string[]>([]);

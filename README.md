@@ -502,7 +502,7 @@ them before building.
       Executive Conference Level, Ground), BGG's 2025 room-use map and the 2025 and 2026 exhibit
       hall maps (PNG, so booths are placed by hand).
       1. **Built Dec 15, 2026:** the three hotel levels (Ground, Lobby, 11th) with all 56 rooms
-         named, elevators, restrooms and place names; the map opens on Ground. Uses shown only
+         named, elevators, restrooms and place names; the map opens on the Lobby (as every map does). Uses shown only
          where the 2027 Tabletop.Events room name states them (War Games HQ in Cattle Barons,
          Quiet games in Developers, RPGs in Houston); all 30 TTE rooms circle on the map. How to
          rebuild: `scripts/venue-maps/README.md` → BGG.Spring.
