@@ -828,7 +828,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       const near = this.nearestName(mark);
       const where = floorName(mark.floor) + (near ? ' · near ' + near : '');
       const lines: { tag: string; text: string; live: boolean }[] = [];
-      if (kind === 'food') lines.push(this.hoursLine(mark.hours, now));
+      // Hours that differ by day (Crown Block) are shown as written, not as Open/Closed.
+      if (kind === 'food') lines.push(mark.hoursNote ? { tag: 'Hours', text: mark.hoursNote, live: false } : this.hoursLine(mark.hours, now));
       if (mark.detail) lines.push({ tag: kind === 'food' ? 'Serves' : kind === 'stairs' || kind === 'elev' || kind === 'esc' ? 'Goes' : 'Info', text: mark.detail, live: false });
       share('mark:' + markId(mark), title, where);
       return { title, where, logo: '', color: '', kind: kind as PictogramKind | null, lines, floorLinks: [], actions };

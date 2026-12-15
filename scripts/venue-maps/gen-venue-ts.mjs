@@ -29,6 +29,7 @@ if (!existsSync(con.floorsFile)) {
     if (!q) throw new Error(`no ${mv.kind} at ${mv.near} on ${mv.floor} to move`);
     Object.assign(q, { x: mv.to[0], y: mv.to[1] });
   }
+  if (con.DROP_TEXT) { const re = new RegExp(con.DROP_TEXT); entry.marks = entry.marks.filter(q => !(q.kind === 'text' && re.test(q.text ?? ''))); }
   if (con.NOTES) Object.assign(entry, { notes: con.NOTES, notesSource: con.notesSource ?? '' });
   writeFileSync(out, text.replace(m[0], `  '${con.name}': ${JSON.stringify(entry)} as ConventionMaps,`));
   console.log('patched', con.name, '| hand-added icons:', (con.MARKS ?? []).length);
@@ -99,6 +100,8 @@ export interface VenueBooth { num: string; name: string; logo: string; poly: Pt[
 export interface VenueMark {
   floor: FloorId; kind: 'elev' | 'esc' | 'wc' | 'stairs' | 'food' | 'text'; x: number; y: number;
   text?: string; title?: string; detail?: string; hours?: [string, string][];
+  /** Hours in words when they differ by day (shown instead of Open/Closed). */
+  hoursNote?: string;
   /** Degrees, for a place name the plan prints turned (e.g. -90 = reading upward). */
   rotate?: number;
 }

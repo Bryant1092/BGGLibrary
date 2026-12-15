@@ -23,7 +23,18 @@ export default {
     { floor: 'L', kind: 'elev', x: 266.8, y: 328.7 }, // beside the restrooms west of Reunion Ballroom
     { floor: '3', kind: 'elev', x: 273.7, y: 321.8 }, // the middle of the six cars on the Third level
     { floor: 'A', kind: 'esc', x: 191, y: 622.5 },    // top of the escalator running from the Atrium star
+    // Hotel dining, from the Hyatt Regency Dallas dining page and menus (owner's PDFs, menus dated
+    // April 2026; check again before the con). Placed where the floor plan prints each name; hours
+    // are daily [open, close] in Dallas time, or `hoursNote` when they vary by day.
+    { floor: 'L', kind: 'food', x: 346, y: 357.4, title: 'Coffee’s Post', detail: 'Market: illy coffee and espresso, breakfast, pizza, hot and cold sandwiches, snacks, beer and wine', hours: [['06:00', '23:00']] },
+    { floor: 'L', kind: 'food', x: 362, y: 404, title: 'Corner Market', detail: 'Overnight drinks, snacks and grab-and-go, next to the Front Desk', hours: [['00:00', '06:00'], ['23:00', '24:00']] },
+    { floor: 'A', kind: 'food', x: 216.4, y: 579, title: 'Centennial', detail: 'Texas-inspired American · breakfast buffet $25, then lunch and dinner (salads, burgers, tacos, steaks)', hours: [['06:30', '10:30'], ['11:30', '14:00'], ['17:00', '21:00']] },
+    { floor: 'A', kind: 'food', x: 125.5, y: 627.6, title: 'Monduel’s', detail: 'Bar with 16 big screens · wings, nachos, burgers · late-night menu 10 PM–midnight', hours: [['12:00', '24:00']] },
+    { floor: 'A', kind: 'food', x: 272.4, y: 585.6, title: 'Parrino’s Oven', detail: 'Italian · wood-fired pizza, pasta and salads', hoursNote: 'Vary · ask the front desk' },
+    { floor: 'E', kind: 'food', x: 228, y: 546, title: 'Crown Block', detail: 'Steakhouse at the top of Reunion Tower · business casual (no T-shirts, shorts or caps) · take the Reunion Tower elevators', hoursNote: 'Dinner Mon–Thu 5–10 PM, Fri–Sat 5–11 PM, Sun 5–9 PM · Sun brunch 10:30 AM–2 PM' },
   ],
+  // The plan's plain name labels for places that are now food icons (their names show with the icon).
+  DROP_TEXT: '^(COFFEE’S POST|MONDUEL’S|CENTENNIAL CAFÉ|PARRINO’S OVEN)$',
   // Icons moved from where the PDF-label pass put them (owner's circles and arrows, 2026-12-15).
   // near = where it was; to = where it goes. Elevators: the middle of their cars on the plan.
   MOVES: [
