@@ -20,6 +20,22 @@ export default {
     'Maverick': ['maverick'], 'McCombs': ['mccombs'], 'McKee': ['mckee'], 'San Antonio': ['sanantonio'],
     'Vandergriff': ['vandergriff'], 'Wetzel': ['wetzel'], 'Wildcatters': ['wildcatters'],
   },
+  // What an elevator's card says (tap the icon). Same elevators serve every floor.
+  markDetail: { elev: 'To every floor: Ground, Lobby, the 11th floor and the guest floors (the 25s gaming rooms)' },
+  // Places drawn as icons, added to the plan's own labels (Hyatt PDF units).
+  MARKS: [
+    // Guest stairs, as circled by the owner on the hotel plan (2026-12-15). Exit stairwells are left
+    // off: staff-only or emergency use.
+    { floor: 'L', kind: 'stairs', x: 410, y: 521, title: 'Stairs', detail: 'Down to the Ground level · Enterprise Foyer' },
+    { floor: 'G', kind: 'stairs', x: 286, y: 469, title: 'Stairs', detail: 'Up to the Lobby · front desk and main entry' },
+    { floor: '11', kind: 'stairs', x: 386, y: 428, title: 'Stairs', detail: 'Next to room 1109' },
+    // Hotel dining, all on the Lobby level, from the hotel's dining page (Dec 2026; check again before
+    // the con). Hours are daily, Dallas time; [open, close] pairs, '24:00' = midnight.
+    { floor: 'L', kind: 'food', x: 249.5, y: 489, title: 'Jett’s Coffee Bar', detail: 'illy coffee, bagels, pastries, sandwiches, grab-and-go', hours: [['05:00', '13:00']] },
+    { floor: 'L', kind: 'food', x: 227.8, y: 437, title: 'Jacob’s Spring Grille', detail: 'American · breakfast buffet, then à la carte lunch', hours: [['06:00', '10:00'], ['11:00', '14:00']] },
+    { floor: 'L', kind: 'food', x: 209, y: 495, title: 'ACES Lobby Bar', detail: 'Cocktails, beer and a nightly menu · kitchen closes 11 PM', hours: [['11:00', '24:00']] },
+    { floor: 'L', kind: 'food', x: 138.6, y: 510, title: 'Mister G’s', detail: 'Sushi, beer and cocktails · hours not posted, ask the hotel' },
+  ],
   // Schedule rooms the plan doesn't outline: a spot to circle (Hyatt PDF units).
   POINTS: {
     'Enterprise Foyer': { floor: 'G', x: 354, y: 455 },

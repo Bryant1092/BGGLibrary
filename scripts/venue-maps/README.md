@@ -75,3 +75,12 @@ node gen-venue-ts.mjs <repo>/src/app/config/venue-maps.ts cons/bggspring-2027.mj
   kind `exhibit` so the booth view works).
 - **Check:** draw the room outlines over the plan (any SVG viewer) and compare with the PDF
   before publishing; every room's label must sit inside its own shape.
+- **Icons added by hand** (`MARKS` in `cons/bggspring-2027.mjs`): guest stairs (the owner circled
+  them on the plan; exit stairwells are left off on purpose) and hotel dining with daily hours.
+  `markDetail` sets what an elevator's card says.
+
+## Outer walls
+
+After copying new floor SVGs into `public/maps/`, run `node thicken-walls.mjs <svg files>`: it
+draws each floor's building outline heavier than the inside walls (the hotel PDFs use one
+hairline for everything). Safe to run again; it skips files already done.

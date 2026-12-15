@@ -58,6 +58,23 @@ export class MapService {
     this.request.set(request);
   }
 
+  /**
+   * A shared "Meet me here" link (…?place=room:ent1, or mark:<icon id>, booth:204) opens the map
+   * with that place circled. Called once at startup (AppComponent). The parameter is then removed
+   * from the address, so a reload or the Home Screen app doesn't reopen it every time.
+   */
+  openFromLink(): void {
+    const params = new URLSearchParams(location.search);
+    const place = params.get('place');
+    if (!place || !/^(room|mark|booth):[\w.-]+$/.test(place) || !this.maps()) return;
+    // After the first screen settles (the router may still be redirecting to the Library).
+    setTimeout(() => {
+      this.show({ select: [place] });
+      const url = new URL(location.href); url.searchParams.delete('place');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }, 600);
+  }
+
   close(): void {
     this.request.set(null);
   }

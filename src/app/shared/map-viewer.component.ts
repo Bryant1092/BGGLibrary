@@ -1,9 +1,11 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, signal, untracked, viewChild } from '@angular/core';
-import { FloorId, PlaceKind, Pt, VenueBooth, VenueRoom } from '../config/venue-maps';
+import { FloorId, PlaceKind, Pt, VenueBooth, VenueMark, VenueRoom } from '../config/venue-maps';
 import { EventsService } from '../service/events.service';
 import { MapService } from '../service/map.service';
-import { formatLibraryTime, libraryStatus } from '../util/library-time';
+import { ToastService } from '../service/toast.service';
+import { dallasDateKey, dallasTimeKey, formatLibraryTime, libraryStatus } from '../util/library-time';
 import { IconComponent } from './icon.component';
+import { PICTO_NAMES, PictogramComponent, PictogramKind } from './pictogram.component';
 
 /** Stage pixels per PDF unit (the floor plans are in the PDF's page units). */
 const U = 4;
@@ -18,7 +20,26 @@ const KIND_COLORS: Record<PlaceKind, string> = {
   // out): the hotel plan's own lavender, so it reads as "a room" without suggesting a use.
   room: '#D3D7E5',
 };
-type Filter = 'all' | 'library' | 'open' | 'sched' | 'quiet';
+/** What each room color means, for the Map key (only colors on the current con's map are listed). */
+const KIND_LABELS: Record<PlaceKind, string> = {
+  library: 'Library', hot: 'Hot Games', open: 'Open gaming', sched: 'Scheduled games', special: 'Special events',
+  exhibit: 'Exhibit hall', rpg: 'RPGs', war: 'War games', proto: 'Playtesting (HomeGrown)', quiet: 'Quiet games',
+  calm: 'Sensory-friendly room', service: 'Lounges and services', room: 'Room, use not announced yet',
+  other: 'Hotel space, not for the con',
+};
+const KEY_ORDER: PlaceKind[] = ['library', 'hot', 'open', 'sched', 'special', 'exhibit', 'rpg', 'war', 'proto', 'quiet', 'calm', 'service', 'room', 'other'];
+const ICON_KINDS: PictogramKind[] = ['wc', 'elev', 'esc', 'stairs', 'food'];
+/** A tappable place icon's stable id (shared links use it): kind, floor and spot. */
+const markId = (m: VenueMark) => `${m.kind}-${m.floor}-${Math.round(m.x)}-${Math.round(m.y)}`;
+/** "05:00" / "13:00" / "24:00" -> "5 AM" / "1 PM" / "midnight". */
+const hourText = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  if (h === 24 || (h === 0 && m === 0)) return 'midnight';
+  return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`;
+};
+
+// 'mine' (My events) is its own chip, shown only when you have starred events today.
+type Filter = 'all' | 'library' | 'open' | 'sched' | 'quiet' | 'mine';
 const FILTERS: { key: Filter; label: string; kinds: PlaceKind[] | null }[] = [
   { key: 'all', label: 'Everything', kinds: null },
   { key: 'library', label: 'Library & Hot Games', kinds: ['library', 'hot'] },
@@ -26,8 +47,6 @@ const FILTERS: { key: Filter; label: string; kinds: PlaceKind[] | null }[] = [
   { key: 'sched', label: 'Scheduled & events', kinds: ['sched', 'special', 'proto', 'rpg', 'war'] },
   { key: 'quiet', label: 'Quiet spaces', kinds: ['quiet', 'calm'] },
 ];
-const MARK_NAMES = { elev: 'Elevators', esc: 'Escalator', wc: 'Restrooms' } as const;
-const MARK_ICONS = { elev: 'elevator', esc: 'escalator', wc: 'restroom' } as const;
 
 /**
  * Area centroid of a shape (where its label and the view center go). A plain average of the
@@ -74,7 +93,7 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
 @Component({
   selector: 'app-map-viewer',
   standalone: true,
-  imports: [IconComponent],
+  imports: [IconComponent, PictogramComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--bl-surface); color: var(--bl-text); font-family: var(--bl-font); }
@@ -103,6 +122,10 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     /* Labels sit inside the zoomed map but are scaled back by 1/zoom (--inv), so they stay readable. */
     .label { position: absolute; transform: translate(-50%, -50%) scale(var(--inv, 1)); pointer-events: none; text-align: center; white-space: nowrap; font-size: 12.5px; line-height: 14px; font-weight: 800; color: var(--bl-text);
       text-shadow: 0 0 3px var(--bl-surface), 0 0 3px var(--bl-surface), 0 0 3px var(--bl-surface); }
+    /* Room names sit on the room's own pastel color in both light and dark mode, so they're always
+       dark text with a tight light outline (a cartographic "halo"): readable on darker fills like
+       the red RPG room too (map polish, 2026-12-15). Place names (.place) keep the theme colors. */
+    .label.fit { color: #1c1b1a; text-shadow: 0 0 1px #fff, 0 0 2px #fff, 0 0 3px rgba(255, 255, 255, .95), 0 0 5px rgba(255, 255, 255, .8); }
     .label small { display: block; font-size: 10.5px; font-weight: 600; }
     /* Room labels wrap between words to stay inside their room (max-width set per label). */
     .label.fit { white-space: normal; width: max-content; overflow-wrap: normal; }
@@ -111,8 +134,27 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .label.num { font-size: 10px; line-height: 11px; }
     /* The selected booth's number becomes a solid accent pill, a second cue besides the ring. */
     .label.num.sel { padding: 2px 6px; border-radius: 8px; background: var(--bl-accent); color: #fff; text-shadow: none; font-size: 11px; line-height: 13px; }
-    .vm-mark { position: absolute; width: 26px; height: 26px; border-radius: 13px; transform: translate(-50%, -50%) scale(var(--inv, 1)); display: flex; align-items: center; justify-content: center; color: #fff; background: #3a3632; box-shadow: 0 0 0 2px var(--bl-surface); pointer-events: none; }
-    .vm-mark.wc { background: #2d5a8a; }
+    /* Place icons: a 44pt button (Apple's minimum tap target) around a 30px badge. The white ring
+       keeps the badge distinct on any room color; selected = the accent ring rooms and booths get. */
+    .vm-mark { position: absolute; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; transform: translate(-50%, -50%) scale(var(--inv, 1)); display: flex; align-items: center; justify-content: center; }
+    .vm-mark bl-pictogram { box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0, 0, 0, .35); }
+    .vm-mark.on bl-pictogram { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--bl-accent), 0 2px 8px rgba(0, 0, 0, .35); }
+    .card-picto { margin-top: 2px; }
+    .key-btn { position: absolute; left: 12px; z-index: 2; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; border: 0; border-radius: 24px; font-size: 15px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+    .hint { position: absolute; left: 12px; right: 72px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 6px 4px 6px 14px; border-radius: 14px; font-size: 14px; line-height: 19px; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+    .hint span { flex: 1; }
+    .hint .icon-btn { color: var(--bl-toast-fg); }
+    .key-scrim { position: absolute; inset: 0; z-index: 5; border: 0; padding: 0; background: rgba(0, 0, 0, .45); }
+    .key-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 85%; overflow-y: auto; box-sizing: border-box; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--bl-surface); color: var(--bl-text); display: flex; flex-direction: column; box-shadow: 0 -6px 24px rgba(0, 0, 0, .18); }
+    .key-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+    .key-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
+    .key-head .icon-btn { margin-right: -8px; color: var(--bl-muted); }
+    .key-sheet h3 { margin: 10px 0 2px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
+    .key-row { display: flex; align-items: center; gap: 14px; min-height: 46px; border-bottom: 1px solid var(--bl-hair); font-size: 16px; font-weight: 600; }
+    .key-row small { font-weight: 400; color: var(--bl-muted); font-size: 14px; }
+    .key-sw { width: 30px; height: 22px; flex: none; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
+    .key-aa { width: 30px; flex: none; text-align: center; font-size: 13px; font-weight: 800; color: var(--bl-due-fg); }
+    .key-sheet p { margin: 12px 0 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
     .pin { position: absolute; width: 44px; height: 44px; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--inv, 1)); border: 3px solid var(--bl-accent); box-shadow: 0 0 0 3px #fff; pointer-events: none; }
     .pin::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--bl-accent); animation: pulse 1.6s ease-out infinite; }
     @keyframes pulse { to { transform: scale(1.8); opacity: 0; } }
@@ -183,6 +225,12 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
       </div>
       @if (!listOpen()) {
         <div class="chips" role="radiogroup" aria-label="Highlight">
+          <!-- Your starred events today, first: the rooms you're headed to (only when there are some). -->
+          @if (myEventsToday().length) {
+            <button type="button" class="chip" role="radio" [class.on]="filter() === 'mine'" [attr.aria-checked]="filter() === 'mine'" (click)="selectMine()">
+              <bl-icon name="star" [size]="15" [stroke]="2.4" /> My events
+            </button>
+          }
           @for (f of filters; track f.key) {
             <button type="button" class="chip" role="radio" [class.on]="filter() === f.key" [attr.aria-checked]="filter() === f.key" (click)="setFilter(f.key)">
               @if (f.kinds) { <span class="dot" aria-hidden="true" [style.background]="kindColor(f.kinds[0])"></span> }
@@ -214,8 +262,11 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
             <span class="label num" aria-hidden="true" [class.sel]="b.on" [style.left.px]="b.nx" [style.top.px]="b.ny" [style.z-index]="7">{{ b.num }}</span>
           }
         }
-        @for (m of markViews(); track $index) {
-          <span class="vm-mark" [class.wc]="m.kind === 'wc'" role="img" [attr.aria-label]="m.name" [style.left.px]="m.x" [style.top.px]="m.y" [style.z-index]="6"><bl-icon [name]="m.icon" [size]="15" [stroke]="2.2" /></span>
+        @for (m of markViews(); track m.id) {
+          <!-- A real button: 44pt tap area around a 30px badge; tapping shows what it is (card). -->
+          <button type="button" class="vm-mark" [class.on]="m.on" [attr.aria-label]="m.aria" [style.left.px]="m.x" [style.top.px]="m.y" [style.z-index]="m.on ? 9 : 6" (click)="selectMark(m.id)">
+            <bl-pictogram [kind]="m.kind" [size]="30" />
+          </button>
         }
         @for (l of labelViews(); track $index) {
           <span class="label" aria-hidden="true" [class.on]="l.on" [class.place]="l.place" [style.left.px]="l.x" [style.top.px]="l.y" [style.z-index]="8" [class.fit]="l.maxW !== null" [style.max-width.px]="l.maxW">{{ l.text }}@if (l.sub) {<small>{{ l.sub }}</small>}</span>
@@ -238,6 +289,19 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
           </button>
         }
       </div>
+      <!-- Map key: what each icon and room color means (a legend; also the text cue WCAG 1.4.1 asks for). -->
+      @if (!card()) {
+        <button type="button" class="key-btn" [style.bottom.px]="controlsBottom()" (click)="keyOpen.set(true)">
+          <bl-icon name="info" [size]="20" [stroke]="2.2" /> Map key
+        </button>
+      }
+      <!-- First visit: how to use the map, once (a lot of its detail only shows when zoomed in). -->
+      @if (hintOpen() && !card()) {
+        <div class="hint" role="status" [style.bottom.px]="controlsBottom() + 62">
+          <span>Pinch or double-tap to zoom. Tap a room or icon to see what it is.</span>
+          <button type="button" class="icon-btn" aria-label="Got it" (click)="dismissHint()"><bl-icon name="close" [size]="18" /></button>
+        </div>
+      }
       <div class="zoom" [style.bottom.px]="controlsBottom()">
         <button type="button" aria-label="Zoom in" (click)="zoomBy(1.6)">+</button>
         <button type="button" aria-label="Zoom out" (click)="zoomBy(1 / 1.6)">−</button>
@@ -250,7 +314,11 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
         <section #cardEl class="vm-card" [attr.aria-label]="c.title">
           <div class="grab" aria-hidden="true"></div>
           <div class="vm-card-head">
-            <span class="swatch" [class.logo]="!!c.logo" aria-hidden="true" [style.background]="c.logo ? '#fff' : c.color">@if (c.logo) { <img [src]="c.logo" alt=""> }</span>
+            @if (c.kind) {
+              <bl-pictogram class="card-picto" [kind]="c.kind" [size]="40" />
+            } @else {
+              <span class="swatch" [class.logo]="!!c.logo" aria-hidden="true" [style.background]="c.logo ? '#fff' : c.color">@if (c.logo) { <img [src]="c.logo" alt=""> }</span>
+            }
             <div class="vm-card-title"><strong>{{ c.title }}</strong><span>{{ c.where }}</span></div>
             <button type="button" class="icon-btn" aria-label="Close details" (click)="clearSelection()" style="margin: -8px -10px 0 0"><bl-icon name="close" [size]="20" /></button>
           </div>
@@ -272,6 +340,27 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
               @for (a of c.actions; track a.label) { <button type="button" (click)="a.run()">{{ a.label }}</button> }
             </div>
           }
+        </section>
+      }
+
+      @if (keyOpen()) {
+        <button type="button" class="key-scrim" aria-label="Close the map key" tabindex="-1" (click)="keyOpen.set(false)"></button>
+        <section class="key-sheet" role="dialog" aria-label="Map key">
+          <div class="grab" aria-hidden="true"></div>
+          <div class="key-head"><h2>Map key</h2>
+            <button type="button" class="icon-btn" aria-label="Close the map key" (click)="keyOpen.set(false)"><bl-icon name="close" [size]="22" /></button></div>
+          @if (keyIcons().length) {
+            <h3>Places</h3>
+            @for (k of keyIcons(); track k.kind) {
+              <div class="key-row"><bl-pictogram [kind]="k.kind" [size]="30" /><span>{{ k.label }}</span></div>
+            }
+            <div class="key-row"><span class="key-aa" aria-hidden="true">Aa</span><span>Place names <small>(front desk, foyers…)</small></span></div>
+          }
+          <h3>Room colors</h3>
+          @for (k of keyKinds(); track k.kind) {
+            <div class="key-row"><span class="key-sw" aria-hidden="true" [style.background]="k.color"></span><span>{{ k.label }}</span></div>
+          }
+          <p>Tap any icon or room on the map to see what it is. Only what's on this con's map is listed.</p>
         </section>
       }
 
@@ -317,6 +406,84 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private selectionLabel = signal<string | undefined>(undefined);
   private point = signal<{ floor: FloorId; x: number; y: number } | null>(null);
   filter = signal<Filter>('all');
+  keyOpen = signal(false);
+  private toast = inject(ToastService);
+
+  /** First-time hint (shown once per phone; localStorage can throw in private mode). */
+  hintOpen = signal(((): boolean => { try { return !localStorage.getItem('bgglibrary.mapHint'); } catch { return false; } })());
+  dismissHint(): void {
+    this.hintOpen.set(false);
+    try { localStorage.setItem('bgglibrary.mapHint', '1'); } catch { /* fine: it shows again next time */ }
+  }
+
+  /** Map key: only icon types and room colors that are on this con's map (an honest, short legend). */
+  keyIcons = computed(() => ICON_KINDS.filter(k => this.iconMarks().some(m => m.kind === k)).map(kind => ({ kind, label: PICTO_NAMES[kind] })));
+  keyKinds = computed(() => KEY_ORDER.filter(k => this.maps.rooms.some(r => r.kind === k)).map(kind => ({ kind, label: KIND_LABELS[kind], color: KIND_COLORS[kind] })));
+
+  /**
+   * Your starred events that haven't ended yet today (Dallas date), for the "My events" chip:
+   * the rooms you're headed to. Needs the schedule, which the Events tab loads.
+   */
+  myEventsToday = computed(() => {
+    const now = this.now(); const today = dallasDateKey(now); const starred = this.events.starred();
+    return (this.events.events() || []).filter(e => starred.has(e.id) && !e.cancelled && e.end > now && dallasDateKey(e.start) === today);
+  });
+
+  selectMine(): void {
+    const keys = new Set<string>();
+    for (const e of this.myEventsToday()) for (const k of this.service.roomRequest(e.roomName)?.select ?? []) keys.add(k);
+    if (!keys.size) { this.toast.show({ text: 'Your starred events today aren’t in rooms on this map.' }); return; }
+    const first = this.maps.rooms.find(r => keys.has('room:' + r.id));
+    this.select([...keys], first?.floor ?? this.floorId());
+    this.selectionLabel.set('Your starred events today');
+    this.filter.set('mine');
+  }
+
+  selectMark(id: string): void {
+    this.select(['mark:' + id], this.floorId(), false);
+  }
+
+  /**
+   * "Meet me here": shares a link that opens the map with this place circled (AppComponent reads
+   * ?place=). Same share menu / copy fallback as sharing a game or an event.
+   */
+  async sharePlace(key: string, title: string, where: string): Promise<void> {
+    const url = new URL(`?place=${encodeURIComponent(key)}`, document.baseURI).href;
+    const text = `Meet me here: ${title} (${where})`;
+    try {
+      if (navigator.share) await navigator.share({ title, text, url });
+      else { await navigator.clipboard.writeText(`${text}\n${url}`); this.toast.show({ text: 'Link copied. Paste it into your group chat.' }); }
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name !== 'AbortError') this.toast.error("Couldn't share. Try again.");
+    }
+  }
+
+  /** The closest named room or place to a spot, so an icon's card can say "near Harvesters". */
+  private nearestName(m: VenueMark): string {
+    let best = '', bestD = Infinity;
+    for (const r of this.maps.rooms) {
+      if (r.floor !== m.floor) continue;
+      const [cx, cy] = center(r.poly); const d = Math.hypot(cx - m.x, cy - m.y);
+      if (d < bestD) { bestD = d; best = r.kind === 'room' ? r.name : r.sub.split(' · ')[0]; }
+    }
+    for (const t of this.maps.marks) {
+      if (t.floor !== m.floor || t.kind !== 'text' || !t.text) continue;
+      const d = Math.hypot(t.x - m.x, t.y - m.y);
+      if (d < bestD) { bestD = d; best = tidy(t.text); }
+    }
+    return best;
+  }
+
+  /** "Open · until 1 PM" / "Closed · opens 11 AM" from a place's daily hours (Dallas time). */
+  private hoursLine(hours: [string, string][] | undefined, now: number): { tag: string; text: string; live: boolean } {
+    if (!hours?.length) return { tag: 'Hours', text: 'Not posted · ask the hotel', live: false };
+    const t = dallasTimeKey(now);
+    const open = hours.find(([a, b]) => a <= t && t < b);
+    if (open) return { tag: 'Open', text: `until ${hourText(open[1])}`, live: true };
+    const later = hours.find(([a]) => a > t);
+    return { tag: 'Closed', text: later ? `opens ${hourText(later[0])}` : `opens ${hourText(hours[0][0])} tomorrow`, live: false };
+  }
+
   listOpen = signal(false);
   query = signal('');
   /** Zoom relative to "whole floor fits", in quarter steps: drives which details are drawn. */
@@ -339,14 +506,16 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     return Math.min(el.clientWidth * 0.98 / b.w, (el.clientHeight - this.cardHeight()) * 0.98 / b.h) / this.fitScale();
   });
   private boothsVisible = computed(() => !!this.hallRoom() && this.zoomStep() >= this.hallZoom() * 0.55);
-  floorsWithSelection = computed(() => new Set(this.selectedRooms().map(r => r.floor).concat(this.selectedBooths().length ? ['E' as FloorId] : [])));
+  floorsWithSelection = computed(() => new Set(this.selectedRooms().map(r => r.floor)
+    .concat(this.selectedBooths().length ? ['E' as FloorId] : [])
+    .concat(this.selectedMark() ? [this.selectedMark()!.floor] : [])));
   private selectedRooms = computed(() => { const ids = this.selection(); return this.maps.rooms.filter(r => ids.includes('room:' + r.id)); });
   private selectedBooths = computed(() => { const ids = this.selection(); return this.maps.booths.filter(b => ids.includes('booth:' + b.num)); });
   cardHeight = signal(0);
   controlsBottom = computed(() => this.cardHeight() + 14);
 
   roomViews = computed(() => {
-    const P = this.P(); const sel = new Set(this.selection()); const kinds = FILTERS.find(f => f.key === this.filter())!.kinds;
+    const P = this.P(); const sel = new Set(this.selection()); const kinds = FILTERS.find(f => f.key === this.filter())?.kinds ?? null;
     const anySel = this.selection().length > 0; const o = 2.5 / (this.fitScale() * this.zoomStep());
     return this.floorRooms().map(r => {
       const pts = r.poly.map(P); const b = bounds(pts); const on = sel.has('room:' + r.id);
@@ -389,7 +558,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   });
 
   labelViews = computed(() => {
-    const P = this.P(); const sel = new Set(this.selection()); const kinds = FILTERS.find(f => f.key === this.filter())!.kinds;
+    const P = this.P(); const sel = new Set(this.selection()); const kinds = FILTERS.find(f => f.key === this.filter())?.kinds ?? null;
     const scale = this.fitScale() * this.zoomStep(); const labels: { text: string; sub: string; x: number; y: number; on: boolean; place: boolean; maxW: number | null }[] = [];
     for (const r of this.floorRooms()) {
       const pts = r.poly.map(P); const b = bounds(pts); const on = sel.has('room:' + r.id); const w = b.w * scale;
@@ -408,18 +577,41 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
         labels.push({ text: tidy(m.text), sub: '', x, y, on: false, place: true, maxW: null });
       }
     }
+    // Restaurants are icons now; their names go under the icon once there's room (icons need words).
+    if (this.zoomStep() >= 2) {
+      for (const m of this.iconMarks()) {
+        if (m.floor !== this.floorId() || m.kind !== 'food' || !m.title) continue;
+        const [x, y] = P([m.x, m.y]);
+        labels.push({ text: m.title, sub: '', x, y: y + 27 / scale, on: false, place: true, maxW: null });
+      }
+    }
     return labels;
   });
 
-  markViews = computed(() => {
-    if (this.zoomStep() < 1.5) return [];
-    const P = this.P(); const seen: { kind: string; x: number; y: number }[] = [];
-    return this.maps.marks.filter(m => m.floor === this.floorId() && m.kind !== 'text').filter(m => {
+  /** Place icons (restrooms, elevators, stairs, food…): one tappable button each. */
+  private iconMarks = computed(() => {
+    const seen: VenueMark[] = [];
+    return this.maps.marks.filter(m => m.kind !== 'text').filter(m => {
       // The PDF labels men's and women's rooms separately; one icon per spot is enough.
-      const near = seen.some(q => q.kind === m.kind && Math.hypot(q.x - m.x, q.y - m.y) < 9);
+      const near = seen.some(q => q.kind === m.kind && q.floor === m.floor && Math.hypot(q.x - m.x, q.y - m.y) < 9);
       if (!near) seen.push(m);
       return !near;
-    }).map(m => { const [x, y] = P([m.x, m.y]); const k = m.kind as 'elev' | 'esc' | 'wc'; return { kind: k, x, y, name: MARK_NAMES[k], icon: MARK_ICONS[k] }; });
+    });
+  });
+
+  markViews = computed(() => {
+    // Selected icons always show; the rest appear once zoomed in (Apple: detail by zoom level).
+    const sel = new Set(this.selection());
+    const P = this.P();
+    return this.iconMarks().filter(m => m.floor === this.floorId() && (this.zoomStep() >= 1.5 || sel.has('mark:' + markId(m)))).map(m => {
+      const [x, y] = P([m.x, m.y]); const kind = m.kind as PictogramKind; const id = markId(m);
+      return { id, kind, x, y, on: sel.has('mark:' + id), aria: (m.title || PICTO_NAMES[kind]) + (sel.has('mark:' + id) ? ', selected' : '') };
+    });
+  });
+
+  private selectedMark = computed(() => {
+    const keys = this.selection();
+    return this.iconMarks().find(m => keys.includes('mark:' + markId(m))) ?? null;
   });
 
   pinView = computed(() => {
@@ -434,10 +626,25 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     const booths = this.selectedBooths(); const rooms = this.selectedRooms(); const now = this.now();
     const floorName = (id: FloorId) => this.maps.floors.find(f => f.id === id)!.name;
     const actions: { label: string; run: () => void }[] = [];
+    const share = (key: string, title: string, where: string) => actions.push({ label: 'Share', run: () => this.sharePlace(key, title, where) });
+    const mark = this.selectedMark();
+    if (mark) {
+      // A tapped place icon: what it is, where (floor + nearest named room), and its details.
+      const kind = mark.kind as PictogramKind;
+      const title = mark.title || PICTO_NAMES[kind];
+      const near = this.nearestName(mark);
+      const where = floorName(mark.floor) + (near ? ' · near ' + near : '');
+      const lines: { tag: string; text: string; live: boolean }[] = [];
+      if (kind === 'food') lines.push(this.hoursLine(mark.hours, now));
+      if (mark.detail) lines.push({ tag: kind === 'food' ? 'Serves' : kind === 'stairs' || kind === 'elev' || kind === 'esc' ? 'Goes' : 'Info', text: mark.detail, live: false });
+      share('mark:' + markId(mark), title, where);
+      return { title, where, logo: '', color: '', kind: kind as PictogramKind | null, lines, floorLinks: [], actions };
+    }
     if (booths.length) {
       const b = booths[0];
       if (this.service.onExhibitor) actions.push({ label: 'Exhibitor details', run: () => { this.service.onExhibitor?.(b.num); this.close(); } });
-      return { title: b.name || 'Booth ' + b.num, where: `Booth ${b.num} · Exhibit hall (Marsalis A)`, logo: b.logo, color: '#fff', lines: this.boothLines(b, now), floorLinks: [], actions };
+      share('booth:' + b.num, b.name || 'Booth ' + b.num, `Booth ${b.num}`);
+      return { title: b.name || 'Booth ' + b.num, where: `Booth ${b.num} · Exhibit hall (Marsalis A)`, logo: b.logo, color: '#fff', kind: null as PictogramKind | null, lines: this.boothLines(b, now), floorLinks: [], actions };
     }
     if (rooms.length) {
       const first = rooms[0]; const tte = [...new Set(rooms.flatMap(r => r.tte))];
@@ -447,8 +654,10 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       const where = [...new Set(rooms.map(r => r.sub.split(' · ')[0]))].join(' · ') + (floors.length === 1 ? ' · ' + floorName(floors[0]) : '');
       if (first.id === 'hallA' && rooms.length === 1) actions.push({ label: 'See the booths', run: () => this.zoomToHall() });
       if (tte.length && this.service.onEventsHere) actions.push({ label: 'Events here', run: () => { this.service.onEventsHere?.(tte[0]); this.close(); } });
+      // One room: "Meet me here" (several selected, e.g. My events, isn't one spot to meet at).
+      if (rooms.length === 1) share('room:' + first.id, title, where);
       return {
-        title, where, logo: '', color: KIND_COLORS[first.kind], lines: this.roomLines(rooms, tte, now), actions,
+        title, where, logo: '', color: KIND_COLORS[first.kind], kind: null as PictogramKind | null, lines: this.roomLines(rooms, tte, now), actions,
         floorLinks: floors.map(id => { const here = rooms.filter(r => r.floor === id); return { id, text: floorName(id).replace(/ \(.*\)/, '') + ' · ' + (here.length === 1 ? here[0].sub.split(' · ')[0] : here.length + ' rooms') }; }),
       };
     }
@@ -456,7 +665,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     if (p) {
       const label = this.selectionLabel() || 'Here';
       if (this.service.onEventsHere && this.selectionLabel()) actions.push({ label: 'Events here', run: () => { this.service.onEventsHere?.(label); this.close(); } });
-      return { title: label, where: floorName(p.floor), logo: '', color: 'var(--bl-accent)', lines: [], floorLinks: [], actions };
+      return { title: label, where: floorName(p.floor), logo: '', color: 'var(--bl-accent)', kind: null as PictogramKind | null, lines: [], floorLinks: [], actions };
     }
     return null;
   });
@@ -500,7 +709,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       untracked(() => {
         const select = req.select ?? [];
         const firstRoom = this.maps.rooms.find(r => select.includes('room:' + r.id));
-        const floor = req.floor ?? (select.some(k => k.startsWith('booth:')) ? 'E' : firstRoom?.floor) ?? req.point?.floor ?? this.maps.home ?? 'L';
+        const firstMark = this.iconMarks().find(m => select.includes('mark:' + markId(m)));
+        const floor = req.floor ?? (select.some(k => k.startsWith('booth:')) ? 'E' : firstRoom?.floor ?? firstMark?.floor) ?? req.point?.floor ?? this.maps.home ?? 'L';
         this.selection.set(select);
         this.selectionLabel.set(req.label && (select.length > 1 || req.point || select.some(k => k.startsWith('room:'))) ? req.label : undefined);
         this.point.set(req.point ?? null);
@@ -558,7 +768,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (e.key === 'Escape') { if (this.listOpen()) this.listOpen.set(false); else this.close(); }
+    if (e.key === 'Escape') { if (this.keyOpen()) this.keyOpen.set(false); else if (this.listOpen()) this.listOpen.set(false); else this.close(); }
     else if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
     else if (e.key === '+' || e.key === '=') this.zoomBy(1.6);
     else if (e.key === '-') this.zoomBy(1 / 1.6);
@@ -645,7 +855,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       ...this.selectedRooms().filter(r => r.floor === this.floorId()).flatMap(r => r.poly.map(P)),
       ...(this.floorId() === 'E' ? this.selectedBooths().flatMap(b => b.poly.map(P)) : []),
     ];
-    const p = this.pinView();
+    // A selected icon is a single spot: zoom in on it like a circled point.
+    const mk = this.selectedMark();
+    const p = this.pinView() ?? (mk && mk.floor === this.floorId() ? (([x, y]) => ({ x, y }))(P([mk.x, mk.y])) : null);
     if (!el || (!pts.length && !p)) return this.fitFloor();
     if (!pts.length && p) { this.scale = this.fitScale() * 3; return this.centerOn(p.x, p.y); }
     const b = bounds(pts);
@@ -764,8 +976,10 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     // Taps on buttons (rooms, booths, controls, card) are presses, not the start of a drag.
     // Rooms and booths still pan when dragged: see onMove.
     const target = e.target as Element;
-    if (target.closest('.floors, .zoom, .vm-card, .list')) return;
+    if (target.closest('.floors, .zoom, .vm-card, .list, .key-btn, .key-sheet, .key-scrim, .hint')) return;
     this.refocusOnCard = false;
+    // The first-time hint goes away once the map is being used.
+    if (this.hintOpen()) this.zone.run(() => this.dismissHint());
     // No pointer capture: it would retarget the tap away from the room/booth button underneath.
     const p = this.pt(e);
     this.pointers.set(e.pointerId, p);

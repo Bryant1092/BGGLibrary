@@ -75,6 +75,8 @@ export class AppComponent implements OnInit {
   isHideNav = false;
 
   ngOnInit(): void {
+    // A shared "Meet me here" map link (?place=…) opens the venue map on that spot.
+    this.map.openFromLink();
     // Safety net for the blank-after-update screen (see index.html): once the first screen
     // has drawn, if the phone is showing a spot past the end of the page, go to the top and
     // nudge iPhone into repainting (same 1px trick as after the keyboard closes).

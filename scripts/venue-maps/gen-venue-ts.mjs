@@ -20,7 +20,13 @@ const data = {
   floors: floors.map(f => ({ id: f.id, short: con.shorts[f.id], name: f.name, src: `${con.srcDir}/${f.file ?? con.files[f.id]}`, crop: f.crop })),
   rooms: floors.flatMap(f => f.rooms.map(r => ({ id: r.id, floor: f.id, name: r.name, sub: r.sub, kind: r.kind, poly: r.poly, tte: tteOf(r.id) }))),
   booths: booths.map(b => ({ num: b.num, name: b.name, logo: b.logo ? `maps/logos/${b.logo}` : '', poly: b.poly })),
-  marks: floors.flatMap(f => f.marks.map(m => ({ floor: f.id, kind: m.kind, x: m.x, y: m.y, ...(m.text ? { text: m.text } : {}) }))),
+  marks: [
+    ...floors.flatMap(f => f.marks.map(m => ({
+      floor: f.id, kind: m.kind, x: m.x, y: m.y, ...(m.text ? { text: m.text } : {}),
+      ...(con.markDetail?.[m.kind] ? { detail: con.markDetail[m.kind] } : {}),
+    }))),
+    ...(con.MARKS ?? []),
+  ],
   points: con.POINTS,
 };
 
@@ -45,7 +51,8 @@ const ts = `/**
  *    to logged-in staff.
  *  - logos: saved by exhibitor name in public/maps/logos, so a later con can reuse a logo when
  *    the exhibitor's name matches (logos/index.json).
- *  - marks: elevators, escalators, restrooms and place names from the PDF's labels.
+ *  - marks: elevators, escalators, restrooms and place names from the PDF's labels, plus stairs
+ *    and dining added by hand (cons/<con>.mjs MARKS).
  *  - points: schedule rooms the plan doesn't outline, circled at a spot instead.
  *  - home: the floor the map opens on (default Lobby).
  */
@@ -57,7 +64,14 @@ export type Pt = [number, number];
 export interface VenueFloor { id: FloorId; short: string; name: string; src: string; crop: [number, number, number, number]; }
 export interface VenueRoom { id: string; floor: FloorId; name: string; sub: string; kind: PlaceKind; poly: Pt[]; tte: string[]; }
 export interface VenueBooth { num: string; name: string; logo: string; poly: Pt[]; }
-export interface VenueMark { floor: FloorId; kind: 'elev' | 'esc' | 'wc' | 'text'; x: number; y: number; text?: string; }
+/**
+ * A landmark. Icons (elev, esc, wc, stairs, food) can be tapped: title/detail/hours fill the card.
+ * hours: daily [open, close] in Dallas time ("24:00" = midnight); none = not posted.
+ */
+export interface VenueMark {
+  floor: FloorId; kind: 'elev' | 'esc' | 'wc' | 'stairs' | 'food' | 'text'; x: number; y: number;
+  text?: string; title?: string; detail?: string; hours?: [string, string][];
+}
 export interface ConventionMaps {
   home?: FloorId;
   floors: VenueFloor[];

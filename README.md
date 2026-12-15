@@ -512,8 +512,11 @@ them before building.
       3. When the 2027 hall map is out: exhibitor booths; reuse logos by exhibitor name.
       Library hours and rules for 2027 already match the app (Thu 9 AM–midnight, Fri–Sun 8 AM–
       midnight, Mon 8 AM–1 PM; Spring runs Thu–Mon, Fall Wed–Sun). Hot Games: not announced yet.
-- [ ] **Food and dining** (needs a mockup first). Hotel dining, all on the Lobby level, from the
-      hotel's dining page (Dec 2026; check again before the con):
+- [ ] **Food and dining.** *Map part built Dec 15, 2026* (food icons with hours and "Open · until
+      1 PM" on the BGG.Spring map, data in `scripts/venue-maps/cons/bggspring-2027.mjs` MARKS).
+      Still to do: a list in Events → Info, Digital Dining, and the Food Court once BGG confirms it
+      for 2027. Hotel dining, all on the Lobby level, from the hotel's dining page (Dec 2026; check
+      again before the con):
       Jett's Coffee Bar (illy coffee, bagels, pastries, sandwiches, grab-and-go; 5 AM–1 PM),
       Jacob's Spring Grille (American; breakfast buffet 6–10 AM, à la carte lunch 11 AM–2 PM),
       ACES Lobby Bar (cocktails, beer, nightly menu; 11 AM–midnight, kitchen closes 11 PM),
@@ -530,6 +533,8 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 15 | Venue map: solid AIGA/DOT-style icons (restrooms, elevators, escalators, stairs, food) you can tap for a card (where, "near …", where stairs and elevators go, food hours with Open/Closed); **Map key** sheet (only what's on that con's map); **My events** chip (your starred events' rooms today); **Share** a room or icon ("Meet me here" link, `?place=`); guest stairs on the BGG.Spring map (exit stairwells left off); thicker outer walls (`scripts/venue-maps/thicken-walls.mjs`); room names dark with a light outline in both themes; first-time "pinch to zoom" hint |
+| Dec 15 | BGG.Spring 2027 venue map (Hyatt Regency DFW Airport): 3 floors, 56 rooms; floor picker top-down (11, L, G); room names wrap inside their room |
 | Dec 12 | Back to the top: tap the tab you're on (again at the top = search box), or tap the page title (Library, My Lists, Alerts, Account) |
 | Dec 12 | Library "Most played (all time)" sort shows each copy's checkout count ("137 checkouts") |
 | Nov 23 | Library: New chip, "N new games since your last visit" banner and tab number (new games BGG adds between cons) |
