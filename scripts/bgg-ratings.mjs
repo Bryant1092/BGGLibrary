@@ -160,7 +160,7 @@ console.log();
 const got = Object.keys(games).length;
 if (TEST_IDS.length) {
   // Test run: show what was parsed, save nothing.
-  for (const id of TEST_IDS) console.log(id, JSON.stringify(games[id]), JSON.stringify(details[id]).slice(0, 700));
+  for (const id of TEST_IDS) console.log(id, JSON.stringify(games[id]), JSON.stringify({ ...details[id], d: details[id]?.d.slice(0, 120) }));
   console.log('tags', Object.keys(tagNames).length, JSON.stringify(Object.entries(tagNames).slice(0, 8)));
   process.exit(0);
 }
