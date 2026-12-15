@@ -88,9 +88,19 @@ interface Filters {
   weight: WeightBand | null;
   bestWith: boolean;
   tag: number | null;
+  /** BGG rating "and up" (7 = every 7.x and higher), added 2026-12-15. */
+  minRating: number | null;
 }
 
-const DEFAULT_FILTERS: Filters = { shelf: null, query: '', availableOnly: false, players: null, playTime: null, sort: 'name', weight: null, bestWith: false, tag: null };
+const DEFAULT_FILTERS: Filters = { shelf: null, query: '', availableOnly: false, players: null, playTime: null, sort: 'name', weight: null, bestWith: false, tag: null, minRating: null };
+
+/**
+ * Rating sheet: "and up" thresholds, the e-commerce standard ("4 stars & up"): people want
+ * "good or better", and a threshold needs no decision about where 7.9 ends and 8.0 starts.
+ * Half steps because BGG averages bunch between 6 and 8 (this library, Dec 2026, expansions
+ * included: 8+ = 740 games, 7.5+ = 2,220, 7+ = 4,496, 6.5+ = 6,350).
+ */
+const RATING_OPTIONS = [8, 7.5, 7, 6.5];
 
 /**
  * Remembers the Library page's search, filters and loaded results while the
@@ -179,7 +189,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** Games with an add/remove in progress, keyed by id. */
   busyIds = signal<Set<string>>(new Set());
 
-  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | null>(null);
+  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | 'rating' | null>(null);
   selected = signal<BggItem | null>(null);
   /** The open game in the shape lists and ratings store (same fields as adding it to a list). */
   selectedGame = computed(() => {
@@ -231,6 +241,14 @@ export class LibraryComponent implements OnInit, OnDestroy {
   // ---------- BoardGameGeek filters and sorts (2026-12-15) ----------
   readonly bggData = inject(BggDataService);
   readonly weightOptions = WEIGHT_OPTIONS;
+  readonly ratingOptions = RATING_OPTIONS;
+  readonly minRatings = MIN_RATINGS;
+  ratingChip = computed(() => { const r = this.filters().minRating; return r ? `Rated ${r}+` : 'Rating'; });
+  /** How many library games each threshold keeps (only ratings from MIN_RATINGS people or more count). */
+  ratingCounts = computed(() => {
+    const all = this.bggData.all().filter(([, s]) => s.ratings >= MIN_RATINGS);
+    return new Map(RATING_OPTIONS.map(r => [r, all.filter(([, s]) => s.rating >= r).length]));
+  });
   readonly typeGroups = TYPE_GROUPS;
   weightChip = computed(() => { const w = this.filters().weight; return w ? WEIGHT_LABELS[w] : 'Weight'; });
   typeChip = computed(() => { const t = this.filters().tag; return t ? typeLabel(t, this.bggData.tagName(t)) : 'Type'; });
@@ -243,7 +261,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** Any BoardGameGeek filter or sort: the list is filtered and sorted on the phone (localMode). */
   bggActive = computed(() => {
     const f = this.filters();
-    return !!(f.weight || f.tag || (f.bestWith && f.players) || f.sort === 'rating' || f.sort === 'rank');
+    return !!(f.weight || f.tag || f.minRating || (f.bestWith && f.players) || f.sort === 'rating' || f.sort === 'rank');
   });
   /** Row tag: BGG rating (when it rests on enough ratings), or the rank for the BGG rank sort. */
   bggMeta(bggId: number): { rating: string; rank: string } | null {
@@ -312,7 +330,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   });
   hasFilters = computed(() => {
     const f = this.filters();
-    return !!(f.shelf || f.query || f.availableOnly || f.players || f.playTime || f.weight || f.tag);
+    return !!(f.shelf || f.query || f.availableOnly || f.players || f.playTime || f.weight || f.tag || f.minRating);
   });
 
   /** Row view-models, so the template doesn't recompute text for every row on every change check. */
@@ -626,6 +644,11 @@ export class LibraryComponent implements OnInit, OnDestroy {
   setWeight(weight: WeightBand | null): void {
     this.sheet.set(null);
     this.setBggFilter({ weight });
+  }
+
+  setMinRating(minRating: number | null): void {
+    this.sheet.set(null);
+    this.setBggFilter({ minRating });
   }
 
   setTag(tag: number | null): void {

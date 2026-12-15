@@ -148,7 +148,7 @@ filters and sorts; `details/0–31.json` load when a game is opened). Phones nev
   request, 5 s apart, as BGG asks); it commits the files and starts the deploy itself.
 - Test without saving: same workflow, fill in "test_ids" (e.g. `13,174430`) and read the log.
 - Search rows now carry the BGG id (`npm run shelves`), which joins them to the BGG file.
-- Where it shows: Library chips **Weight** and **Type**, "Only games best at this count" in
+- Where it shows: Library chips **Rating** (8 / 7.5 / 7 / 6.5 and up; 30+ ratings only), **Weight** and **Type**, "Only games best at this count" in
   Players, sorts **Highest rated** and **BGG rank** (all filtered on the phone; Tabletop.Events
   can't), ★ rating on each row, and in a game's pop-up: rating with its count, weight, rank,
   "Best 3–4" under Players, About (description, age, year, designer, reading warning),

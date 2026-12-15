@@ -80,6 +80,10 @@
         <!-- BoardGameGeek filters (2026-12-15), after the con-table basics (players, time). Hidden while
              browsing a shelf, which filters its own list; and until the BGG file has loaded. -->
         @if (!filters().shelf && bggData.ready()) {
+          <button type="button" class="bl-chip" [class.on]="!!filters().minRating" (click)="sheet.set('rating')">
+            @if (filters().minRating) { <bl-icon name="starFilled" [size]="15" /> }
+            {{ ratingChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
+          </button>
           <button type="button" class="bl-chip" [class.on]="!!filters().weight" (click)="sheet.set('weight')">
             {{ weightChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
           </button>
@@ -197,7 +201,7 @@
       -->
       <app-local-results [games]="localMatches()" [sort]="filters().sort" [availableOnly]="filters().availableOnly"
                          [players]="filters().players" [playTime]="filters().playTime" [now]="now()"
-                         [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag"
+                         [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag" [minRating]="filters().minRating"
                          [listIds]="listGameIds()" [busyIds]="busyIds()" [listName]="signedIn() ? currentList()?.name : undefined"
                          (open)="openDetails($event)" (toggle)="toggleGame($event)" />
     } @else if (loading() && items().length === 0) {
@@ -364,6 +368,23 @@
           <button type="button" class="bl-choice" [attr.aria-pressed]="!conMode() && filters().sort === option.value" (click)="setSort(option.value)">
             <span class="bl-radio"></span>
             <span class="text"><strong>{{ option.label }}</strong><small>{{ option.note }}</small></span>
+          </button>
+        }
+      </div>
+    </app-sheet>
+  }
+  @case ('rating') {
+    <app-sheet label="Rating" (closed)="closeSheet()">
+      <div class="bl-sheet-head">
+        <h2>Rating</h2>
+        <button type="button" class="bl-link-btn" (click)="setMinRating(null)">Clear</button>
+      </div>
+      <p class="bl-sheet-note">BoardGameGeek players' average, out of 10. Games with fewer than {{ minRatings }} ratings are left out.</p>
+      <div>
+        @for (r of ratingOptions; track r) {
+          <button type="button" class="bl-choice" [attr.aria-pressed]="filters().minRating === r" (click)="setMinRating(r)">
+            <span class="bl-radio"></span>
+            <span class="text"><strong>{{ r }} and up</strong><small>{{ ratingCounts().get(r) }} games{{ r % 1 ? '' : ' · every ' + r + '.x and higher' }}</small></span>
           </button>
         }
       </div>

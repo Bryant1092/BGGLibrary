@@ -128,6 +128,7 @@ export class LocalResultsComponent {
   weight = input<WeightBand | null>(null);
   bestWith = input(false);
   tag = input<number | null>(null);
+  minRating = input<number | null>(null);
   now = input(Date.now());
   listIds = input<Set<string>>(new Set());
   busyIds = input<Set<string>>(new Set());
@@ -148,12 +149,12 @@ export class LocalResultsComponent {
   /** Players / play time / BGG filters (instant, from the saved lists). */
   private matched = computed(() => {
     const players = this.players(), time = this.playTime();
-    const weight = this.weight(), best = this.bestWith() && players, tag = this.tag();
+    const weight = this.weight(), best = this.bestWith() && players, tag = this.tag(), minRating = this.minRating();
     const data = this.bggData;
     return this.games().filter(g => {
       if (!fitsPlayers({ min_players: g.minPlayers, max_players: g.maxPlayers }, players)) return false;
       if (!fitsPlayTime({ max_play_time: g.maxMinutes }, time)) return false;
-      if (!weight && !best && !tag) return true;
+      if (!weight && !best && !tag && !minRating) return true;
       // A game without BGG data can't be said to match a BGG filter, so it's left out.
       const s = data.stats(g.bggId);
       if (!s) return false;
@@ -161,6 +162,8 @@ export class LocalResultsComponent {
       // "10+" (the top Players choice) counts as best with 10 or more.
       if (best && !(s.bestMin && s.bestMin <= players && (players >= 10 ? s.bestMax >= 10 : s.bestMax >= players))) return false;
       if (tag && !s.tags.includes(tag)) return false;
+      // Same rule as the Highest rated sort: an average from a handful of ratings doesn't count.
+      if (minRating && !(s.rating >= minRating && s.ratings >= MIN_RATINGS)) return false;
       return true;
     });
   });
