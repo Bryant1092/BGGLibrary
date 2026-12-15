@@ -269,7 +269,7 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
           </button>
         }
         @for (l of labelViews(); track $index) {
-          <span class="label" aria-hidden="true" [class.on]="l.on" [class.place]="l.place" [style.left.px]="l.x" [style.top.px]="l.y" [style.z-index]="8" [class.fit]="l.maxW !== null" [style.max-width.px]="l.maxW">{{ l.text }}@if (l.sub) {<small>{{ l.sub }}</small>}</span>
+          <span class="label" aria-hidden="true" [class.on]="l.on" [class.place]="l.place" [style.left.px]="l.x" [style.top.px]="l.y" [style.z-index]="8" [class.fit]="l.maxW !== null" [style.max-width.px]="l.maxW" [style.transform]="l.rot ?? null">{{ l.text }}@if (l.sub) {<small>{{ l.sub }}</small>}</span>
         }
         @if (pinView(); as p) { <span class="pin" aria-hidden="true" [style.left.px]="p.x" [style.top.px]="p.y" [style.z-index]="9"></span> }
       </div>
@@ -559,7 +559,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
   labelViews = computed(() => {
     const P = this.P(); const sel = new Set(this.selection()); const kinds = FILTERS.find(f => f.key === this.filter())?.kinds ?? null;
-    const scale = this.fitScale() * this.zoomStep(); const labels: { text: string; sub: string; x: number; y: number; on: boolean; place: boolean; maxW: number | null }[] = [];
+    const scale = this.fitScale() * this.zoomStep(); const labels: { text: string; sub: string; x: number; y: number; on: boolean; place: boolean; maxW: number | null; rot?: string }[] = [];
     for (const r of this.floorRooms()) {
       const pts = r.poly.map(P); const b = bounds(pts); const on = sel.has('room:' + r.id); const w = b.w * scale;
       if ((!on && w < 46) || (kinds && !kinds.includes(r.kind) && !on) || (r.id === 'hallA' && this.boothsVisible())) continue;
@@ -574,7 +574,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       for (const m of this.maps.marks) {
         if (m.floor !== this.floorId() || m.kind !== 'text' || !m.text || m.text.length > 34) continue;
         const [x, y] = P([m.x, m.y]);
-        labels.push({ text: tidy(m.text), sub: '', x, y, on: false, place: true, maxW: null });
+        // A name the plan prints turned (e.g. "Innovation Wing" along its corridor) is turned the same way.
+        const rot = m.rotate ? `translate(-50%, -50%) scale(var(--inv, 1)) rotate(${m.rotate}deg)` : undefined;
+        labels.push({ text: tidy(m.text), sub: '', x, y, on: false, place: true, maxW: null, rot });
       }
     }
     // Restaurants are icons now; their names go under the icon once there's room (icons need words).

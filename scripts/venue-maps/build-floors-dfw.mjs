@@ -169,6 +169,20 @@ for (const p of [1, 2, 3]) {
   }
 }
 
+// ---- Hand placements (owner's feedback on the Lobby, 2026-12-15) ----
+const moveMark = (floor, kind, near, to, extra = {}) => {
+  const m = marks.find(q => q.floor === floor && q.kind === kind && Math.hypot(q.x - near[0], q.y - near[1]) < 4);
+  if (!m) throw new Error(`no ${kind} mark near ${near} on ${floor}: the PDF changed, re-check`);
+  Object.assign(m, { x: to[0], y: to[1] }, extra);
+};
+// Restroom icon: into the restroom area right of the MEN/WOMEN labels.
+moveMark('L', 'wc', [338.5, 430.3], [350, 438]); // clear of the turned "Innovation Wing" label
+// Elevator icon: between the two elevator banks, not on the label above them.
+moveMark('L', 'elev', [340.6, 489.1], [340.5, 512]);
+// "Innovation Wing" is printed turned 90° (reading upward) along its corridor; the label-merging
+// above assumes level text, so place it at the PDF's own spot and turn it the same way.
+moveMark('L', 'text', [384.2, 463], [364.9, 446.4], { rotate: -90 });
+
 // ---- Floors: crop boxes (page units) and the PDF paths drawn on each ----
 // Top floor first: the floor picker lists them like elevator buttons, 11 on top and Ground at the
 // bottom (owner's request, 2026-12-15; same order as the Dallas map's Third → Exhibition).

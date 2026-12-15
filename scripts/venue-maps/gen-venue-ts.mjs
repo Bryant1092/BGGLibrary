@@ -22,7 +22,7 @@ const data = {
   booths: booths.map(b => ({ num: b.num, name: b.name, logo: b.logo ? `maps/logos/${b.logo}` : '', poly: b.poly })),
   marks: [
     ...floors.flatMap(f => f.marks.map(m => ({
-      floor: f.id, kind: m.kind, x: m.x, y: m.y, ...(m.text ? { text: m.text } : {}),
+      floor: f.id, kind: m.kind, x: m.x, y: m.y, ...(m.text ? { text: m.text } : {}), ...(m.rotate ? { rotate: m.rotate } : {}),
       ...(con.markDetail?.[m.kind] ? { detail: con.markDetail[m.kind] } : {}),
     }))),
     ...(con.MARKS ?? []),
@@ -71,6 +71,8 @@ export interface VenueBooth { num: string; name: string; logo: string; poly: Pt[
 export interface VenueMark {
   floor: FloorId; kind: 'elev' | 'esc' | 'wc' | 'stairs' | 'food' | 'text'; x: number; y: number;
   text?: string; title?: string; detail?: string; hours?: [string, string][];
+  /** Degrees, for a place name the plan prints turned (e.g. -90 = reading upward). */
+  rotate?: number;
 }
 export interface ConventionMaps {
   home?: FloorId;
