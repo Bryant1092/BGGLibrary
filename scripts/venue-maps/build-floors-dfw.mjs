@@ -192,6 +192,9 @@ moveMark('G', 'text', [237.8, 430.9], [245.5, 422.5], { rotate: -90 });
 // "Leadership Wing": the plan prints it turned (reading downward) down its corridor, between
 // Carter/Hobby and Glasscock/Jonsson; the label merging above misses turned text, so add it here.
 marks.push({ floor: 'G', kind: 'text', text: 'LEADERSHIP WING', x: 209.1, y: 599, rotate: 90 });
+// "Industry Wing": the plan tilts it ~8.8° up to the right to follow the walkway between
+// Developers/Cattle Barons and Wildcatters/Harvesters (its text matrix 4.19, 0.65, -0.65, 4.19).
+moveMark('G', 'text', [92.1, 479.9], [91.7, 477.4], { rotate: -8.8 });
 
 // ---- Floors: crop boxes (page units) and the PDF paths drawn on each ----
 // Top floor first: the floor picker lists them like elevator buttons, 11 on top and Ground at the
