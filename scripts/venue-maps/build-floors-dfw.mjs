@@ -140,6 +140,33 @@ room('G', 'doolin', 'Doolin', S(3, 5));
 add('G', 'cattlebarons', 'War Games HQ', 'Cattle Barons', 'war', S(3, 12));
 add('G', 'developers', 'Quiet games', 'Developers', 'quiet', S(3, 13));
 
+// ---- No overlapping rooms (owner's feedback, 2026-12-15) ----
+// The PDF's room shapes run under shared walls (1–4 units) and room 1109 is a plain rectangle with
+// the stairs drawn on top. Trim each along the real wall, dashed divider or stair box, keeping the
+// side with `ref`. Checked with an overlap test over every pair of rooms on each floor (all zero).
+const trim = (id, line, ref) => { const r = rooms.find(q => q.id === id); r.poly = clip(r.poly, line, ref).map(p => p.map(v => Math.round(v * 10) / 10)); };
+const setPoly = (id, poly) => { rooms.find(q => q.id === id).poly = poly; };
+// 11th floor: walls between the side-by-side rooms, and the dashed dividers on the east side.
+trim('r1105', V(259.24), [300, 400]);   // wall with 1103
+trim('r1106', V(258.83), [300, 480]);   // wall with 1104
+trim('r1110', V(354.94), [380, 480]);   // wall with 1108
+trim('r1112', H(406.35), [440, 420]);   // dashed divider with 1111
+trim('r1113', H(442.35), [440, 460]);   // wall with 1112
+trim('r1113', H(479.36), [440, 460]);   // dashed divider with 1114
+// 1109: stops at its wall with 1107, and the stairwell (375–399.8 × 416.7–438) is cut out of it.
+setPoly('r1109', [[354.8, 382.5], [399.8, 382.5], [399.8, 416.7], [375, 416.7], [375, 430.7], [354.8, 430.7]]);
+// Ground: Aviators' east wall vs Carter/Hobby and Lady Bird/McKee; its north wall vs Wildcatters
+// and Harvesters; Cattle Barons' west wall vs Developers; Lonestar's west wall vs the city rooms.
+trim('carter', V(177.5), [190, 540]);
+trim('hobby', V(177.5), [190, 590]);
+trim('ladybird', V(171.5), [185, 632]);
+trim('mckee', V(171.5), [185, 652]);
+// (0.4 units above Aviators' wall line, so rounding can't leave a sliver.)
+trim('wildcatters', [96.6, 510.9, 151.2, 502.0], [80, 500]);
+trim('harvesters', [96.6, 510.9, 151.2, 502.0], [125, 490]);
+trim('developers', [131.47, 437.76, 133.58, 460.42], [110, 450]);
+trim('lonestar', V(304), [340, 600]);
+
 // ---- Landmarks: the PDF's labels (merged into lines), elevators, restrooms ----
 function lines(j) {
   const items = j.text.map(t => ({ s: t.str.trim(), x: t.x + t.w / 2, y: t.y - t.size / 3 })).filter(t => t.s);
@@ -193,6 +220,11 @@ moveMark('G', 'text', [237.8, 430.9], [245.5, 422.5], { rotate: -90 });
 // "Leadership Wing": the plan prints it turned (reading downward) down its corridor, between
 // Carter/Hobby and Glasscock/Jonsson; the label merging above misses turned text, so add it here.
 marks.push({ floor: 'G', kind: 'text', text: 'LEADERSHIP WING', x: 209.1, y: 599, rotate: 90 });
+// 11th floor: elevator icon centered on the two rows of three elevator cars; restroom icons at
+// the top end of the plan's pointer lines under WOMENS and MENS.
+moveMark('11', 'elev', [156.1, 400.8], [156.2, 409.1]);
+moveMark('11', 'wc', [149.3, 441.8], [142.7, 445]);
+moveMark('11', 'wc', [176.6, 441.8], [163.9, 445]);
 // "Industry Wing": the plan tilts it ~8.8° up to the right to follow the walkway between
 // Developers/Cattle Barons and Wildcatters/Harvesters (its text matrix 4.19, 0.65, -0.65, 4.19).
 moveMark('G', 'text', [92.1, 479.9], [91.7, 477.4], { rotate: -8.8 });
