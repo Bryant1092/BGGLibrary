@@ -182,6 +182,16 @@ moveMark('L', 'elev', [340.6, 489.1], [340.5, 512]);
 // "Innovation Wing" is printed turned 90° (reading upward) along its corridor; the label-merging
 // above assumes level text, so place it at the PDF's own spot and turn it the same way.
 moveMark('L', 'text', [384.2, 463], [364.9, 446.4], { rotate: -90 });
+// Ground level (owner's feedback, same day):
+// Restroom icon: at the point where the plan's "RESTROOMS" pointer lines meet.
+moveMark('G', 'wc', [199.7, 490.6], [186, 490.5]);
+// Elevator icon: between the two columns of three elevators, not on the label above them.
+moveMark('G', 'elev', [227.8, 440.8], [225.4, 465]);
+// "Reg. Desk": turned like the plan (reading upward), in the open space right of the two elevators.
+moveMark('G', 'text', [237.8, 430.9], [245.5, 422.5], { rotate: -90 });
+// "Leadership Wing": the plan prints it turned (reading downward) down its corridor, between
+// Carter/Hobby and Glasscock/Jonsson; the label merging above misses turned text, so add it here.
+marks.push({ floor: 'G', kind: 'text', text: 'LEADERSHIP WING', x: 209.1, y: 599, rotate: 90 });
 
 // ---- Floors: crop boxes (page units) and the PDF paths drawn on each ----
 // Top floor first: the floor picker lists them like elevator buttons, 11 on top and Ground at the
