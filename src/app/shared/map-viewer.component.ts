@@ -579,7 +579,36 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   labelViews = computed(() => {
     const P = this.P(); const sel = new Set(this.selection()); const kinds = FILTERS.find(f => f.key === this.filter())?.kinds ?? null;
     const scale = this.fitScale() * this.zoomStep(); const labels: { text: string; sub: string; x: number; y: number; on: boolean; place: boolean; maxW: number | null; rot?: string }[] = [];
+    // Whole-floor view: a divisible ballroom (one schedule name over 4+ sections, e.g. Innovation
+    // Ballroom A–D, Enterprise Ballroom 1–8) gets one label in its middle instead of a name per
+    // section that doesn't fit (owner's request 2026-12-15); from the first zoom step they split.
+    // It stays one label until every section is wide enough for its own name (none left blank between).
+    const grouped = new Set<string>();
+    {
+      const byName = new Map<string, VenueRoom[]>();
+      for (const r of this.floorRooms()) for (const t of r.tte) byName.set(t, [...(byName.get(t) ?? []), r]);
+      for (const [name, members] of byName) {
+        if (members.length < 4 || members.some(r => sel.has('room:' + r.id)) || (kinds && !members.some(r => kinds.includes(r.kind)))) continue;
+        // Split only when every section's own name fits its width AND none would touch another
+        // (Enterprise's sections sit at an angle, so wide-enough names can still collide).
+        const own = members.map(r => {
+          const pb = bounds(r.poly.map(P)); const w = pb.w * scale; const [cx, cy] = center(r.poly.map(P));
+          const textW = r.name.length * 7.8; const maxW = Math.max(40, w - 8); const bw = Math.min(textW, maxW);
+          const bh = Math.ceil(textW / maxW) * 14;
+          return { w, x0: cx * scale - bw / 2, x1: cx * scale + bw / 2, y0: cy * scale - bh / 2, y1: cy * scale + bh / 2 };
+        });
+        const touch = own.some((a, i) => own.some((c, j) => j > i && a.x0 < c.x1 && c.x0 < a.x1 && a.y0 < c.y1 && c.y0 < a.y1));
+        if (own.every(o => o.w >= 46) && !touch) continue; // every section can be named: split
+        const ends = members.map(r => r.name.split(' ').pop()!).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        const pts = members.flatMap(r => r.poly.map(P)); const b = bounds(pts);
+        const cs = members.map(r => center(r.poly.map(P)));
+        const x = cs.reduce((s, c) => s + c[0], 0) / cs.length, y = cs.reduce((s, c) => s + c[1], 0) / cs.length;
+        labels.push({ text: `${name} ${ends[0]}–${ends[ends.length - 1]}`, sub: '', x, y, on: false, place: false, maxW: Math.max(60, b.w * scale * 0.8) });
+        members.forEach(r => grouped.add(r.id));
+      }
+    }
     for (const r of this.floorRooms()) {
+      if (grouped.has(r.id)) continue;
       const pts = r.poly.map(P); const b = bounds(pts); const on = sel.has('room:' + r.id); const w = b.w * scale;
       // A narrow room still gets a short name ("1112" for "Room 1112", owner's request 2026-12-15:
       // 1112 and 1113 on the 11th floor were blank at the whole-floor view though there was room).
