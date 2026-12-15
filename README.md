@@ -29,6 +29,7 @@ shared "want to play" lists, and sends alerts when a checked-out game comes back
 - [Outages and worst cases](#outages-and-worst-cases)
 - [Lessons for the next con](#lessons-for-the-next-con)
 - [After the convention](#after-the-convention)
+- [Features to build](#features-to-build)
 - [Changes during BGG.CON 2026](#changes-during-bggcon-2026)
 
 ## What the app does
@@ -456,6 +457,43 @@ kept privately by the repo owner; ask if you need them.
 - [ ] From the UX audit, not built yet: Dynamic Type (iPhone Text Size), 11pt minimum text,
       Clear all on Alerts, unread dot on Events → Info, pull-to-refresh on My Lists, shorter
       add/remove button label in the game sheet.
+
+## Features to build
+
+New features the owner wants, not built yet. Mockups are kept privately by the owner; ask for
+them before building.
+
+- [ ] **Top 100 by con** (designed Dec 14–15 2026; the owner likes the direction). Save each
+      con's final "Most played this con" top 100 and let people switch between cons.
+      - **Data:** when a con ends, save its final ranking (`meta/conCheckouts`) as a static file
+        shipped with the app, one per con (e.g. `public/con-top/<conId>.json` plus an index). No
+        database reads, works offline, free on Spark. Starts with BGG.CON Fall 2026, which is
+        still saved in Firestore. Older cons can't be rebuilt: Tabletop.Events only keeps a
+        lifetime checkout count per copy.
+      - **Top 100 page:** title, a **Con ▾** field at the top (same look and sheet as the My
+        Lists list picker; Apple: a pop-up button for one-of-many choices), a line with the
+        dates and checkout total, the Players / Play time / Available now chips, and ranked
+        rows (rank, cover, name, Available/Out, 📍 shelf, "82 checkouts", round ＋ with its
+        "List" label).
+      - **Con picker sheet:** newest first. During a con, "This con (live)" sits on top (the
+        live list, updated every 10 min); between cons only finished cons are listed.
+      - **Library home, between cons:** one row under the filters, "🏆 Top 100 by con", with the
+        latest con and its #1 game ("BGG.CON Fall 2026 · #1 Hell of a Deal"). It opens the page
+        on the latest finished con. The picker is only on the Top 100 page, not the home page.
+      - **Library home, during a con:** the "Most played this con" card shows as before and
+        replaces the row; its "See all 100 ›" opens the page on "This con (live)". The old
+        "This con" sort option is removed, since the page replaces it.
+      - Not a sort option: a con's top 100 is a different set of games, not an order of the
+        library (Baymard: sorting orders what's there, filtering narrows it).
+      - Related switch: `SHOW_CON_MOST_PLAYED` in `src/app/config/features.ts` (off since
+        Dec 14, 2026) controls only the live card.
+- [ ] **BGG ratings, weight, rank and best player count** (waiting on BGG XML API approval,
+      applied for Dec 14, 2026). The token goes in the GitHub secret `BGG_TOKEN`, never in the
+      app. A manual workflow fetches `thing?stats=1` for the library's ~2,800 games (20 IDs per
+      request, 5 s apart, about twice a year) into a file shipped with the app; phones never
+      call BGG. Show the data unmodified, with the "Powered by BGG" logo linking to
+      boardgamegeek.com. Open question: game sheet only, or also Library filters and sorts
+      ("Light games", "Highest rated").
 
 ## Changes during BGG.CON 2026
 
