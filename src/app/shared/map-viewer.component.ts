@@ -581,10 +581,16 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     const scale = this.fitScale() * this.zoomStep(); const labels: { text: string; sub: string; x: number; y: number; on: boolean; place: boolean; maxW: number | null; rot?: string }[] = [];
     for (const r of this.floorRooms()) {
       const pts = r.poly.map(P); const b = bounds(pts); const on = sel.has('room:' + r.id); const w = b.w * scale;
-      if ((!on && w < 46) || (kinds && !kinds.includes(r.kind) && !on) || (r.id === 'hallA' && this.boothsVisible())) continue;
+      // A narrow room still gets a short name ("1112" for "Room 1112", owner's request 2026-12-15:
+      // 1112 and 1113 on the 11th floor were blank at the whole-floor view though there was room).
+      const short = /^Room \d+$/.test(r.name) && r.kind === 'room' ? r.name.slice(5) : '';
+      const fits = w >= 46 || (!!short && w >= 30 && b.h * scale >= 20);
+      if ((!on && !fits) || (kinds && !kinds.includes(r.kind) && !on) || (r.id === 'hallA' && this.boothsVisible())) continue;
       // Meeting rooms read best by their own name ("Gaston A"); big areas by what they're for ("Open gaming").
       const byRoom = r.kind === 'sched' || r.kind === 'other';
       const [x, y] = center(pts);
+      // Numbered rooms read as just the number on the map, all alike (the card says "Room 1112").
+      if (short && !on) { labels.push({ text: short, sub: '', x, y, on, place: false, maxW: Math.max(28, w - 4) }); continue; }
       // maxW: the label wraps onto more lines to stay inside its own room's width (asked 2026-12-15:
       // "Innovation Ballroom A" ran into B, C and D side by side). Screen px, a little inset.
       labels.push({ text: byRoom ? r.sub.split(' · ')[0] : r.name, sub: on || (!byRoom && w > 110) ? (byRoom ? r.name : r.sub.split(' · ')[0]) : '', x, y, on, place: false, maxW: Math.max(40, w - 8) });
@@ -598,15 +604,48 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
         labels.push({ text: tidy(m.text), sub: '', x, y, on: false, place: true, maxW: null, rot });
       }
     }
-    // Restaurants are icons now; their names go under the icon once there's room (icons need words).
-    if (this.zoomStep() >= 2) {
-      for (const m of this.iconMarks()) {
-        if (m.floor !== this.floorId() || m.kind !== 'food' || !m.title) continue;
-        const [x, y] = P([m.x, m.y]);
-        labels.push({ text: m.title, sub: '', x, y: y + 27 / scale, on: false, place: true, maxW: null });
+    // Restaurants are icons; their name goes under the icon whenever the icon shows (icons need
+    // words; owner's request 2026-12-15: names used to wait for a closer zoom than the icons).
+    // Then the place names are fitted in without overlapping (Mapbox-style: most important first,
+    // each tries a few spots, one that would collide waits for a closer zoom). Boxes are estimated
+    // in screen px from the text length (bold 11–12.5px ≈ 7–8px per character).
+    const boxes: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    const hit = (b: { x0: number; y0: number; x1: number; y1: number }) => boxes.some(o => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1);
+    const boxAt = (cx: number, cy: number, w: number, h: number) => ({ x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 });
+    const out: typeof labels = [];
+    // Room names first, selected ones before the rest; a name that would touch one already placed
+    // (rooms side by side at an angle, like Enterprise 4 and 6) waits for the next zoom step.
+    for (const l of labels.filter(q => !q.place).sort((a, b) => Number(b.on) - Number(a.on))) {
+      const textW = l.text.length * 7.8; const w = l.maxW ? Math.min(textW, l.maxW) : textW;
+      const lines = l.maxW ? Math.ceil(textW / l.maxW) : 1;
+      const b = boxAt(l.x * scale, l.y * scale, w, lines * 14 + (l.sub ? 12 : 0));
+      if (!l.on && hit(b)) continue;
+      boxes.push(b); out.push(l);
+    }
+    for (const v of this.markViews()) boxes.push(boxAt(v.x * scale, v.y * scale, v.size + 4, v.size + 4));
+    // Restaurant names next to their icon: below, above, right or left, whichever is free first.
+    for (const v of this.markViews().filter(q => q.kind === 'food')) {
+      const m = this.iconMarks().find(q => markId(q) === v.id); if (!m?.title) continue;
+      const w = m.title.length * 7, h = 14, gap = v.size / 2 + 3;
+      // Below, above, right, left, then the four diagonals (Mapbox's "variable anchor" idea).
+      const dy = gap + h / 2, dx = gap + w / 2, dd = gap * 0.7;
+      const spots: [number, number][] = [[0, dy], [0, -dy], [dx, 0], [-dx, 0],
+        [dd + w / 2, dy], [-dd - w / 2, dy], [dd + w / 2, -dy], [-dd - w / 2, -dy]];
+      for (const [dx, dy] of spots) {
+        const b = boxAt(v.x * scale + dx, v.y * scale + dy, w, h);
+        if (hit(b)) continue;
+        boxes.push(b); out.push({ text: m.title, sub: '', x: v.x + dx / scale, y: v.y + dy / scale, on: false, place: true, maxW: null });
+        break;
       }
     }
-    return labels;
+    // Other place names (Front Desk, foyers, wings) last; turned ones take their turned box.
+    for (const l of labels.filter(q => q.place)) {
+      const w = l.text.length * 7, h = 14; const turned = !!l.rot;
+      const b = boxAt(l.x * scale, l.y * scale, turned ? h : w, turned ? w : h);
+      if (hit(b)) continue;
+      boxes.push(b); out.push(l);
+    }
+    return out;
   });
 
   /** Place icons (restrooms, elevators, stairs, food…): one tappable button each. */
