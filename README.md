@@ -27,7 +27,7 @@ shared "want to play" lists, and sends alerts when a checked-out game comes back
 - [Troubleshooting](#troubleshooting)
 - [Costs and limits](#costs-and-limits)
 - [Outages and worst cases](#outages-and-worst-cases)
-- [Usage at BGG.CON Fall 2026](#usage-at-bggcon-fall-2026)
+- [Lessons for the next con](#lessons-for-the-next-con)
 - [After the convention](#after-the-convention)
 - [Changes during BGG.CON 2026](#changes-during-bggcon-2026)
 
@@ -318,160 +318,58 @@ Ordered by how much they'd have helped this time:
 - [ ] **Ask the BGG library desk** how returns are handled (scanned at the counter and shelved
       later?) and whether there's a contact for outages, so the banner text can be accurate.
 
-## Usage at BGG.CON Fall 2026
+## Lessons for the next con
 
-Measured Nov 22, 2026 after shutdown, for planning the next con. Re-run any time (totals only,
-nothing personal is printed because this repo's logs are public): **Con stats** (`con-stats.yml`:
-accounts, lists, bells, alerts, Firestore per day), **Usage audit** (`usage-audit.yml`: functions,
-network, images, storage, enabled services) and **Usage today** (`usage.yml`).
+From measuring BGG.CON 2026 (detailed numbers are kept privately by the repo owner). Re-measure
+any time with the **Con stats**, **Usage audit** and **Usage today** workflows (totals only,
+nothing personal is printed because this repo's logs are public).
 
-**People**
-
-| | |
-|---|---|
-| Accounts | **10** (created Nov 15–16; 6 Google sign-in, 4 email/password). `users/` has 11 documents: one has no sign-in account (test or deleted account). All 10 opened the app during con week. |
-| Lists | 10 lists, 11 holders (1 shared); 6 people made lists |
-| Ratings | 6 people, 58 games rated (45 liked); 5 people marked 20 games to buy |
-| Friends | 7 people connected (36 friend links) |
-| Event reminders | 1 person, 2 events |
-| **Phone notifications turned on** | **only 2 people** (4 devices). Everyone else saw alerts only with the app open. |
-| Bells | peaked at 68 (5 people, one with 58 from automatic list bells), 64 on Saturday night |
-| Alerts | 518 kept (Fri 199, Sat 206, Sun 113); **one person had 388**; 107 (21%) were late-typed check-ins |
-| Alerts by hour | busiest 7 AM (library opening), noon and 3 PM; steady 20–35/hour until midnight |
-
-**Firebase usage vs free limits** (Blaze plan. Google Cloud billing for Nov 1–23: cost $0.45,
-savings $0.45, **total $0.00**. The savings were the always-free tier, not the trial: the $300
-trial credit was untouched, so a paid account should also come out at $0. The billing account
-is a Google Cloud **free trial** that ends **Feb 14, 2027**; after that, Blaze for the next con
-needs a paid billing account. Keep the $1 budget alert.)
-
-Billing report by SKU (Nov 1–23, before free-tier savings; Billing → Reports → Group by SKU,
-Savings: None):
-
-| SKU | Usage | Cost before free tier |
-|---|---|---|
-| Cloud Run functions CPU (request-based, us-central1) | 18,154 vCPU-s | **$0.44** |
-| Cloud Run functions memory | 4,447 GiB-s | $0.01 |
-| Firestore internet data out | 0.07 GiB | $0.00 |
-| Cloud Run functions internet data out | 0.03 GiB | $0.00 |
-| Logging | 0.02 GiB | $0.00 |
-| Firestore writes (billed count) | 9,383 | $0.00 |
-| Artifact Registry, Cloud Storage, small ops | ~0 | $0.00 |
-
-Almost all of it is function CPU time, spent on Nov 15–22 (busiest Nov 19 and 21, the outage
-day). To cut it: run the functions at the smaller CPU size (`cpu: 'gcf_gen1'`, about 1/6 of a
-vCPU, needs `concurrency: 1`), check prize drawings less often, and back off sooner during
-Tabletop.Events outages.
-
-| What | Con week | Free limit | Notes |
-|---|---|---|---|
-| Firestore reads | peak **10,500/day** (Sat), ~5–7k on normal days | 50,000/day | ~1,000 reads per active person per day. Likely mostly app listeners, which re-read everything after 30 min offline (not measured per screen). |
-| Firestore writes | peak 1,950/day | 20,000/day | |
-| Firestore deletes | peak ~490/day | 20,000/day | |
-| Firestore stored | 17 MB | 1 GiB | grows with alerts |
-| Open listeners | peak ~200 at once | — | |
-| Function CPU (month) | ~17,800 s | 180,000 vCPU-s | watcher 9,550 s · prize drawings 7,644 s · bell sync 561 s |
-| Function runs (month) | watcher 5,494 · prizes 965 · bell sync 2,707 | 2M requests | |
-| Watcher cost per hour | ~60 s/h every 2 min, ~115 s/h every 1 min, **810 s/h during the Nov 21 outage** | | timeouts during outages cost ~7× normal |
-| Data sent to internet | ~29 MB | 1 GiB | |
-| Data sent to Google services | 373 MB (353 MB from prize drawings) | free in same region | |
-| Server images | ~116 MB (~50 MB per functions deploy) | 0.5 GB | 1-day cleanup rule keeps it low; don't deploy 10× in a day |
-| Cloud Build | 34 builds, 17 min | 2,500 min | |
-| Logs | 23 MB | 50 GiB | |
-
-**The whole con, from BGG's email (Nov 22) next to what our server counted**
-
-| | BGG official | Our server (`meta/conCheckoutState`, counting from Nov 18 8:25 AM) |
-|---|---|---|
-| Badges sold / attendees | 3,083 / 2,942 | — (our 10 users ≈ 0.3% of attendees) |
-| States / countries | 48 + DC / 14 | — |
-| Exhibitors | 137 people, 56 companies | — |
-| Scheduled events / demos / playtests | 210 / 55 / 15+ | — |
-| Library items | 9,107 | — |
-| Checkouts | 10,708+ (BGG says some weren't recorded due to a system error) | **10,713** across 3,186 copies |
-| Different games checked out | 2,860+ | **2,829** |
-| Top games | 1. Hell of a Deal · 2. Forest Shuffle: Smoky Mountains · 3. Wingspan Pocket | 1. Hell of a Deal (82) · 2. Magical Athlete (63) · 3. Forest Shuffle: Smoky Mountains (59) · 4. Wingspan Pocket (57) |
-
-- Our counting matched BGG's within a few checkouts, so "Most played this con" can be trusted.
-- Magical Athlete is #2 for us but not in BGG's top 3. Likely reasons (not confirmed): we add
-  copies of the same game together by BGG id across editions, BGG may count per edition, or
-  checkouts lost in their system error. Hot Games tables aren't in either count.
-- About 10,700 checkouts over ~4.5 days is roughly 120 per hour while the library is open, which
-  is why the watcher reads one "checked in since" list per run instead of one request per game.
-- **If more attendees used the app:** at ~1,000 Firestore reads per person per day, 1% of
-  attendees (~30 people) fits the free 50k/day. 5% (~150) would be ~150k reads/day: over the
-  free tier on Blaze, but only about $0.03/day for reads. On Spark, Firestore would stop working
-  for everyone once the daily limit is hit, so a bigger audience needs Blaze (with the budget
-  alert) or fewer reads per person (idea 4 below). Server cost barely changes with more people:
-  the watcher makes nearly the same Tabletop.Events requests for 1 bell or 1,000 (only checks after a restart go one game at a time).
-
-**Friends' feedback and follow-up checks (Nov 23)**
-
-- **Devices:** 2 friends used Android in the phone's browser; everyone else used the website on
-  iPhone without adding it to the Home Screen. iPhone only allows web notifications for apps added
-  to the Home Screen, which explains why only 2 people (4 devices) had phone notifications.
-  Fix: on iPhone, show "Add to Home Screen" steps when someone rings their first bell.
-- **"The game was gone when I got there."** Measured from the alerts (time from the desk scan to
-  the alert, late-typed check-ins left out; phone delivery adds a few seconds):
-
-  | | Alerts | Median | Within 1 min | Over 5 min |
-  |---|---|---|---|---|
-  | Every 2 min (until Sat 7:56 PM) | 261 | 67 s | 45% | 22 |
-  | Every 1 min (after) | 148 | 41 s | 66% | 33 |
-
-  Every minute cut the typical wait by about half. The long ones are mostly the deliberate 10-min
-  hold after outages and restarts, and possibly alerts the app itself saved when it was opened
-  later (these can't be told apart yet: next time store who made the alert). Popular games go
-  out again within a minute or two (Hell of a Deal's copy was back for 65 s), so even a 30 s
-  check can't promise the copy is still there. Ideas: say "checked in 40 s ago" in the alert,
-  send "taken again" if it goes out before you get there, and show how fast a game usually
-  goes ("usually out again within 2 min") so people know to hurry or check other copies.
-- **Prize winners were posted in the evening every day:** Wed Nov 18 7:01 PM, Thu 8:40 PM,
-  Fri 10:35 PM, Sat 9:28 PM (from the convention news; Con stats lists them). Checking the news
-  every 10 minutes all day was wasted before ~6 PM. Next time: check the news only 6 PM to
-  midnight. "Most played this con" rides on the same job every 10 minutes all day; it can run
-  every 15–30 minutes instead.
-
-**"New in the library" between cons (idea, Nov 23).** Tabletop.Events has each copy's add date
-(`date_created`; the API sorts by it). `Library new games` workflow: BGG adds games in batches
-before each con — Sep 2026: 772 copies, Nov 2026: 571 (most Nov 14–18 during setup),
-May 2026: 144, Aug–Sep 2025: 330 — and almost nothing Dec–Apr. A "New" view (newest first,
-grouped by week, "N new since your last visit") works on the free Spark plan: the phone asks
-Tabletop.Events directly, no server needed. Phone notifications for new games would need the
-server (Blaze). **Built Nov 23:** `NewGamesService` + the Library's **New** chip (the Newest sort,
-grouped by week, copies shown once, NEW tag since your last look), a banner and a number on the
-Library tab. "Last look" is per phone (localStorage); first time counts the last 7 days.
-
-**What this means for next time**
-
-- **Room to grow:** the limit that hits first is Firestore reads. At ~1,000 reads per person
-  per day, 50k/day fits about **40 people on a busy day**; plan for ~30 to keep a buffer. Writes
-  and function time are far from their limits. Reads cost $0.03 per 100k past the limit, so even
-  going over is cents, but keep the $1 budget alert.
-- **Every 1 minute was fine** (about 10% of free function time over 3 days). Every 30 s would be
-  ~28%. The real risk is outages: timeouts made one hour cost 7× normal.
-- **Before the con:** switch to Blaze, set the $1 budget alert, add the deploy key and GitHub
+- **Free tier:** the whole con stayed at $0. The first limit to hit is **Firestore reads**, at
+  roughly 1,000 per active person per day, so 50,000/day fits about 40 people on a busy day (plan
+  for ~30). Writes and function time are far from their limits. A bigger audience needs Blaze
+  with a budget alert, or fewer reads per person (idea 4 below).
+- **Function cost is almost all CPU time**, and outages are the risk: Tabletop.Events timeouts
+  made one hour cost ~7× normal. Running every 1 minute was fine; every 30 s would be ~3× that.
+  To cut it: the smaller CPU size (`cpu: 'gcf_gen1'`, needs `concurrency: 1`), prize checks
+  less often, and backing off sooner during outages.
+- **"Most played this con" can be trusted:** our checkout count matched BGG's official total
+  within a few checkouts. Copies are added together by BGG id across editions, which can rank a
+  game differently from BGG's own list.
+- **Alert speed:** checking every minute instead of every 2 roughly halved the typical wait
+  (median ~41 s from desk scan to alert). Popular games can go out again within a minute or two,
+  so no check interval can promise the copy is still there.
+- **Prize winners were posted in the evening** (7–11 PM each day), so checking the news only
+  6 PM–midnight would be enough. "Most played" could run every 15–30 minutes.
+- **Phone notifications:** iPhone only allows them for apps added to the Home Screen, and most
+  people used the website in Safari, so few had notifications on.
+- **Before the con:** switch to Blaze, set a $1 budget alert, add the deploy key and GitHub
   secret, deploy Firestore rules, then functions (Deploy Firebase workflow), check with Usage
   today. After: Deploy Firebase → `delete-functions`, then switch back to Spark.
 
-**Ideas to improve the app, from these numbers**
+**"New in the library"** (built Nov 23): Tabletop.Events has each copy's add date
+(`date_created`), and BGG adds games in batches before each con. `NewGamesService` and the
+Library's **New** chip, banner and tab number use it from the phone (no server needed).
+"Last look" is per phone (localStorage); the first time counts the last 7 days.
 
-1. **Get people to turn on phone notifications.** Only 2 of 10 did, and alerts are the main
-   reason to use the app. Ask right after the first bell or list, with a short explainer for
-   adding the app to the Home Screen (iPhone needs that for notifications).
-2. **Too many alerts for some people.** One person got 388 in three days, mostly from automatic
-   bells on a whole list. Ideas: a cap or digest ("5 of your games came back"), automatic bells
-   off by default, or only for games marked "want to play".
-3. **Prize drawings check is the heaviest server job per run** (7.9 s and ~365 KB per run vs
-   1.7 s for the watcher). Check every 30 min, or only around drawing times.
+**Ideas to improve the app**
+
+1. **Get people to turn on phone notifications.** Alerts are the main reason to use the app. Ask
+   right after the first bell or list, with a short explainer for adding the app to the Home
+   Screen (iPhone needs that for notifications).
+2. **Too many alerts for heavy list users**, mostly from automatic bells on a whole list. Ideas: a
+   cap or digest ("5 of your games came back"), automatic bells off by default, or only for
+   games marked "want to play".
+3. **Prize drawings check is the heaviest server job per run.** Check every 30 min, or only
+   around drawing times.
 4. **Cut Firestore reads:** fewer always-on listeners (e.g. Alerts only while its tab is open),
    and smaller documents for long lists. This is what limits how many people can use it for free.
-5. **Clear old alerts automatically** (a Firestore TTL policy, e.g. after 14 days) so storage and
-   the Alerts tab stay small.
+5. **Clear old alerts automatically** (a Firestore TTL policy, e.g. after 14 days).
 6. **Outages:** see [Outages and worst cases](#outages-and-worst-cases); back off faster when
    Tabletop.Events stops answering, since that's when function time spikes.
-7. **Features barely used:** event reminders (1 person) and shared lists (1). Make them easier to
-   find, or don't invest more there.
+7. **Features barely used:** event reminders and shared lists. Make them easier to find, or don't
+   invest more there.
+8. **Say how fresh an alert is** ("checked in 40 s ago"), send "taken again" if the copy goes
+   out before you arrive, and show how fast a game usually goes.
 
 ## After the convention
 
@@ -482,17 +380,15 @@ Library tab. "Last look" is per phone (localStorage); first time counts the last
    Firebase workflow's `delete-functions` choice (also removes their scheduler jobs and stored
    images). The Blaze → Spark switch is done by hand in the Firebase console.
    - Before switching: the push key's private half (`VAPID_PRIVATE_KEY`) lives only in Secret
-     Manager, which can't be read on Spark. A copy is saved in the owner's password manager
-     (Nov 23), not in this repo. Next con, set it again with `firebase functions:secrets:set
-     VAPID_PRIVATE_KEY` so existing phone notifications keep working. If the copy is ever lost,
-     make a new key pair (`npx web-push generate-vapid-keys`), put the public half in
-     `src/app/config/push.ts` and `functions/index.js`, and people turn notifications on again.
-   - Switched Blaze → Spark Nov 23 ~6 PM (Firebase console → Usage and billing → Details &
-     settings → Modify plan). Checked first: no functions, scheduler jobs or stored images left.
-     Checked after: billing off, sign-in and lists work, all data readable (Con stats workflow).
-     On Spark, Google's usage graphs (Monitoring) answer 403, so the Usage today / Usage audit
-     workflows and the per-day part of Con stats stop working until Blaze is back; the app
-     counts in Con stats still work.
+     Manager, which can't be read on Spark. The owner keeps a copy outside this repo. Next con, set it
+     again with `firebase functions:secrets:set VAPID_PRIVATE_KEY` so existing phone notifications
+     keep working. If the copy is ever lost, make a new key pair (`npx web-push generate-vapid-keys`),
+     put the public half in `src/app/config/push.ts` and `functions/index.js`, and people turn
+     notifications on again.
+   - The Blaze → Spark switch is in the Firebase console (Usage and billing → Details & settings →
+     Modify plan). Check first that no functions, scheduler jobs or stored images are left. On Spark,
+     Google's usage graphs answer 403, so the Usage today / Usage audit workflows stop working until
+     Blaze is back.
 2. ~~Clear server-only state in `meta/` and old `eventStars`.~~ Kept on purpose (Nov 22): all
    Firestore data stays for analysis. It stays free on Spark.
 3. Prize badge numbers clear themselves 14 days after the con.
@@ -518,9 +414,8 @@ check; 1, 2 and 4 of that list were built first)
 
 **To do after the con (code quality)**
 
-Background for these: the [UX/UI audit](https://claude.ai/artifact/4NaKjszMag4BVq8yHxmbVc) and the
-[code quality and structure review](https://claude.ai/artifact/D1WJiA8ZNDyawBwWwjKJkz) (Nov 20 2026;
-private to the repo owner, so other contributors will need them shared).
+Background for these: a UX/UI audit and a code quality and structure review (Nov 20 2026),
+kept privately by the repo owner; ask if you need them.
 
 - [ ] Fix the lint warnings (`npm run lint` lists them; ~130 on 2026-11-20, mostly `any` in
       Tabletop.Events responses: give those responses proper types), then delete the `GENTLE`
