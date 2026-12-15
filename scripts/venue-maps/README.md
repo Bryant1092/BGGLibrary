@@ -43,5 +43,35 @@ scratch folder that has `maps-src/` (the PDFs) and run the scripts from there.
 6. `node gen-venue-ts.mjs <repo>/src/app/config/venue-maps.ts`, and copy `floors/floor-*.svg`
    (use `floor-exhibition-hall.svg` as `floor-exhibition.svg`) and `logos/` into `public/maps/`.
 
-Schedule room names (`TTE` in `gen-venue-ts.mjs`) must match Tabletop.Events exactly, typos
-included ("Ariel Queen", "Pegagus B").
+Schedule room names (`TTE` in `cons/<con>.mjs`) must match Tabletop.Events exactly, typos
+included ("Ariel Queen", "Pegagus B"). `gen-venue-ts.mjs` refuses a name that points at a room
+that doesn't exist.
+
+## Several conventions
+
+`venue-maps.ts` holds one entry per convention, keyed by its name in `config/conventions.ts`; the
+app shows the map of the current or next con. Each con has a settings file in `cons/` (room-name
+links, spots, which floor the map opens on). `gen-venue-ts.mjs` writes one con and keeps the
+others exactly as they are:
+
+```bash
+node gen-venue-ts.mjs <repo>/src/app/config/venue-maps.ts cons/bggspring-2027.mjs
+```
+
+## BGG.Spring (Hyatt Regency DFW Airport)
+
+- **Source:** `Hyatt-Regency-DFW-International-Airport-Floor-Plan-English.pdf`: page 1 = Lobby,
+  page 2 = 11th-floor Executive Conference Level, page 3 = Ground. Vector drawing; rooms are the
+  lavender `#ccd1de` shapes.
+- **Build:** `node pdf2svg.mjs maps-src/hyatt-dfw.pdf <1|2|3> floors/dfw-p<n>`, then
+  `node build-floors-dfw.mjs` (cuts Enterprise 1–8 along its movable walls, Aviators A/B,
+  Innovation A–D, 1105/1107 and 1106/1108 along the dashed dividers; Dallas, Austin, the four city
+  rooms and Lonestar Hall along the plan's walls), then the generator above. Copy
+  `floors/floor-ground.svg`, `floor-lobby.svg`, `floor-11.svg` to `public/maps/bggspring-2027/`.
+- **Room uses:** rooms are kind `room` (neutral, "use not announced") except where the 2027
+  Tabletop.Events room name says it (War Games HQ, Quiet Games, RPGs). When BGG posts the 2027
+  con map, edit the `room(...)`/`add(...)` lines like the Dallas script (the 2025 map put the
+  library in Maverick and the exhibit hall in Enterprise 1–4; name the hall room `hallA` with
+  kind `exhibit` so the booth view works).
+- **Check:** draw the room outlines over the plan (any SVG viewer) and compare with the PDF
+  before publishing; every room's label must sit inside its own shape.

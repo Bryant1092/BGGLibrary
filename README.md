@@ -501,9 +501,11 @@ them before building.
       `Hyatt-Regency-DFW-International-Airport-Floor-Plan-English.pdf` (vector: Lobby, 11th-floor
       Executive Conference Level, Ground), BGG's 2025 room-use map and the 2025 and 2026 exhibit
       hall maps (PNG, so booths are placed by hand).
-      1. Now: the three hotel levels with every room named. Highlight a room's use only where the
-         2027 Tabletop.Events room name states it ("Cattle Barons – War Games HQ", "Developers –
-         Quiet Games Room", "Houston – RPG's"). All 30 TTE rooms are on the hotel plan.
+      1. **Built Dec 15, 2026:** the three hotel levels (Ground, Lobby, 11th) with all 56 rooms
+         named, elevators, restrooms and place names; the map opens on Ground. Uses shown only
+         where the 2027 Tabletop.Events room name states them (War Games HQ in Cattle Barons,
+         Quiet games in Developers, RPGs in Houston); all 30 TTE rooms circle on the map. How to
+         rebuild: `scripts/venue-maps/README.md` → BGG.Spring.
       2. When BGG posts the 2027 con map: room uses and the library's room (2025: library in
          Maverick, exhibit hall Enterprise 1–4, open gaming Aviators A / Enterprise 7–8 / the
          "25s" floors, food court Lonestar Hall). Use the 2025 map as the draft.

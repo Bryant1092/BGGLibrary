@@ -217,7 +217,7 @@
           <bl-icon name="flask" [size]="20" />
           <p>Unpublished games from HomeGrown designers. Drop by the <strong>HomeGrown Games Lab</strong> (Pegasus A) to play them and give feedback.</p>
           <div class="pt-actions">
-            @if (hasMaps()) {
+            @if (hasHomegrownRooms()) {
               <button type="button" class="bl-btn outline small" (click)="showHomegrown()"><bl-icon name="pin" [size]="18" /> Rooms on the map</button>
             }
             <button type="button" class="bl-btn outline small" (click)="showPlaytestSessions()"><bl-icon name="calendar" [size]="18" /> Scheduled playtests</button>
@@ -476,7 +476,7 @@
             }
           </div>
         }
-        @if (hasMaps()) {
+        @if (hasHomegrownRooms()) {
           <button type="button" class="bl-btn" (click)="showHomegrown()"><bl-icon name="pin" [size]="20" /> HomeGrown rooms on the map</button>
         }
         @if (d.proto.url) {

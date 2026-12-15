@@ -14,6 +14,9 @@ const U = 4;
 const KIND_COLORS: Record<PlaceKind, string> = {
   open: '#F2B27A', sched: '#C9A0DC', special: '#EF9A9A', exhibit: '#7FD3DA', library: '#9ED8D8', hot: '#E05A4E', quiet: '#D8E08A',
   calm: '#C6DFA0', rpg: '#C25B5B', war: '#7FAE6E', proto: '#A58AD6', service: '#CFCAC4', other: '#E6E2DC',
+  // A meeting room whose use the con hasn't announced yet (BGG.Spring 2027 before its con map is
+  // out): the hotel plan's own lavender, so it reads as "a room" without suggesting a use.
+  room: '#D3D7E5',
 };
 type Filter = 'all' | 'library' | 'open' | 'sched' | 'quiet';
 const FILTERS: { key: Filter; label: string; kinds: PlaceKind[] | null }[] = [
@@ -303,7 +306,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   readonly maps = this.service.maps()!;
   readonly filters = FILTERS;
 
-  floorId = signal<FloorId>('L');
+  // The floor the map opens on: the con's own (BGG.Spring's hotel has nearly everything on the
+  // Ground level), else the Lobby as at BGG.CON.
+  floorId = signal<FloorId>(this.maps.home ?? 'L');
   /** Highlighted places: "room:<id>" and "booth:<num>". */
   selection = signal<string[]>([]);
   /** Text for the card when the selection came from elsewhere (e.g. "HomeGrown playtesting rooms"). */
@@ -491,7 +496,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       untracked(() => {
         const select = req.select ?? [];
         const firstRoom = this.maps.rooms.find(r => select.includes('room:' + r.id));
-        const floor = req.floor ?? (select.some(k => k.startsWith('booth:')) ? 'E' : firstRoom?.floor) ?? req.point?.floor ?? 'L';
+        const floor = req.floor ?? (select.some(k => k.startsWith('booth:')) ? 'E' : firstRoom?.floor) ?? req.point?.floor ?? this.maps.home ?? 'L';
         this.selection.set(select);
         this.selectionLabel.set(req.label && (select.length > 1 || req.point || select.some(k => k.startsWith('room:'))) ? req.label : undefined);
         this.point.set(req.point ?? null);

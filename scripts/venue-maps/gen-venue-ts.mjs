@@ -1,55 +1,57 @@
-// Writes src/app/config/venue-maps.ts from the generated floor data.
-import { readFileSync, writeFileSync } from 'node:fs';
-const out = process.argv[2];
-const floors = JSON.parse(readFileSync('floors/floors.json', 'utf8'));
-const booths = JSON.parse(readFileSync('floors/hall-booths.json', 'utf8'));
+// Writes one convention's map into src/app/config/venue-maps.ts, keeping the other conventions
+// already in the file. Usage: node gen-venue-ts.mjs <repo>/src/app/config/venue-maps.ts cons/<con>.mjs
+// (run from the scratch folder that has the con's floors/*.json).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 
-// Tabletop.Events room_name (exact spelling, typos included) -> room shapes on the map.
-const TTE = {
-  'Gaston': ['gastonA', 'gastonB'], 'Moreno': ['morenoA', 'morenoB'], 'Kessler': ['kessler'], 'McMillan': ['mcmillan'],
-  'Pryor-Crockett': ['pryor'], 'Bryan Beeman': ['bryanA', 'bryanB'], 'Cotton Bowl': ['cotton'],
-  'Reverchon A - RPG Room': ['reverchonA'], 'Reverchon B - WarGamers HQ': ['reverchonB'], 'Sanger A - Quiet Games': ['sangerA'],
-  'Ariel Queen': ['aerial'], 'Dallas Belt': ['dallasbelt'], 'The Central': ['central'], 'Shawnee Trail': ['shawnee'],
-  'Reunion Ballroom': ['reunionSE', 'reunionOG'], 'Pegasus A': ['pegasusA'], 'Pegagus B': ['pegasusB'],
-  'Cumberland IJKL': ['library'], 'Cumberland EFGH': ['hot'], 'Marsalis': ['hallA'],
-};
-// Schedule rooms with no outlined room on the plan: a point to circle instead (Hyatt PDF units).
-const POINTS = {
-  'Trinity A': { floor: 'L', x: 264, y: 341 },
-  'Reunion Lobby': { floor: 'L', x: 352, y: 352 },
-  'Centennial Restaurant': { floor: 'A', x: 216, y: 579 },
-};
-const files = { '3': 'floor-third.svg', A: 'floor-atrium.svg', L: 'floor-lobby.svg', E: 'floor-exhibition.svg' };
-const shorts = { '3': '3', A: 'A', L: 'L', E: 'E' };
-const tteOf = id => Object.entries(TTE).filter(([, ids]) => ids.includes(id)).map(([n]) => n);
+const [, , out, conFile] = process.argv;
+const con = (await import(pathToFileURL(resolve(conFile)).href)).default;
+const floors = JSON.parse(readFileSync(con.floorsFile, 'utf8'));
+const booths = con.boothsFile ? JSON.parse(readFileSync(con.boothsFile, 'utf8')) : [];
+const tteOf = id => Object.entries(con.TTE).filter(([, ids]) => ids.includes(id)).map(([n]) => n);
+
+// Every TTE name must point at rooms that exist (a typo here = a room that never lights up).
+const ids = new Set(floors.flatMap(f => f.rooms.map(r => r.id)));
+for (const [n, list] of Object.entries(con.TTE)) for (const id of list) if (!ids.has(id)) throw new Error(`${n}: no room "${id}"`);
 
 const data = {
-  floors: floors.map(f => ({ id: f.id, short: shorts[f.id], name: f.name, src: `maps/bggcon-2026/${files[f.id]}`, crop: f.crop })),
+  ...(con.home ? { home: con.home } : {}),
+  floors: floors.map(f => ({ id: f.id, short: con.shorts[f.id], name: f.name, src: `${con.srcDir}/${f.file ?? con.files[f.id]}`, crop: f.crop })),
   rooms: floors.flatMap(f => f.rooms.map(r => ({ id: r.id, floor: f.id, name: r.name, sub: r.sub, kind: r.kind, poly: r.poly, tte: tteOf(r.id) }))),
   booths: booths.map(b => ({ num: b.num, name: b.name, logo: b.logo ? `maps/logos/${b.logo}` : '', poly: b.poly })),
   marks: floors.flatMap(f => f.marks.map(m => ({ floor: f.id, kind: m.kind, x: m.x, y: m.y, ...(m.text ? { text: m.text } : {}) }))),
-  points: POINTS,
+  points: con.POINTS,
 };
-const json = JSON.stringify(data);
+
+// Other conventions already in the file stay exactly as they are.
+const entries = new Map();
+if (existsSync(out)) {
+  for (const m of readFileSync(out, 'utf8').matchAll(/^ {2}'([^']+)': (\{.*\}) as ConventionMaps,$/gm)) entries.set(m[1], m[2]);
+}
+entries.set(con.name, JSON.stringify(data));
+
 const ts = `/**
- * Venue maps (generated; see scripts/venue-maps/README.md to rebuild).
+ * Venue maps (generated; see scripts/venue-maps/README.md to rebuild), one entry per convention,
+ * keyed by its name in config/conventions.ts.
  *
- * Floors are the Hyatt Regency Dallas floor-plan PDF's own vector drawing, one SVG per
- * level in public/maps/<convention>/. Coordinates below are that PDF's page units.
- *  - rooms: the PDF's room shapes, cut along its own dashed dividers (Gaston A/B, Marsalis
- *    A/B…), with BGG.CON's use of each (from the con's map). \`tte\` lists the Tabletop.Events
- *    room names (exact spelling, typos included) that should circle the room.
- *  - booths: the exhibit hall's booths from BGG.CON's hall-map PDF, placed into the Hyatt plan
- *    with a perspective transform fitted on the hall's corners. Booth assignments come from that
- *    map's directory because Tabletop.Events only shows them to logged-in staff.
- *  - logos: extracted from the hall-map PDF and saved by exhibitor name in public/maps/logos,
- *    so a later year can reuse a logo when the exhibitor's name matches (logos/index.json).
+ * Floors are each hotel's floor-plan PDF's own vector drawing, one SVG per level in
+ * public/maps/<convention>/. Coordinates below are that PDF's page units.
+ *  - rooms: the PDF's room shapes, cut along its own walls and dashed dividers, with the con's
+ *    use of each (from the con's map; 'room' = use not announced yet). \`tte\` lists the
+ *    Tabletop.Events room names (exact spelling, typos included) that should circle the room.
+ *  - booths: the exhibit hall's booths from the con's hall map, placed into the hotel plan.
+ *    Booth assignments come from that map's directory because Tabletop.Events only shows them
+ *    to logged-in staff.
+ *  - logos: saved by exhibitor name in public/maps/logos, so a later con can reuse a logo when
+ *    the exhibitor's name matches (logos/index.json).
  *  - marks: elevators, escalators, restrooms and place names from the PDF's labels.
  *  - points: schedule rooms the plan doesn't outline, circled at a spot instead.
- * For another convention, add an entry built the same way.
+ *  - home: the floor the map opens on (default Lobby).
  */
-export type FloorId = '3' | 'A' | 'L' | 'E';
-export type PlaceKind = 'open' | 'sched' | 'special' | 'exhibit' | 'library' | 'hot' | 'quiet' | 'calm' | 'rpg' | 'war' | 'proto' | 'service' | 'other';
+// Dallas (BGG.CON 2026): Third, Atrium, Lobby, Exhibition. DFW Airport (BGG.Spring): Ground, Lobby, 11th.
+export type FloorId = '3' | 'A' | 'L' | 'E' | 'G' | '11';
+export type PlaceKind = 'open' | 'sched' | 'special' | 'exhibit' | 'library' | 'hot' | 'quiet' | 'calm' | 'rpg' | 'war' | 'proto' | 'service' | 'room' | 'other';
 export type Pt = [number, number];
 
 export interface VenueFloor { id: FloorId; short: string; name: string; src: string; crop: [number, number, number, number]; }
@@ -57,6 +59,7 @@ export interface VenueRoom { id: string; floor: FloorId; name: string; sub: stri
 export interface VenueBooth { num: string; name: string; logo: string; poly: Pt[]; }
 export interface VenueMark { floor: FloorId; kind: 'elev' | 'esc' | 'wc' | 'text'; x: number; y: number; text?: string; }
 export interface ConventionMaps {
+  home?: FloorId;
   floors: VenueFloor[];
   rooms: VenueRoom[];
   booths: VenueBooth[];
@@ -65,8 +68,9 @@ export interface ConventionMaps {
 }
 
 export const VENUE_MAPS: Record<string, ConventionMaps> = {
-  'BGG.CON 2026': ${json} as ConventionMaps,
+${[...entries].map(([name, json]) => `  '${name}': ${json} as ConventionMaps,`).join('\n')}
 };
 `;
 writeFileSync(out, ts);
-console.log('wrote', out, Math.round(ts.length / 1024) + ' KB', '| rooms', data.rooms.length, '| with schedule names', data.rooms.filter(r => r.tte.length).length, '| booths', data.booths.length, '| marks', data.marks.length);
+console.log('wrote', out, Math.round(ts.length / 1024) + ' KB | conventions:', [...entries.keys()].join(', '),
+  `| ${con.name}: rooms ${data.rooms.length}, with schedule names ${data.rooms.filter(r => r.tte.length).length}, booths ${data.booths.length}, marks ${data.marks.length}`);

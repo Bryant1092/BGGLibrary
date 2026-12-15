@@ -107,6 +107,8 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedPrototype = signal<Prototype | null>(null);
   /** The convention has venue maps (config/venue-maps.ts). */
   hasMaps = computed(() => !!this.mapService.maps());
+  /** The map knows this con's HomeGrown playtest rooms (BGG.CON 2026 yes; BGG.Spring 2027 not yet). */
+  hasHomegrownRooms = computed(() => !!this.mapService.homegrownRequest());
 
   /** Day tabs from the convention's dates, e.g. { key: '2026-11-20', label: 'Fri', date: '20' }. */
   days = computed(() => (this.convention()?.days || []).map(d => {

@@ -109,7 +109,8 @@ export class MapService {
     const maps = this.maps();
     if (!maps) return null;
     if (where === 'registration') {
-      const reg = maps.marks.find(m => m.kind === 'text' && /^registration/i.test(m.text || ''));
+      // "REGISTRATION" on the Dallas plan (BGG.CON), "REG. DESK" on the DFW Airport plan (BGG.Spring).
+      const reg = maps.marks.find(m => m.kind === 'text' && /^(registration|reg\. desk)/i.test(m.text || ''));
       if (reg) return { floor: reg.floor, point: { floor: reg.floor, x: reg.x, y: reg.y - 3 }, label: 'BGG Prize Booth (by Registration)' };
     }
     const booth = maps.booths.find(b => /prize/i.test(b.name));
@@ -149,11 +150,18 @@ export class MapService {
   }
 
   homegrownRequest(): MapRequest | null {
-    return this.maps() ? { select: HOMEGROWN, label: 'HomeGrown playtesting rooms' } : null;
+    // HOMEGROWN names BGG.CON 2026's (Dallas) rooms; another con's map may have none of them
+    // (BGG.Spring 2027 at DFW): then there's nothing to show, and the buttons hide.
+    const ids = new Set(this.maps()?.rooms.map(r => 'room:' + r.id) ?? []);
+    const select = HOMEGROWN.filter(k => ids.has(k));
+    return select.length ? { select, label: 'HomeGrown playtesting rooms' } : null;
   }
 
   /** The exhibit hall, zoomed into its booths. */
   hallRequest(): MapRequest | null {
-    return this.maps() ? { floor: 'E', hall: true } : null;
+    // The con's own exhibit-hall room, on whichever floor it is (Exhibition level in Dallas). None
+    // yet (BGG.Spring 2027 before its hall map): no "show on map" rather than an empty floor.
+    const hall = this.maps()?.rooms.find(r => r.kind === 'exhibit');
+    return hall ? { floor: hall.floor, hall: true } : null;
   }
 }
