@@ -1,0 +1,41 @@
+# Downloads BoardGameGeek ratings, weight, rank and best player count for the library's games
+# (scripts/bgg-ratings.mjs) and saves them to public/bgg/ratings.json on feature/redesign, which
+# publishes the app. Run by hand before each con (Actions → BGG ratings → Run workflow).
+# Uses the BGG_TOKEN secret (the app's approved, non-commercial BGG XML API token).
+name: BGG ratings (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write   # to start the deploy (a push made by a workflow doesn't trigger other workflows)
+
+jobs:
+  ratings:
+    if: github.repository == 'Bryant1092/BGGLibrary'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/redesign
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download from BGG
+        env:
+          BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+        run: node scripts/bgg-ratings.mjs
+      - name: Save to the app
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/bgg/ratings.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "BGG ratings refreshed $(date -u +%Y-%m-%d)"
+          git push origin HEAD:feature/redesign
+      - name: Publish the app with the new ratings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --ref feature/redesign
