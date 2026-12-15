@@ -136,6 +136,25 @@ Run it, then build and deploy, **the night before the con and once mid-con** (th
 games right up to and during the convention). Games added after the last run still appear in
 Tabletop.Events' own search; they just aren't instant until the next refresh.
 
+### BoardGameGeek data
+
+Ratings, weight, rank, "best with", categories / mechanics, expansions, descriptions, age,
+language dependence and full-size covers come from the BGG XML API, downloaded by
+`scripts/bgg-ratings.mjs` into `public/bgg/` (`ratings.json` loads at start for the
+filters and sorts; `details/0–31.json` load when a game is opened). Phones never call BGG.
+
+- Refresh **before each con** (numbers drift slowly; new library games need it): GitHub →
+  Actions → **BGG ratings (manual)** → Run workflow. About 36 minutes (8,400 games, 20 per
+  request, 5 s apart, as BGG asks); it commits the files and starts the deploy itself.
+- Test without saving: same workflow, fill in "test_ids" (e.g. `13,174430`) and read the log.
+- Search rows now carry the BGG id (`npm run shelves`), which joins them to the BGG file.
+- Where it shows: Library chips **Weight** and **Type**, "Only games best at this count" in
+  Players, sorts **Highest rated** and **BGG rank** (all filtered on the phone; Tabletop.Events
+  can't), ★ rating on each row, and in a game's pop-up: rating with its count, weight, rank,
+  "Best 3–4" under Players, About (description, age, year, designer, reading warning),
+  type chips (tap one = Library filtered to it), expansions in the library with shelves, "needs
+  the base game" on expansions, More like this, and the full cover (tap the box picture).
+
 ## Deploying
 
 **Never run `npm run deploy`.** That script publishes to the *original* repository's site.
@@ -487,13 +506,13 @@ them before building.
         library (Baymard: sorting orders what's there, filtering narrows it).
       - Related switch: `SHOW_CON_MOST_PLAYED` in `src/app/config/features.ts` (off since
         Dec 14, 2026) controls only the live card.
-- [ ] **BGG ratings, weight, rank and best player count** (waiting on BGG XML API approval,
-      applied for Dec 14, 2026). The token goes in the GitHub secret `BGG_TOKEN`, never in the
-      app. A manual workflow fetches `thing?stats=1` for the library's ~2,800 games (20 IDs per
-      request, 5 s apart, about twice a year) into a file shipped with the app; phones never
-      call BGG. Show the data unmodified, with the "Powered by BGG" logo linking to
-      boardgamegeek.com. Open question: game sheet only, or also Library filters and sorts
-      ("Light games", "Highest rated").
+- [x] **BGG ratings, weight, rank and best player count.** *Built Dec 15, 2026* (BGG XML API
+      approved Dec 15; token in the GitHub secret `BGG_TOKEN`, never in the app). See
+      "BoardGameGeek data" under Keeping library data fresh. Still to do: the official
+      **"Powered by BGG" logo** file at `public/bgg/powered-by-bgg.png` (required by the API
+      license; until it's there the pop-up shows the words "Powered by BoardGameGeek").
+- [ ] **More BGG ideas, not built:** BGG wishlist import (needs a server to call BGG per
+      user) and "The Hotness" (what's trending on BGG that the library has).
 - [ ] **BGG.Spring 2027 venue map** (May 27–31, 2027, Thu–Mon). It's at the **Hyatt Regency DFW
       Airport**, not the Hyatt Regency Dallas of BGG.CON 2026, so the BGG.CON map (keyed by con
       name in `src/app/config/venue-maps.ts`) can't be reused; that's why no map shows between
@@ -533,6 +552,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 15 | **BoardGameGeek data** (BGG XML API, approved Dec 15): Weight and Type filters, "best at this count", Highest rated and BGG rank sorts, ★ on rows; game pop-up gets rating / weight / rank, About, type chips, expansions and base game with shelves, More like this, full cover. Details in "BoardGameGeek data" |
 | Dec 15 | Fall (Dallas) map: temporary con switcher on the map; elevators and escalators placed on the drawing; hotel dining with hours (Coffee's Post, overnight Corner Market, Centennial, Monduel's, Parrino's Oven, Crown Block atop Reunion Tower) from the Hyatt's April 2026 dining page and menus |
 | Dec 15 | Map icons by importance (Mapbox-style priority and collision): restrooms, elevators and stairs show small on the whole-floor view, food and full size from the first zoom; Map key → tap a place type (e.g. Restrooms) to show all of them at any zoom, with a count and dots on other floors |
 | Dec 15 | Venue map: solid AIGA/DOT-style icons (restrooms, elevators, escalators, stairs, food) you can tap for a card (where, "near …", where stairs and elevators go, food hours with Open/Closed); **Map key** sheet (only what's on that con's map); **My events** chip (your starred events' rooms today); **Share** a room or icon ("Meet me here" link, `?place=`); guest stairs on the BGG.Spring map (exit stairwells left off); thicker outer walls (`scripts/venue-maps/thicken-walls.mjs`); room names dark with a light outline in both themes; first-time "pinch to zoom" hint |

@@ -1,6 +1,6 @@
 {
- "builtAt": "2026-11-18T15:06:13.151Z",
- "total": 9060,
+ "builtAt": "2026-12-15T20:22:37.248Z",
+ "total": 9106,
  "thumbHost": "https://cf.geekdo-images.com/",
  "shelves": [
   {
@@ -11,32 +11,32 @@
   {
    "shelf": "A",
    "slug": "a",
-   "count": 388
+   "count": 386
   },
   {
    "shelf": "B",
    "slug": "b",
-   "count": 325
+   "count": 324
   },
   {
    "shelf": "C",
    "slug": "c",
-   "count": 622
+   "count": 621
   },
   {
    "shelf": "CARD RACK",
    "slug": "card-rack",
-   "count": 711
+   "count": 719
   },
   {
    "shelf": "CARD RACK NEW",
    "slug": "card-rack-new",
-   "count": 217
+   "count": 218
   },
   {
    "shelf": "D",
    "slug": "d",
-   "count": 483
+   "count": 481
   },
   {
    "shelf": "E",
@@ -46,17 +46,17 @@
   {
    "shelf": "F",
    "slug": "f",
-   "count": 369
+   "count": 370
   },
   {
    "shelf": "FLUXX BIN",
    "slug": "fluxx-bin",
-   "count": 18
+   "count": 19
   },
   {
    "shelf": "G",
    "slug": "g",
-   "count": 281
+   "count": 282
   },
   {
    "shelf": "H",
@@ -81,12 +81,12 @@
   {
    "shelf": "L",
    "slug": "l",
-   "count": 300
+   "count": 299
   },
   {
    "shelf": "M",
    "slug": "m",
-   "count": 531
+   "count": 530
   },
   {
    "shelf": "N",
@@ -96,7 +96,7 @@
   {
    "shelf": "NEW",
    "slug": "new",
-   "count": 977
+   "count": 1015
   },
   {
    "shelf": "O",
@@ -106,12 +106,12 @@
   {
    "shelf": "OVERSIZED",
    "slug": "oversized",
-   "count": 32
+   "count": 33
   },
   {
    "shelf": "P",
    "slug": "p",
-   "count": 394
+   "count": 393
   },
   {
    "shelf": "Q",
@@ -131,7 +131,7 @@
   {
    "shelf": "T",
    "slug": "t",
-   "count": 435
+   "count": 436
   },
   {
    "shelf": "U",
@@ -141,7 +141,7 @@
   {
    "shelf": "V",
    "slug": "v",
-   "count": 122
+   "count": 123
   },
   {
    "shelf": "W",
@@ -161,7 +161,7 @@
   {
    "shelf": "Z",
    "slug": "z",
-   "count": 39
+   "count": 41
   }
  ]
 }

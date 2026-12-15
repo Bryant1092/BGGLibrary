@@ -41,7 +41,8 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/shelves/search.json"
+          "/shelves/search.json",
+          "/bgg/ratings.json"
         ]
       }
     },
@@ -52,6 +53,16 @@
       "resources": {
         "files": [
           "/shelves/*.json"
+        ]
+      }
+    },
+    {
+      "name": "bgg-details",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/bgg/details/*.json"
         ]
       }
     }

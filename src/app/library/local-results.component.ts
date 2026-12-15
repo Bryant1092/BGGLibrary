@@ -15,6 +15,7 @@ import { ThumbComponent } from '../shared/thumb.component';
 import { fitsPlayers, fitsPlayTime, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
+import { BggDataService, MIN_RATINGS, WeightBand, weightBand } from '../service/bgg-data.service';
 
 /** Rows drawn at first; more as the end of the list scrolls into view. */
 const PAGE = 40;
@@ -67,6 +68,15 @@ const STATUS_ALL_MAX = 120;
               <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ range(g.minPlayers, g.maxPlayers) }}</span>
               <span><bl-icon name="clock" [size]="15" />{{ range(g.minMinutes, g.maxMinutes) }} min</span>
               @if (sort() === 'popular') { <span class="bl-checkouts"><bl-icon name="refresh" [size]="15" />{{ checkoutsText(g.checkouts) }}</span> }
+              <!-- BoardGameGeek rating on every row, so games can be compared without opening each (2026-12-15).
+                   Weight stays in the game's details and the Weight filter: as a fourth item it wrapped onto its own line. -->
+              @if (bggData.stats(g.bggId); as s) {
+                @if (sort() === 'rank' && s.rank) {
+                  <span class="bl-bgg-meta strong">BGG #{{ s.rank }}</span>
+                } @else if (s.rating && s.ratings >= minRatings) {
+                  <span class="bl-bgg-meta" [class.strong]="sort() === 'rating'"><bl-icon name="starFilled" [size]="14" /><span class="visually-hidden">BGG rating</span>{{ s.rating.toFixed(1) }}</span>
+                }
+              }
             </span>
           </span>
         </button>
@@ -114,6 +124,10 @@ export class LocalResultsComponent {
   availableOnly = input(false);
   players = input<number | null>(null);
   playTime = input<PlayTimeFilter | null>(null);
+  /** BoardGameGeek filters (2026-12-15): weight band, "best with" the Players count, one category / mechanic. */
+  weight = input<WeightBand | null>(null);
+  bestWith = input(false);
+  tag = input<number | null>(null);
   now = input(Date.now());
   listIds = input<Set<string>>(new Set());
   busyIds = input<Set<string>>(new Set());
@@ -128,25 +142,64 @@ export class LocalResultsComponent {
   /** Needs every match's status: "Available now" or the "Available first" sort. */
   private needsAllStatus = computed(() => this.availableOnly() || this.sort() === 'availability');
 
-  /** Players / play time (instant, from the saved list), then "Available now" (live). */
-  filtered = computed(() => {
-    const players = this.players(), time = this.playTime(), live = this.live();
-    let list = this.games().filter(g =>
-      fitsPlayers({ min_players: g.minPlayers, max_players: g.maxPlayers }, players)
-      && fitsPlayTime({ max_play_time: g.maxMinutes }, time));
-    // Tabletop.Events sends is_checked_out as 0 / 1.
-    if (this.availableOnly()) list = list.filter(g => { const i = live.get(g.id); return !!i && !Number(i.is_checked_out); });
+  readonly bggData = inject(BggDataService);
+  readonly minRatings = MIN_RATINGS;
+
+  /** Players / play time / BGG filters (instant, from the saved lists). */
+  private matched = computed(() => {
+    const players = this.players(), time = this.playTime();
+    const weight = this.weight(), best = this.bestWith() && players, tag = this.tag();
+    const data = this.bggData;
+    return this.games().filter(g => {
+      if (!fitsPlayers({ min_players: g.minPlayers, max_players: g.maxPlayers }, players)) return false;
+      if (!fitsPlayTime({ max_play_time: g.maxMinutes }, time)) return false;
+      if (!weight && !best && !tag) return true;
+      // A game without BGG data can't be said to match a BGG filter, so it's left out.
+      const s = data.stats(g.bggId);
+      if (!s) return false;
+      if (weight && weightBand(s.weight) !== weight) return false;
+      // "10+" (the top Players choice) counts as best with 10 or more.
+      if (best && !(s.bestMin && s.bestMin <= players && (players >= 10 ? s.bestMax >= 10 : s.bestMax >= players))) return false;
+      if (tag && !s.tags.includes(tag)) return false;
+      return true;
+    });
+  });
+
+  /** In the chosen order (all but "Available first", which needs live status). */
+  private ordered = computed(() => {
+    const list = this.matched();
+    const data = this.bggData;
     switch (this.sort()) {
       case 'nameDesc': return [...list].reverse();
       case 'newest': return [...list].sort((a, b) => b.added - a.added);
       case 'popular': return [...list].sort((a, b) => b.checkouts - a.checkouts);
-      case 'availability': {
-        // Available, then not checked yet, then checked out; A–Z within each.
-        const rank = (g: SearchGame) => { const i = live.get(g.id); return !i ? 1 : Number(i.is_checked_out) ? 2 : 0; };
+      case 'rating': {
+        // Highest BGG average first; averages from fewer than MIN_RATINGS ratings go after the rest
+        // (one 10/10 from the designer's friend shouldn't top the list). Expansions come after the
+        // full games: they're rated by fans of the base game, so they crowded the top (2026-12-15).
+        const score = (g: SearchGame) => { const s = data.stats(g.bggId); return !s?.rating ? -30 : s.ratings < MIN_RATINGS ? -20 : s.isExpansion ? s.rating - 10 : s.rating; };
+        return [...list].sort((a, b) => score(b) - score(a));
+      }
+      case 'rank': {
+        const rank = (g: SearchGame) => data.stats(g.bggId)?.rank || Infinity;
         return [...list].sort((a, b) => rank(a) - rank(b));
       }
       default: return list;
     }
+  });
+
+  /** Then "Available now" / "Available first" (live). */
+  filtered = computed(() => {
+    const live = this.live();
+    let list = this.ordered();
+    // Tabletop.Events sends is_checked_out as 0 / 1.
+    if (this.availableOnly()) list = list.filter(g => { const i = live.get(g.id); return !!i && !Number(i.is_checked_out); });
+    if (this.sort() === 'availability') {
+      // Available, then not checked yet, then checked out; A–Z within each.
+      const rank = (g: SearchGame) => { const i = live.get(g.id); return !i ? 1 : Number(i.is_checked_out) ? 2 : 0; };
+      return [...list].sort((a, b) => rank(a) - rank(b));
+    }
+    return list;
   });
 
   shown = computed(() => this.filtered().slice(0, this.limit()));
@@ -155,15 +208,16 @@ export class LocalResultsComponent {
   checkingCount = computed(() => {
     if (!this.availableOnly()) return 0;
     const live = this.live();
-    return this.games().slice(0, STATUS_ALL_MAX).filter(g => !live.has(g.id)).length;
+    return this.ordered().slice(0, STATUS_ALL_MAX).filter(g => !live.has(g.id)).length;
   });
 
   constructor() {
     // A new search starts from the top.
-    effect(() => { this.games(); this.limit.set(PAGE); });
+    effect(() => { this.matched(); this.sort(); this.limit.set(PAGE); });
     // "Available now" / "Available first": ask for every match's status (up to 120).
     effect(() => {
-      if (this.needsAllStatus()) this.games().slice(0, STATUS_ALL_MAX).forEach(g => this.shelf.want(g.id));
+      // The first 120 in the chosen order and filters (e.g. the 120 highest rated heavy games).
+      if (this.needsAllStatus()) this.ordered().slice(0, STATUS_ALL_MAX).forEach(g => this.shelf.want(g.id));
     });
   }
 
@@ -188,7 +242,7 @@ export class LocalResultsComponent {
     const saved = this.details.items().get(g.id);
     if (saved) return saved;
     return {
-      id: g.id, name: g.name, bgg_icon_uri: g.thumb,
+      id: g.id, name: g.name, bgg_icon_uri: g.thumb, bgg_id: g.bggId,
       min_players: g.minPlayers, max_players: g.maxPlayers, min_play_time: g.minMinutes, max_play_time: g.maxMinutes,
       custom_fields: { Location: g.shelf } as BggItem['custom_fields'],
       checkout_count: g.checkouts, is_checked_out: 0, last_checkout_date: '', last_checkin_date: '',

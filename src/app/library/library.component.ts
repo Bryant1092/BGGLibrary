@@ -36,6 +36,8 @@ import { NoticeTagComponent } from '../shared/notice-tag.component';
 import { NewGamesService } from '../service/new-games.service';
 import { parseTteDate } from '../util/time-ago';
 import { checkoutsText } from './checkouts-text';
+import { BggDataService, MIN_RATINGS, WEIGHT_LABELS, WeightBand } from '../service/bgg-data.service';
+import { TYPE_GROUPS, typeLabel } from './bgg-types';
 
 /**
  * 12 per page. Tabletop.Events' response time grows with page size (measured
@@ -61,6 +63,17 @@ const SORT_OPTIONS: { value: LibrarySort; label: string; chip: string; note: str
   { value: 'popular', label: 'Most played (all time)', chip: 'Most played', note: 'Checked out most often at past conventions' },
   { value: 'newest', label: 'Newest to the library', chip: 'Newest', note: 'Games added most recently come first' },
   { value: 'returned', label: 'Just returned', chip: 'Just returned', note: 'New arrivals first, then games just checked back in' },
+  // BoardGameGeek (2026-12-15), sorted on the phone. "Highest rated" is the shopper's word for it
+  // (Baymard: sort by user rating is one of the sorts people expect).
+  { value: 'rating', label: 'Highest rated', chip: 'Top rated', note: 'BoardGameGeek average rating (games with few ratings go last)' },
+  { value: 'rank', label: 'BGG rank', chip: 'BGG rank', note: 'BoardGameGeek’s overall board game ranking' },
+];
+
+/** Weight sheet: BGG's 1–5 complexity votes, in three bands (bgg-data.service weightBand). */
+const WEIGHT_OPTIONS: { value: WeightBand; label: string; note: string }[] = [
+  { value: 'light', label: 'Light', note: 'Under 2 of 5 · quick to learn' },
+  { value: 'medium', label: 'Medium', note: '2 to 3 of 5 · some strategy' },
+  { value: 'heavy', label: 'Heavy', note: '3 of 5 and up · longer rules, deep strategy' },
 ];
 
 interface Filters {
@@ -71,9 +84,13 @@ interface Filters {
   players: number | null;
   playTime: PlayTimeFilter | null;
   sort: LibrarySort;
+  /** BoardGameGeek filters (2026-12-15), applied on the phone: weight band, "best with" the players count, a category / mechanic id. */
+  weight: WeightBand | null;
+  bestWith: boolean;
+  tag: number | null;
 }
 
-const DEFAULT_FILTERS: Filters = { shelf: null, query: '', availableOnly: false, players: null, playTime: null, sort: 'name' };
+const DEFAULT_FILTERS: Filters = { shelf: null, query: '', availableOnly: false, players: null, playTime: null, sort: 'name', weight: null, bestWith: false, tag: null };
 
 /**
  * Remembers the Library page's search, filters and loaded results while the
@@ -123,7 +140,8 @@ export class LibraryComponent implements OnInit, OnDestroy {
   readonly playTimeOptions = Object.entries(PLAY_TIME_LABELS) as [PlayTimeFilter, string][];
   readonly sortOptions = SORT_OPTIONS;
 
-  filters = signal<Filters>({ ...this.saved.filters });
+  // DEFAULT_FILTERS first: state saved before the BGG filters existed lacks them.
+  filters = signal<Filters>({ ...DEFAULT_FILTERS, ...this.saved.filters });
   items = signal<BggItem[]>(this.saved.items);
   total = signal(this.saved.total);
   private page = this.saved.page;
@@ -161,7 +179,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** Games with an add/remove in progress, keyed by id. */
   busyIds = signal<Set<string>>(new Set());
 
-  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | null>(null);
+  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | null>(null);
   selected = signal<BggItem | null>(null);
   /** The open game in the shape lists and ratings store (same fields as adding it to a list). */
   selectedGame = computed(() => {
@@ -206,9 +224,36 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** "10+" for the top choice (util/game-format.ts). */
   choiceText = playerChoiceText;
   playersChip = computed(() => {
-    const p = this.filters().players;
-    return p ? playersFilterText(p) : 'Players';
+    const { players: p, bestWith } = this.filters();
+    return p ? (bestWith ? `Best with ${playerChoiceText(p)}` : playersFilterText(p)) : 'Players';
   });
+
+  // ---------- BoardGameGeek filters and sorts (2026-12-15) ----------
+  readonly bggData = inject(BggDataService);
+  readonly weightOptions = WEIGHT_OPTIONS;
+  readonly typeGroups = TYPE_GROUPS;
+  weightChip = computed(() => { const w = this.filters().weight; return w ? WEIGHT_LABELS[w] : 'Weight'; });
+  typeChip = computed(() => { const t = this.filters().tag; return t ? typeLabel(t, this.bggData.tagName(t)) : 'Type'; });
+  /** The Type sheet's choices that exist in the downloaded data, with how many library games have each. */
+  typeChoices = computed(() => {
+    const counts = new Map<number, number>();
+    for (const [, s] of this.bggData.all()) for (const t of s.tags) counts.set(t, (counts.get(t) || 0) + 1);
+    return TYPE_GROUPS.map(g => ({ ...g, tags: g.tags.filter(t => counts.get(t.id)).map(t => ({ ...t, count: counts.get(t.id)! })) }));
+  });
+  /** Any BoardGameGeek filter or sort: the list is filtered and sorted on the phone (localMode). */
+  bggActive = computed(() => {
+    const f = this.filters();
+    return !!(f.weight || f.tag || (f.bestWith && f.players) || f.sort === 'rating' || f.sort === 'rank');
+  });
+  /** Row tag: BGG rating (when it rests on enough ratings), or the rank for the BGG rank sort. */
+  bggMeta(bggId: number): { rating: string; rank: string } | null {
+    const s = this.bggData.stats(bggId);
+    if (!s) return null;
+    return {
+      rating: s.rating && s.ratings >= MIN_RATINGS ? s.rating.toFixed(1) : '',
+      rank: this.filters().sort === 'rank' && s.rank ? `BGG #${s.rank}` : '',
+    };
+  }
   sortChip = computed(() => this.conMode() ? 'This con' : SORT_OPTIONS.find(o => o.value === this.filters().sort)?.chip || 'A–Z');
 
   /**
@@ -226,12 +271,15 @@ export class LibraryComponent implements OnInit, OnDestroy {
   localMatches = computed(() => {
     const f = this.filters();
     if (f.query && !f.shelf) return this.localSearch.search(f.query);
+    // BoardGameGeek filters / sorts: Tabletop.Events can't do them, so the whole saved list is used.
+    if (!f.shelf && this.bggActive()) return this.localSearch.all();
     // No search typed and Tabletop.Events down (desk-down switch on, or the list failed to
     // load): show every saved game instead of "Couldn't reach the game library" (Nov 21).
     if (!f.query && !f.shelf && (deskManual() || this.loadError())) return this.localSearch.all();
     return [];
   });
-  localMode = computed(() => !this.conMode() && this.filters().sort !== 'returned' && this.filters().sort !== 'newest' && this.localMatches().length > 0);
+  localMode = computed(() => !this.conMode() && this.localMatches().length > 0
+    && (this.bggActive() || (this.filters().sort !== 'returned' && this.filters().sort !== 'newest')));
 
   /** "New in the library" (NewGamesService): the New chip = the Newest sort, grouped by week. */
   newGames = inject(NewGamesService);
@@ -264,7 +312,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   });
   hasFilters = computed(() => {
     const f = this.filters();
-    return !!(f.shelf || f.query || f.availableOnly || f.players || f.playTime);
+    return !!(f.shelf || f.query || f.availableOnly || f.players || f.playTime || f.weight || f.tag);
   });
 
   /** Row view-models, so the template doesn't recompute text for every row on every change check. */
@@ -472,6 +520,16 @@ export class LibraryComponent implements OnInit, OnDestroy {
    */
   private openSharedGame(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      // ?type=<id>: a category / mechanic tapped in a game's details shows the library's games of that type.
+      const type = Number(params.get('type'));
+      if (type) {
+        this.router.navigate([], { queryParams: { type: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        this.sheet.set(null);
+        this.filters.update(f => ({ ...f, query: '', shelf: null, tag: type, sort: f.sort === 'returned' ? 'name' : f.sort }));
+        this.conMode.set(false);
+        this.search();
+        return;
+      }
       const id = params.get('game');
       if (!id) return;
       this.router.navigate([], { queryParams: { game: null }, queryParamsHandling: 'merge', replaceUrl: true });
@@ -562,6 +620,28 @@ export class LibraryComponent implements OnInit, OnDestroy {
   setPlayTime(playTime: PlayTimeFilter | null): void {
     this.filters.update(f => ({ ...f, playTime }));
     this.sheet.set(null);
+    this.search();
+  }
+
+  setWeight(weight: WeightBand | null): void {
+    this.sheet.set(null);
+    this.setBggFilter({ weight });
+  }
+
+  setTag(tag: number | null): void {
+    this.sheet.set(null);
+    this.setBggFilter({ tag });
+  }
+
+  /** "Best with" in the Players sheet: stays open so the count can be picked next. */
+  toggleBestWith(): void {
+    this.setBggFilter({ bestWith: !this.filters().bestWith });
+  }
+
+  private setBggFilter(change: Partial<Filters>): void {
+    // "Just returned" needs live check-in times, which the phone's list doesn't have: A–Z instead.
+    this.filters.update(f => ({ ...f, ...change, sort: f.sort === 'returned' ? 'name' : f.sort }));
+    this.conMode.set(false);
     this.search();
   }
 

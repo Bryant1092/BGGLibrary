@@ -109,13 +109,15 @@ await writeFile(new URL('index.json', OUT), JSON.stringify({ builtAt, total: ite
  * (ngsw-config "search" group), so it's on the phone before anyone searches.
  *
  * Rows: [id, name, minPlayers, maxPlayers, minMinutes, maxMinutes, thumbnail, shelf,
- *        added (Unix seconds; for "Newest"), all-time checkouts (for "Most played")]
+ *        added (Unix seconds; for "Newest"), all-time checkouts (for "Most played"),
+ *        BoardGameGeek id (joins the row to public/bgg/ratings.json for the rating / weight filters and sorts)]
  */
 const tteSeconds = value => value ? Math.round(new Date(String(value).trim().replace(' ', 'T') + 'Z').getTime() / 1000) || 0 : 0;
 const searchRows = items.map(g => [
   g.id, (g.name || '').trim(), Number(g.min_players) || 0, Number(g.max_players) || 0,
   Number(g.min_play_time) || 0, Number(g.max_play_time) || 0, (g.bgg_icon_uri || '').replace(THUMB_HOST, '~'),
   (g.custom_fields?.Location || '').trim(), tteSeconds(g.date_created), Number(g.checkout_count) || 0,
+  Number(g.bgg_id) || 0,
 ]).sort((a, b) => sortKey(a[1]).localeCompare(sortKey(b[1])));
 await writeFile(new URL('search.json', OUT), JSON.stringify({ builtAt, thumbHost: THUMB_HOST, games: searchRows }));
 console.log(`Wrote search.json (${searchRows.length} games)`);

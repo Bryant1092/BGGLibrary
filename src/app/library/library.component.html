@@ -77,6 +77,16 @@
         <button type="button" class="bl-chip" [class.on]="!!filters().playTime" (click)="sheet.set('time')">
           {{ playTimeChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
         </button>
+        <!-- BoardGameGeek filters (2026-12-15), after the con-table basics (players, time). Hidden while
+             browsing a shelf, which filters its own list; and until the BGG file has loaded. -->
+        @if (!filters().shelf && bggData.ready()) {
+          <button type="button" class="bl-chip" [class.on]="!!filters().weight" (click)="sheet.set('weight')">
+            {{ weightChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
+          </button>
+          <button type="button" class="bl-chip" [class.on]="!!filters().tag" (click)="sheet.set('type')">
+            {{ typeChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
+          </button>
+        }
       </div>
 
       <div class="bl-subrow">
@@ -187,6 +197,7 @@
       -->
       <app-local-results [games]="localMatches()" [sort]="filters().sort" [availableOnly]="filters().availableOnly"
                          [players]="filters().players" [playTime]="filters().playTime" [now]="now()"
+                         [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag"
                          [listIds]="listGameIds()" [busyIds]="busyIds()" [listName]="signedIn() ? currentList()?.name : undefined"
                          (open)="openDetails($event)" (toggle)="toggleGame($event)" />
     } @else if (loading() && items().length === 0) {
@@ -258,6 +269,11 @@
                   <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ row.players }}</span>
                   <span><bl-icon name="clock" [size]="15" />{{ row.minutes }} min</span>
                   @if (row.checkouts) { <span class="bl-checkouts"><bl-icon name="refresh" [size]="15" />{{ row.checkouts }}</span> }
+                  <!-- BoardGameGeek rating (2026-12-15), same as the on-phone results. -->
+                  @if (bggMeta(row.item.bgg_id); as b) {
+                    @if (b.rank) { <span class="bl-bgg-meta strong">{{ b.rank }}</span> }
+                    @else if (b.rating) { <span class="bl-bgg-meta"><bl-icon name="starFilled" [size]="14" /><span class="visually-hidden">BGG rating</span>{{ b.rating }}</span> }
+                  }
                 </span>
               </span>
             </button>
@@ -304,12 +320,20 @@
         <h2>Players</h2>
         <button type="button" class="bl-link-btn" (click)="setPlayers(null)">Clear</button>
       </div>
-      <p class="bl-sheet-note">Shows games that support this many players.</p>
+      <p class="bl-sheet-note">{{ filters().bestWith ? 'Shows games BoardGameGeek players voted best with this many.' : 'Shows games that support this many players.' }}</p>
       <div class="bl-option-grid" style="grid-template-columns: repeat(5, minmax(0, 1fr))">
         @for (n of playerOptions; track n) {
           <button type="button" class="bl-option" [attr.aria-pressed]="filters().players === n" (click)="setPlayers(n)">{{ choiceText(n) }}</button>
         }
       </div>
+      <!-- "Supports 5" includes games that are poor at 5; "best with" is BGG's player-count poll
+           (2026-12-15). A switch so it stays on while trying counts. -->
+      @if (bggData.ready()) {
+        <button type="button" class="bl-choice" style="margin-top: 8px" role="switch" [attr.aria-checked]="filters().bestWith" [attr.aria-pressed]="filters().bestWith" (click)="toggleBestWith()">
+          <span class="bl-radio"></span>
+          <span class="text"><strong>Only games best at this count</strong><small>From BoardGameGeek players' votes</small></span>
+        </button>
+      }
     </app-sheet>
   }
   @case ('time') {
@@ -343,6 +367,44 @@
           </button>
         }
       </div>
+    </app-sheet>
+  }
+  @case ('weight') {
+    <app-sheet label="Weight" (closed)="closeSheet()">
+      <div class="bl-sheet-head">
+        <h2>Weight</h2>
+        <button type="button" class="bl-link-btn" (click)="setWeight(null)">Clear</button>
+      </div>
+      <p class="bl-sheet-note">How complex a game is, from BoardGameGeek players' votes (1 to 5).</p>
+      <div>
+        @for (option of weightOptions; track option.value) {
+          <button type="button" class="bl-choice" [attr.aria-pressed]="filters().weight === option.value" (click)="setWeight(option.value)">
+            <span class="bl-radio"></span>
+            <span class="text"><strong>{{ option.label }}</strong><small>{{ option.note }}</small></span>
+          </button>
+        }
+      </div>
+    </app-sheet>
+  }
+  @case ('type') {
+    <app-sheet label="Type of game" (closed)="closeSheet()">
+      <div class="bl-sheet-head">
+        <h2>Type of game</h2>
+        <button type="button" class="bl-link-btn" (click)="setTag(null)">Clear</button>
+      </div>
+      <p class="bl-sheet-note">From BoardGameGeek's categories and mechanics. The number is how many library games have it.</p>
+      @for (group of typeChoices(); track group.title) {
+        @if (group.tags.length) {
+          <h3 class="bl-section" style="padding: 14px 0 6px">{{ group.title }}</h3>
+          <div class="bl-type-grid">
+            @for (t of group.tags; track t.id) {
+              <button type="button" class="bl-option small-text" [attr.aria-pressed]="filters().tag === t.id" (click)="setTag(t.id)">
+                {{ t.label }} <span class="bl-type-count">{{ t.count }}</span>
+              </button>
+            }
+          </div>
+        }
+      }
     </app-sheet>
   }
   @case ('shelf') {

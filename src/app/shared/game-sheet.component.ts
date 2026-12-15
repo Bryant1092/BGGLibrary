@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { BggDataService, BggDetails, bestText, countText, MIN_RATINGS, WEIGHT_LABELS, weightBand } from '../service/bgg-data.service';
+import { LocalSearchService, SearchGame } from '../service/local-search.service';
+import { typeLabel } from '../library/bgg-types';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap } from 'rxjs';
 import { BggService } from '../service/bgg.service';
@@ -95,6 +99,49 @@ import { ThumbComponent } from './thumb.component';
     .cond span { font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
     /* Fine print in the This con box (which average "Often back sooner" uses). */
     .cond .muted-note { font-size: 13px; line-height: 18px; color: var(--bl-muted); }
+    /* ---- BoardGameGeek (2026-12-15) ---- */
+    .cover-btn { flex: none; padding: 0; border: 0; background: none; border-radius: 14px; cursor: zoom-in; position: relative; }
+    .cover-btn .zoom { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 13px;
+      background: rgba(0, 0, 0, .55); color: #fff; }
+    .tile-sub { font-size: 13px; font-weight: 600; color: var(--bl-accent-text); }
+    /* One card, three numbers: number big, what it means small (Baymard: show the average with its count). */
+    .bgg { border-radius: 12px; background: var(--bl-field); padding: 12px 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+    .bgg-stats { display: flex; }
+    .bgg-stat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 0 4px; }
+    .bgg-stat + .bgg-stat { border-left: 1px solid var(--bl-hair); }
+    .bgg-stat strong { display: inline-flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 700; line-height: 24px; }
+    .bgg-stat strong bl-icon { color: var(--bl-star, #b7791f); }
+    .bgg-stat small { font-size: 12px; line-height: 16px; color: var(--bl-muted); }
+    .bgg-stat small.few { color: var(--bl-late-fg); font-weight: 600; }
+    .bgg-credit { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; font-size: 12px; font-weight: 700; color: var(--bl-muted); text-decoration: none; letter-spacing: .02em; }
+    .bgg-credit img { height: 20px; width: auto; display: block; }
+    .about { display: flex; flex-direction: column; gap: 8px; }
+    .about h3.sub { margin: 0; }
+    .facts { margin: 0; font-size: 14px; color: var(--bl-muted); }
+    /* Four lines, then "More": the first lines say what the game is; the rest is for the curious. */
+    .desc { margin: 0; font-size: 15px; line-height: 21px; white-space: pre-line; overflow-wrap: anywhere;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+    .desc.open { display: block; -webkit-line-clamp: unset; }
+    .about .bl-link-btn { align-self: flex-start; margin: -10px 0 -6px -2px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 18px; font: inherit; font-size: 14px; font-weight: 600;
+      border: 1.5px solid var(--bl-control-border); background: var(--bl-surface); color: var(--bl-text); cursor: pointer; }
+    .tag-chip.more { border-style: dashed; color: var(--bl-muted); }
+    .mini { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 6px 8px; border-radius: 10px; border: 0; background: var(--bl-field);
+      font: inherit; color: inherit; text-align: left; cursor: pointer; }
+    .mini-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .mini-text strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-text span { font-size: 13px; color: var(--bl-muted); }
+    .mini-list { display: flex; flex-direction: column; gap: 6px; }
+    /* Sideways row of cards, the pattern app stores use for "You might also like". */
+    .like { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; }
+    .like::-webkit-scrollbar { display: none; }
+    .like-card { flex: none; width: 112px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none;
+      font: inherit; color: inherit; text-align: left; cursor: pointer; }
+    .like-card strong { font-size: 14px; line-height: 18px; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .like-card span { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--bl-muted); }
+    .like-card span bl-icon { color: var(--bl-star, #b7791f); }
+    .cover-full { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; border-radius: 12px; background: var(--bl-field); min-height: 200px; }
     .hot { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bl-accent-soft); font-size: 14px; line-height: 19px; display: flex; gap: 10px; align-items: flex-start; }
     .hot > bl-icon { color: var(--bl-accent-text); }
     .hot-text { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
@@ -103,7 +150,15 @@ import { ThumbComponent } from './thumb.component';
   template: `
     <app-sheet [label]="game().name" (closed)="closed.emit()">
       <div class="head">
-        <app-thumb [src]="game().bgg_icon_uri" [name]="game().name" [size]="112" [radius]="14" [lazy]="false" />
+        <!-- Tap the box for the full-size cover (BGG's image), e.g. to spot it on the shelf. -->
+        @if (coverUrl()) {
+          <button type="button" class="cover-btn" (click)="coverOpen.set(true)" [attr.aria-label]="'Show the box cover of ' + game().name">
+            <app-thumb [src]="game().bgg_icon_uri" [name]="game().name" [size]="112" [radius]="14" [lazy]="false" />
+            <span class="zoom" aria-hidden="true"><bl-icon name="search" [size]="15" [stroke]="2.4" /></span>
+          </button>
+        } @else {
+          <app-thumb [src]="game().bgg_icon_uri" [name]="game().name" [size]="112" [radius]="14" [lazy]="false" />
+        }
         <div class="text">
           <h2>{{ game().name }}</h2>
           @if (game().status_unknown) {
@@ -135,9 +190,40 @@ import { ThumbComponent } from './thumb.component';
         } @else {
           <div class="tile accent"><small>Location</small><strong>{{ shelf() }}</strong></div>
         }
-        <div class="tile"><small>Players</small><strong>{{ players() }}</strong></div>
+        <!-- "Best 3–4" under the box range: BGG players' votes (research: show both, the box range alone oversells). -->
+        <div class="tile"><small>Players</small><strong>{{ players() }}</strong>@if (best()) { <span class="tile-sub">Best {{ best() }}</span> }</div>
         <div class="tile"><small>Play time</small><strong>{{ minutes() }}m</strong></div>
       </div>
+
+      <!--
+        BoardGameGeek's numbers (2026-12-15): rating with how many people rated it (an average
+        from 8 ratings isn't one from 80,000), weight in words plus the number, and the rank.
+        The "Powered by BGG" credit is a condition of the BGG XML API license.
+      -->
+      @if (stats(); as s) {
+        @if (s.rating || s.weight || s.rank) {
+          <section class="bgg" aria-label="BoardGameGeek">
+            <div class="bgg-stats">
+              @if (s.rating) {
+                <div class="bgg-stat">
+                  <strong><bl-icon name="starFilled" [size]="18" /><span class="visually-hidden">Rating</span>{{ s.rating.toFixed(1) }}</strong>
+                  <small [class.few]="s.ratings < minRatings">{{ s.ratings < minRatings ? 'Only ' + s.ratings + (s.ratings === 1 ? ' rating' : ' ratings') : count(s.ratings) + ' ratings' }}</small>
+                </div>
+              }
+              @if (weightLabel(); as w) {
+                <div class="bgg-stat"><strong>{{ w }}</strong><small>Weight {{ s.weight.toFixed(1) }} / 5</small></div>
+              }
+              @if (s.rank) {
+                <div class="bgg-stat"><strong>#{{ s.rank.toLocaleString('en-US') }}</strong><small>BGG rank</small></div>
+              }
+            </div>
+            <a class="bgg-credit" [href]="bgg()" target="_blank" rel="noopener" aria-label="Powered by BoardGameGeek (opens BoardGameGeek)">
+              <img [src]="poweredLogo" alt="Powered by BGG" (error)="logoMissing.set(true)" [hidden]="logoMissing()" />
+              @if (logoMissing()) { Powered by BoardGameGeek }
+            </a>
+          </section>
+        }
+      }
 
       <!--
         Know before you check it out: missing pieces, no rulebook, damage, or a helpful
@@ -271,6 +357,92 @@ import { ThumbComponent } from './thumb.component';
         }
       }
 
+      <!-- Expansion: say up front it can't be played alone, and where its base game is. -->
+      @if (stats()?.isExpansion) {
+        <div class="cond" role="note">
+          <bl-icon name="box" [size]="22" />
+          <div>
+            <small>Expansion</small>
+            <span>{{ baseNames() ? 'Needs ' + baseNames() + ' to play.' : 'Needs its base game to play.' }}</span>
+          </div>
+        </div>
+        @if (baseRows().length) {
+          <div class="mini-list">
+            @for (g of baseRows(); track g.id) {
+              <button type="button" class="mini" (click)="openGame(g)">
+                <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
+                <span class="mini-text"><strong>{{ g.name }}</strong><span>Base game · Shelf {{ g.shelf || '?' }}</span></span>
+                <bl-icon name="chevronRight" [size]="18" />
+              </button>
+            }
+          </div>
+        }
+      }
+
+      <!-- What the game is (BGG's description), progressively disclosed. -->
+      @if (info(); as d) {
+        <section class="about">
+          <h3 class="sub">About</h3>
+          @if (facts()) { <p class="facts">{{ facts() }}</p> }
+          @if (d.d) {
+            <p class="desc" [class.open]="descOpen()">{{ d.d }}</p>
+            @if (d.d.length > 240) {
+              <button type="button" class="bl-link-btn" [attr.aria-expanded]="descOpen()" (click)="descOpen.set(!descOpen())">{{ descOpen() ? 'Less' : 'More' }}</button>
+            }
+          }
+          @if (langNote(); as l) {
+            <div class="cond quiet" role="note">
+              <bl-icon name="book" [size]="22" />
+              <div><small>Reading</small><span>{{ l }}</span></div>
+            </div>
+          }
+        </section>
+      }
+      <!-- Categories and mechanics: tap one to see the library's games of that type. -->
+      @if (typeTags().length) {
+        <div class="tags" role="list" aria-label="Type of game">
+          @for (t of shownTags(); track t.id) {
+            <button type="button" role="listitem" class="tag-chip" (click)="openType(t.id)" [attr.aria-label]="'Show ' + t.label + ' games in the library'">{{ t.label }}</button>
+          }
+          @if (!tagsOpen() && typeTags().length > tagLimit) {
+            <button type="button" class="tag-chip more" (click)="tagsOpen.set(true)">+{{ typeTags().length - tagLimit }} more</button>
+          }
+        </div>
+      }
+
+      <!-- The library's own copies of this game's expansions, with their shelves. -->
+      @if (expansionRows().length) {
+        <div class="mini-list">
+          <h3 class="sub">Expansions in the library · {{ expansionRows().length }}</h3>
+          @for (g of shownExpansions(); track g.id) {
+            <button type="button" class="mini" (click)="openGame(g)">
+              <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
+              <span class="mini-text"><strong>{{ g.name }}</strong><span>Shelf {{ g.shelf || '?' }}</span></span>
+              <bl-icon name="chevronRight" [size]="18" />
+            </button>
+          }
+          @if (!expOpen() && expansionRows().length > expLimit) {
+            <button type="button" class="bl-link-btn" style="align-self: flex-start" (click)="expOpen.set(true)">Show all {{ expansionRows().length }}</button>
+          }
+        </div>
+      }
+
+      <!-- Similar games in this library: most shared mechanics, close in weight, best rated first. -->
+      @if (similar().length) {
+        <div>
+          <h3 class="sub">More like this</h3>
+          <div class="like">
+            @for (g of similar(); track g.game.id) {
+              <button type="button" class="like-card" (click)="openGame(g.game)">
+                <app-thumb [src]="g.game.thumb" [name]="g.game.name" [size]="112" [radius]="12" />
+                <strong>{{ g.game.name }}</strong>
+                <span>@if (g.rating) { <bl-icon name="starFilled" [size]="13" />{{ g.rating }} · }Shelf {{ g.game.shelf || '?' }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
       <!-- Extra controls from the page that opened the sheet (e.g. Liked / Want to buy). -->
       <ng-content />
       <!-- Learning the rules before checking a game out saves table time. -->
@@ -287,7 +459,7 @@ import { ThumbComponent } from './thumb.component';
          [attr.aria-label]="'View ' + game().name + ' on BoardGameGeek (opens outside the app)'">
         View on BoardGameGeek <bl-icon name="external" [size]="18" />
       </a>
-      <span class="note" style="text-align: center; margin-top: -8px">Ratings, rules and photos on BoardGameGeek</span>
+      <span class="note" style="text-align: center; margin-top: -8px">Reviews, rules and photos on BoardGameGeek</span>
       <!--
         The two things you came to do stay pinned to the bottom of the sheet while the details
         scroll (audit 2026-11-20): before, they came after up to six info boxes.
@@ -303,6 +475,17 @@ import { ThumbComponent } from './thumb.component';
         }
       </div>
     </app-sheet>
+    <!-- Full-size cover, as a sheet over this one (swipe down to go back). -->
+    @if (coverOpen() && coverUrl()) {
+      <app-sheet [label]="'Box cover of ' + game().name" (closed)="coverOpen.set(false)">
+        <div class="bl-sheet-head">
+          <h2>{{ game().name }}</h2>
+          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="coverOpen.set(false)"><bl-icon name="close" /></button>
+        </div>
+        <img class="cover-full" [src]="coverUrl()" [alt]="'Box cover of ' + game().name" />
+        <span class="note" style="text-align: center">Image from BoardGameGeek</span>
+      </app-sheet>
+    }
   `,
 })
 export class GameSheetComponent {
@@ -325,6 +508,129 @@ export class GameSheetComponent {
   watchToggle = output<void>();
 
   shelf = computed(() => shelfText(this.game()));
+
+  // ---------- BoardGameGeek (2026-12-15) ----------
+  private bggData = inject(BggDataService);
+  private localSearch = inject(LocalSearchService);
+  private router = inject(Router);
+  private host = inject(ElementRef<HTMLElement>);
+  readonly minRatings = MIN_RATINGS;
+  /** BGG's official "Powered by BGG" image (required by the API license); text until the file is added. */
+  readonly poweredLogo = 'bgg/powered-by-bgg.png';
+  logoMissing = signal(false);
+  count = countText;
+  stats = computed(() => this.bggData.stats(this.game().bgg_id));
+  best = computed(() => { const s = this.stats(); return s ? bestText(s) : ''; });
+  weightLabel = computed(() => { const b = weightBand(this.stats()?.weight ?? 0); return b ? WEIGHT_LABELS[b] : ''; });
+  /** Description, age, cover…: one small file per 1/32 of the games, fetched when opened. */
+  info = toSignal(toObservable(computed(() => this.game().bgg_id)).pipe(
+    switchMap(id => id ? this.bggData.details(id) : of(null))), { initialValue: null as BggDetails | null });
+  coverUrl = computed(() => { const img = this.info()?.img; return img ? this.bggData.imageUrl(img) : ''; });
+  coverOpen = signal(false);
+  descOpen = signal(false);
+  tagsOpen = signal(false);
+  expOpen = signal(false);
+  readonly tagLimit = 6;
+  readonly expLimit = 4;
+  /** "Ages 14+ · 2017 · Isaac Childres" */
+  facts = computed(() => {
+    const d = this.info();
+    if (!d) return '';
+    return [d.age ? `Ages ${d.age}+` : '', d.year > 0 ? String(d.year) : '', d.des.join(', ')].filter(Boolean).join(' · ');
+  });
+  /**
+   * BGG's language dependence poll, only when it matters at the table: lots of text means
+   * everyone needs to read English well (non-native speakers, younger kids).
+   */
+  langNote = computed(() => {
+    switch (this.info()?.lang) {
+      case 3: return 'Some text on cards or the board: players who don\'t read English well may need help.';
+      case 4: return 'Lots of reading during play: everyone needs to read English well.';
+      case 5: return 'Can\'t be played without reading English well (the game is mostly text).';
+      default: return '';
+    }
+  });
+  /** Categories first (what it is), then mechanics (how it plays), in plain words where we have them. */
+  typeTags = computed(() => {
+    const s = this.stats();
+    if (!s) return [];
+    // 1042 "Expansion for Base-game" is said by the Expansion box already.
+    const tags = s.tags.filter(id => id !== 1042).map(id => ({ id, label: typeLabel(id, this.bggData.tagName(id)), cat: this.bggData.isCategory(id) })).filter(t => t.label);
+    return [...tags.filter(t => t.cat), ...tags.filter(t => !t.cat)];
+  });
+  shownTags = computed(() => this.tagsOpen() ? this.typeTags() : this.typeTags().slice(0, this.tagLimit));
+  /** One row per expansion in the library (the first copy), A–Z. */
+  expansionRows = computed(() => (this.stats()?.expansions ?? [])
+    .map(id => this.localSearch.copiesOfBgg(id)[0]).filter((g): g is SearchGame => !!g)
+    .sort((a, b) => a.name.localeCompare(b.name)));
+  shownExpansions = computed(() => this.expOpen() ? this.expansionRows() : this.expansionRows().slice(0, this.expLimit));
+  baseRows = computed(() => (this.stats()?.bases ?? []).map(id => this.localSearch.copiesOfBgg(id)[0]).filter((g): g is SearchGame => !!g));
+  baseNames = computed(() => {
+    const names = this.info()?.bn ?? [];
+    return names.length > 2 ? names.slice(0, 2).join(', ') + ' or another base game' : names.join(' or ');
+  });
+
+  /**
+   * "More like this": games in this library sharing the most mechanics (how it plays) and
+   * categories, close in weight, rated by enough people; best match first, then rating.
+   * Expansions and this game's own family (same first word, e.g. other "Catan" boxes) are left out.
+   */
+  similar = computed(() => {
+    const me = this.stats();
+    const myId = this.game().bgg_id;
+    if (!me || me.isExpansion || me.tags.length < 2 || !this.localSearch.ready()) return [];
+    const mine = new Set(me.tags);
+    // "Catan: Family Edition" -> "catan" ("The Crew" -> "crew": a leading article isn't a family).
+    const familyOf = (name: string) => name.toLowerCase().replace(/^(the|an|a)\s+/, '').split(/[\s:]+/)[0];
+    const family = familyOf(this.game().name || '');
+    const scored: { id: number; score: number; rating: number }[] = [];
+    for (const [id, s] of this.bggData.all()) {
+      if (id === myId || s.isExpansion || s.ratings < 100 || !s.tags.length) continue;
+      let shared = 0;
+      for (const t of s.tags) if (mine.has(t)) shared += this.bggData.isCategory(t) ? 1 : 2;
+      if (shared < 4) continue;
+      // Similar weight matters: a 1.5 party game isn't "like" a 4.0 strategy game.
+      const score = shared - (me.weight && s.weight ? Math.abs(me.weight - s.weight) * 3 : 0);
+      scored.push({ id, score, rating: s.rating });
+    }
+    scored.sort((a, b) => b.score - a.score || b.rating - a.rating);
+    const out: { game: SearchGame; rating: string }[] = [];
+    for (const c of scored) {
+      const g = this.localSearch.copiesOfBgg(c.id)[0];
+      if (!g || familyOf(g.name) === family) continue;
+      out.push({ game: g, rating: c.rating ? c.rating.toFixed(1) : '' });
+      if (out.length === 10) break;
+    }
+    return out;
+  });
+
+  /**
+   * Opens another library game (expansion, base game, "More like this") through the ?game= link
+   * the Library and Alerts pages already handle, so its live status and the page's buttons
+   * (add to list, notify me) belong to that game. From other pages it opens in the Library.
+   */
+  openGame(g: SearchGame): void {
+    this.coverOpen.set(false);
+    const here = this.router.url.split('?')[0];
+    if (here.startsWith('/library/home') || here.startsWith('/alerts')) {
+      this.router.navigate([], { queryParams: { game: g.id }, queryParamsHandling: 'merge' });
+    } else {
+      this.router.navigate(['/library/home'], { queryParams: { game: g.id } });
+    }
+  }
+
+  /** A category / mechanic chip: the Library filtered to that type (?type=, handled by the Library page). */
+  openType(id: number): void {
+    this.closed.emit();
+    this.router.navigate(['/library/home'], { queryParams: { type: id } });
+  }
+
+  private resetOnNewGame = effect(() => {
+    if (!this.game()) return; // reads the game, so this runs again for each new one
+    // Another game opened in this same sheet: start at its top, everything folded again.
+    this.descOpen.set(false); this.tagsOpen.set(false); this.expOpen.set(false); this.coverOpen.set(false);
+    this.host.nativeElement.querySelector('.bl-sheet')?.scrollTo({ top: 0 });
+  }, { allowSignalWrites: true });
   players = computed(() => playersText(this.game()));
   minutes = computed(() => minutesText(this.game()));
   /** This con's time out / on the shelf for this game (null until it has any). */

@@ -18,7 +18,9 @@ export interface SearchResult {
  * checked against the live API. Play time sorts were left out: the data has
  * placeholder values (1 minute, 1200 minutes) that would fill the top of the list.
  */
-export type LibrarySort = 'name' | 'nameDesc' | 'availability' | 'popular' | 'newest' | 'returned';
+// 'rating' / 'rank' (BoardGameGeek, 2026-12-15) are sorted on the phone (LocalResultsComponent):
+// Tabletop.Events doesn't have BGG's numbers.
+export type LibrarySort = 'name' | 'nameDesc' | 'availability' | 'popular' | 'newest' | 'returned' | 'rating' | 'rank';
 
 const SORT_PARAMS: Record<LibrarySort, { orderBy: string; order: 'asc' | 'desc' }> = {
   name: { orderBy: 'name', order: 'asc' },
@@ -31,6 +33,9 @@ const SORT_PARAMS: Record<LibrarySort, { orderBy: string; order: 'asc' | 'desc' 
   // Most recently checked in first. Games just added to the library count as
   // "checked in" when added; the Library page labels those as new arrivals.
   returned: { orderBy: 'last_checkin_date', order: 'desc' },
+  // Never sent (the Library sorts these on the phone); A–Z if the saved list isn't loaded yet.
+  rating: { orderBy: 'name', order: 'asc' },
+  rank: { orderBy: 'name', order: 'asc' },
 };
 
 /** Play-time filter choices; each maps to a Tabletop.Events `max_play_time` condition. */

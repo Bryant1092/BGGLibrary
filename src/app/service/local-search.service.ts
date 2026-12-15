@@ -16,6 +16,8 @@ export interface SearchGame {
   added: number;
   /** All-time checkouts, for "Most played (all time)". */
   checkouts: number;
+  /** BoardGameGeek id (0 = none), to join BggDataService's rating / weight / types. */
+  bggId: number;
   /** Name for matching: no accents or punctuation, lowercase, padded with spaces. */
   key: string;
 }
@@ -44,6 +46,7 @@ export function searchKey(text: string): string {
 export class LocalSearchService {
   private http = inject(HttpClient);
   private games: SearchGame[] = [];
+  private byBgg = new Map<number, SearchGame[]>();
   /** The list is loaded and searchable. */
   readonly ready = signal(false);
   private loading = false;
@@ -57,15 +60,17 @@ export class LocalSearchService {
     if (this.ready() || this.loading) return;
     this.loading = true;
     // Relative URL so it works under the app's base path (/BGGLibrary/ on GitHub Pages).
-    this.http.get<{ thumbHost: string; games: [string, string, number, number, number, number, string, string, number, number][] }>('shelves/search.json')
+    this.http.get<{ thumbHost: string; games: [string, string, number, number, number, number, string, string, number, number, number?][] }>('shelves/search.json')
       .subscribe({
         next: file => {
           // correctRow: fills player counts / times the library left blank (util/game-corrections.ts).
-          this.games = file.games.map(([id, name, minPlayers, maxPlayers, minMinutes, maxMinutes, thumb, shelf, added, checkouts]) => correctRow({
+          this.games = file.games.map(([id, name, minPlayers, maxPlayers, minMinutes, maxMinutes, thumb, shelf, added, checkouts, bggId]) => correctRow({
             id, name, minPlayers, maxPlayers, minMinutes, maxMinutes, shelf,
             thumb: thumb.startsWith('~') ? file.thumbHost + thumb.slice(1) : thumb,
-            added: (added || 0) * 1000, checkouts: checkouts || 0, key: searchKey(name),
+            added: (added || 0) * 1000, checkouts: checkouts || 0, bggId: bggId || 0, key: searchKey(name),
           }));
+          this.byBgg.clear();
+          for (const g of this.games) if (g.bggId) this.byBgg.set(g.bggId, [...(this.byBgg.get(g.bggId) || []), g]);
           this.loading = false;
           this.ready.set(true);
         },
@@ -80,6 +85,14 @@ export class LocalSearchService {
   /** Every saved game, A–Z: the Library list while Tabletop.Events can't be reached. */
   all(): SearchGame[] {
     return this.ready() ? this.games : [];
+  }
+
+  /**
+   * The library's copies of a BoardGameGeek game (expansions, base game and "More like this"
+   * in the game pop-up). Empty until the list has loaded.
+   */
+  copiesOfBgg(bggId: number): SearchGame[] {
+    return this.ready() ? this.byBgg.get(bggId) || [] : [];
   }
 
   search(query: string): SearchGame[] {
