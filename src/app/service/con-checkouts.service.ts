@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { doc, docData, Firestore } from '@angular/fire/firestore';
 import { catchError, Observable, of } from 'rxjs';
 import { conventionStarted, currentOrNextConvention } from '../util/library-time';
+import { SHOW_CON_MOST_PLAYED } from '../config/features';
 
 /** One game in the ranking: copies of the same game are already added together. */
 export interface ConGame {
@@ -46,16 +47,24 @@ export class ConCheckoutsService {
    * BGG.CON 2026's final list showing) until the next con's library opens; from then on only
    * that con's ranking counts, so last con's numbers never pass as the new con's.
    */
-  readonly available = computed(() => {
+  private ranked = computed(() => {
     const d = this.data();
     const con = currentOrNextConvention();
     if (!d?.games?.length) return false;
     return !con?.tteConventionId || d.conId === con.tteConventionId || !conventionStarted(con);
   });
 
+  /**
+   * Shown on the Library tab: a ranking exists and the feature is switched on
+   * (config/features.ts SHOW_CON_MOST_PLAYED; off between cons, data kept).
+   */
+  readonly available = computed(() => SHOW_CON_MOST_PLAYED && this.ranked());
+
   /** The con the ranking is from (after a con ends, the "current or next" con is a different one). */
   readonly conName = computed(() => this.available() ? this.data()!.conName : null);
 
   readonly games = computed<ConGame[]>(() => this.available() ? this.data()!.games : []);
-  readonly updatedAt = computed(() => this.available() ? this.data()!.updatedAt?.toMillis?.() ?? null : null);
+  // Not tied to the on/off switch: DeskActivityService reads this time to tell whether the library
+  // desk is scanning, which has nothing to do with whether the list is shown.
+  readonly updatedAt = computed(() => this.ranked() ? this.data()!.updatedAt?.toMillis?.() ?? null : null);
 }
