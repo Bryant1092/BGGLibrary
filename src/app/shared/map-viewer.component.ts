@@ -154,6 +154,12 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .key-row small { font-weight: 400; color: var(--bl-muted); font-size: 14px; }
     .key-sw { width: 30px; height: 22px; flex: none; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
     .key-aa { width: 30px; flex: none; text-align: center; font-size: 13px; font-weight: 800; color: var(--bl-due-fg); }
+    .key-tap { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--bl-hair); background: transparent; color: var(--bl-text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; }
+    .key-show { margin-left: auto; display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--bl-accent-text); }
+    .hl-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Starts just right of the floor buttons (which it sits beside) so it gets the full width left. */
+    .hl-pill { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 84px); display: flex; align-items: center; gap: 2px; padding: 0 2px 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; background: var(--bl-accent); color: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .2); }
+    .hl-pill .icon-btn { color: #fff; }
     .key-sheet p { margin: 12px 0 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
     .pin { position: absolute; width: 44px; height: 44px; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--inv, 1)); border: 3px solid var(--bl-accent); box-shadow: 0 0 0 3px #fff; pointer-events: none; }
     .pin::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--bl-accent); animation: pulse 1.6s ease-out infinite; }
@@ -265,7 +271,7 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
         @for (m of markViews(); track m.id) {
           <!-- A real button: 44pt tap area around a 30px badge; tapping shows what it is (card). -->
           <button type="button" class="vm-mark" [class.on]="m.on" [attr.aria-label]="m.aria" [style.left.px]="m.x" [style.top.px]="m.y" [style.z-index]="m.on ? 9 : 6" (click)="selectMark(m.id)">
-            <bl-pictogram [kind]="m.kind" [size]="30" />
+            <bl-pictogram [kind]="m.kind" [size]="m.size" />
           </button>
         }
         @for (l of labelViews(); track $index) {
@@ -275,6 +281,13 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
       </div>
 
       <div class="floor-name">{{ floor().name }}</div>
+      @if (kindHighlight()) {
+        <!-- What's highlighted, how many are here, which other floors have some; × to stop. -->
+        <div class="hl-pill" role="status">
+          <span>{{ hlText() }}</span>
+          <button type="button" class="icon-btn" aria-label="Stop showing them" (click)="kindHighlight.set(null)"><bl-icon name="close" [size]="18" /></button>
+        </div>
+      }
       <!--
         Floor picker: fixed on the left edge, in the upper half of the map. It used to re-centre
         whenever the card opened or closed, so it jumped up and down under the user's thumb.
@@ -352,7 +365,10 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
           @if (keyIcons().length) {
             <h3>Places</h3>
             @for (k of keyIcons(); track k.kind) {
-              <div class="key-row"><bl-pictogram [kind]="k.kind" [size]="30" /><span>{{ k.label }}</span></div>
+              <!-- Tap a type to see every one of them on the map (like Google Maps' category buttons). -->
+              <button type="button" class="key-row key-tap" (click)="highlightKind(k.kind)">
+                <bl-pictogram [kind]="k.kind" [size]="30" /><span>{{ k.label }}</span><small class="key-show">Show all <bl-icon name="chevronRight" [size]="16" /></small>
+              </button>
             }
             <div class="key-row"><span class="key-aa" aria-hidden="true">Aa</span><span>Place names <small>(front desk, foyers…)</small></span></div>
           }
@@ -360,7 +376,7 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
           @for (k of keyKinds(); track k.kind) {
             <div class="key-row"><span class="key-sw" aria-hidden="true" [style.background]="k.color"></span><span>{{ k.label }}</span></div>
           }
-          <p>Tap any icon or room on the map to see what it is. Only what's on this con's map is listed.</p>
+          <p>Tap a place type above to show all of them. Tap any icon or room on the map to see what it is. Only what's on this con's map is listed.</p>
         </section>
       }
 
@@ -433,6 +449,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     const keys = new Set<string>();
     for (const e of this.myEventsToday()) for (const k of this.service.roomRequest(e.roomName)?.select ?? []) keys.add(k);
     if (!keys.size) { this.toast.show({ text: 'Your starred events today aren’t in rooms on this map.' }); return; }
+    this.kindHighlight.set(null);
     const first = this.maps.rooms.find(r => keys.has('room:' + r.id));
     this.select([...keys], first?.floor ?? this.floorId());
     this.selectionLabel.set('Your starred events today');
@@ -508,7 +525,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private boothsVisible = computed(() => !!this.hallRoom() && this.zoomStep() >= this.hallZoom() * 0.55);
   floorsWithSelection = computed(() => new Set(this.selectedRooms().map(r => r.floor)
     .concat(this.selectedBooths().length ? ['E' as FloorId] : [])
-    .concat(this.selectedMark() ? [this.selectedMark()!.floor] : [])));
+    .concat(this.selectedMark() ? [this.selectedMark()!.floor] : [])
+    // A type picked in the Map key: a dot on every floor that has some.
+    .concat(this.hlFloors())));
   private selectedRooms = computed(() => { const ids = this.selection(); return this.maps.rooms.filter(r => ids.includes('room:' + r.id)); });
   private selectedBooths = computed(() => { const ids = this.selection(); return this.maps.booths.filter(b => ids.includes('booth:' + b.num)); });
   cardHeight = signal(0);
@@ -601,15 +620,62 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     });
   });
 
+  /**
+   * Which place icons show, and how big (2026-12-15, after research on map label density):
+   *  - Ranked like map engines place labels (Mapbox: most important first, a symbol is dropped
+   *    only if it would collide): restrooms, elevators, stairs, escalators, then food.
+   *  - Whole-floor view: the wayfinding basics (restrooms, elevators, stairs; Mappedin's core
+   *    amenities) show smaller (22px); from the first zoom-in step all show at 30px and food joins
+   *    (Apple: add detail as you zoom). Place names stay for closer zooms (labelViews).
+   *  - A selected icon always shows. A type picked in the Map key shows alone, full size, at any zoom.
+   */
   markViews = computed(() => {
-    // Selected icons always show; the rest appear once zoomed in (Apple: detail by zoom level).
-    const sel = new Set(this.selection());
-    const P = this.P();
-    return this.iconMarks().filter(m => m.floor === this.floorId() && (this.zoomStep() >= 1.5 || sel.has('mark:' + markId(m)))).map(m => {
-      const [x, y] = P([m.x, m.y]); const kind = m.kind as PictogramKind; const id = markId(m);
-      return { id, kind, x, y, on: sel.has('mark:' + id), aria: (m.title || PICTO_NAMES[kind]) + (sel.has('mark:' + id) ? ', selected' : '') };
-    });
+    const sel = new Set(this.selection()); const P = this.P(); const step = this.zoomStep();
+    const scale = this.fitScale() * step; const hl = this.kindHighlight();
+    const rank: Record<PictogramKind, number> = { wc: 0, elev: 1, stairs: 2, esc: 3, food: 4 };
+    const all = this.iconMarks().filter(m => m.floor === this.floorId()).map(m => {
+      const [x, y] = P([m.x, m.y]); const kind = m.kind as PictogramKind; const id = markId(m); const on = sel.has('mark:' + id);
+      return { id, kind, x, y, on, aria: (m.title || PICTO_NAMES[kind]) + (on ? ', selected' : ''), size: 30 };
+    }).sort((a, b) => Number(b.on) - Number(a.on) || Number(b.kind === hl) - Number(a.kind === hl) || rank[a.kind] - rank[b.kind]);
+    const shown: typeof all = [];
+    for (const m of all) {
+      const picked = m.on || m.kind === hl;
+      if (hl && !picked) continue;                            // highlighting one type: only those
+      if (!picked && m.kind === 'food' && step < 1.5) continue; // food from the first zoom-in step
+      m.size = picked || step >= 1.5 ? 30 : 22;
+      // Screen distance (stage px × scale); 4px gap between badges.
+      const clash = shown.some(o => Math.hypot(o.x - m.x, o.y - m.y) * scale < (o.size + m.size) / 2 + 4);
+      if (clash && !picked) continue;
+      shown.push(m);
+    }
+    return shown;
   });
+
+  /** A place type picked in the Map key ("Restrooms"): every one shows on every floor, any zoom. */
+  kindHighlight = signal<PictogramKind | null>(null);
+  hlFloors = computed(() => { const k = this.kindHighlight(); return k ? [...new Set(this.iconMarks().filter(m => m.kind === k).map(m => m.floor))] : []; });
+  hlHere = computed(() => { const k = this.kindHighlight(); return k ? this.iconMarks().filter(m => m.kind === k && m.floor === this.floorId()).length : 0; });
+  hlText = computed(() => {
+    const k = this.kindHighlight(); if (!k) return '';
+    const name = PICTO_NAMES[k]; const n = this.hlHere();
+    const others = this.hlFloors().filter(f => f !== this.floorId()).map(f => this.maps.floors.find(x => x.id === f)!.short);
+    // Short enough for one line on a phone ("Restrooms · 2 here · also 11, G").
+    if (!n) return `None here${others.length ? ' · try ' + others.join(', ') : ''}`;
+    return `${name} · ${n} here${others.length ? ' · also ' + others.join(', ') : ''}`;
+  });
+
+  highlightKind(kind: PictogramKind): void {
+    this.keyOpen.set(false);
+    this.clearSelection(); this.filter.set('all');
+    this.kindHighlight.set(kind);
+    // Stay on this floor if it has some; else go to one that does (the home floor first).
+    const floors = this.hlFloors();
+    if (!floors.includes(this.floorId())) {
+      const to = floors.includes(this.maps.home ?? 'L') ? (this.maps.home ?? 'L') : floors[0];
+      if (to) { this.pendingView = 'fit'; this.floorId.set(to); return; }
+    }
+    this.fitFloor();
+  }
 
   private selectedMark = computed(() => {
     const keys = this.selection();
@@ -790,7 +856,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   }
 
   setFilter(f: Filter): void {
-    this.filter.set(f);
+    this.filter.set(f); this.kindHighlight.set(null);
     this.selection.set([]); this.point.set(null); this.selectionLabel.set(undefined);
   }
 

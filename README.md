@@ -533,6 +533,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 15 | Map icons by importance (Mapbox-style priority and collision): restrooms, elevators and stairs show small on the whole-floor view, food and full size from the first zoom; Map key → tap a place type (e.g. Restrooms) to show all of them at any zoom, with a count and dots on other floors |
 | Dec 15 | Venue map: solid AIGA/DOT-style icons (restrooms, elevators, escalators, stairs, food) you can tap for a card (where, "near …", where stairs and elevators go, food hours with Open/Closed); **Map key** sheet (only what's on that con's map); **My events** chip (your starred events' rooms today); **Share** a room or icon ("Meet me here" link, `?place=`); guest stairs on the BGG.Spring map (exit stairwells left off); thicker outer walls (`scripts/venue-maps/thicken-walls.mjs`); room names dark with a light outline in both themes; first-time "pinch to zoom" hint |
 | Dec 15 | BGG.Spring 2027 venue map (Hyatt Regency DFW Airport): 3 floors, 56 rooms; floor picker top-down (11, L, G); room names wrap inside their room |
 | Dec 12 | Back to the top: tap the tab you're on (again at the top = search box), or tap the page title (Library, My Lists, Alerts, Account) |
