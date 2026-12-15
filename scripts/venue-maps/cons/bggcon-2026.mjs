@@ -22,6 +22,16 @@ export default {
     { floor: 'E', kind: 'elev', x: 257.6, y: 492.2 }, // by the Marsalis Hall entrance (The Connection)
     { floor: 'L', kind: 'elev', x: 266.8, y: 328.7 }, // beside the restrooms west of Reunion Ballroom
   ],
+  // Icons moved from where the PDF-label pass put them (owner's circles and arrows, 2026-12-15).
+  // near = where it was; to = where it goes. Elevators: the middle of their cars on the plan.
+  MOVES: [
+    { floor: 'L', kind: 'elev', near: [401.3, 386.4], to: [408.9, 382.6] },  // between the two columns of cars
+    { floor: 'A', kind: 'elev', near: [272.2, 633.6], to: [279.1, 628.1] },  // same, Atrium
+    { floor: 'L', kind: 'esc', near: [355.7, 376.2], to: [378.8, 387.7] },   // "Escalator to Atrium", on it
+    { floor: 'L', kind: 'esc', near: [386.7, 360.3], to: [390, 379.2] },     // "Escalator to Exhibit Hall", on it
+    { floor: 'E', kind: 'esc', near: [294.5, 441.4], to: [267, 447.3] },     // was outside the building
+  ],
+  // Hotel uses escalators between floors; no guest stairs to add (owner, 2026-12-15).
   // Schedule rooms with no outlined room on the plan: a point to circle instead (Hyatt PDF units).
   POINTS: {
     'Trinity A': { floor: 'L', x: 264, y: 341 },

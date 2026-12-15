@@ -20,6 +20,15 @@ if (!existsSync(con.floorsFile)) {
   const same = (a, b) => a.floor === b.floor && a.kind === b.kind && a.x === b.x && a.y === b.y;
   entry.marks = entry.marks.filter(q => !q.hand).concat((con.MARKS ?? []).map(q => ({ ...q, hand: true })))
     .filter((q, i, all) => all.findIndex(o => same(o, q)) === i);
+  // MOVES: put an icon where it belongs on the drawing. Safe to run again (an icon already at
+  // `to` is left alone); one found at neither spot means the data changed: stop.
+  for (const mv of con.MOVES ?? []) {
+    const at = (q, [x, y]) => q.floor === mv.floor && q.kind === mv.kind && Math.hypot(q.x - x, q.y - y) < 0.5;
+    if (entry.marks.some(q => at(q, mv.to))) continue;
+    const q = entry.marks.find(o => at(o, mv.near));
+    if (!q) throw new Error(`no ${mv.kind} at ${mv.near} on ${mv.floor} to move`);
+    Object.assign(q, { x: mv.to[0], y: mv.to[1] });
+  }
   if (con.NOTES) Object.assign(entry, { notes: con.NOTES, notesSource: con.notesSource ?? '' });
   writeFileSync(out, text.replace(m[0], `  '${con.name}': ${JSON.stringify(entry)} as ConventionMaps,`));
   console.log('patched', con.name, '| hand-added icons:', (con.MARKS ?? []).length);
