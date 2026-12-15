@@ -494,6 +494,33 @@ them before building.
       call BGG. Show the data unmodified, with the "Powered by BGG" logo linking to
       boardgamegeek.com. Open question: game sheet only, or also Library filters and sorts
       ("Light games", "Highest rated").
+- [ ] **BGG.Spring 2027 venue map** (May 27–31, 2027, Thu–Mon). It's at the **Hyatt Regency DFW
+      Airport**, not the Hyatt Regency Dallas of BGG.CON 2026, so the BGG.CON map (keyed by con
+      name in `src/app/config/venue-maps.ts`) can't be reused; that's why no map shows between
+      cons. Sources (owner's Downloads, not in the repo):
+      `Hyatt-Regency-DFW-International-Airport-Floor-Plan-English.pdf` (vector: Lobby, 11th-floor
+      Executive Conference Level, Ground), BGG's 2025 room-use map and the 2025 and 2026 exhibit
+      hall maps (PNG, so booths are placed by hand).
+      1. Now: the three hotel levels with every room named. Highlight a room's use only where the
+         2027 Tabletop.Events room name states it ("Cattle Barons – War Games HQ", "Developers –
+         Quiet Games Room", "Houston – RPG's"). All 30 TTE rooms are on the hotel plan.
+      2. When BGG posts the 2027 con map: room uses and the library's room (2025: library in
+         Maverick, exhibit hall Enterprise 1–4, open gaming Aviators A / Enterprise 7–8 / the
+         "25s" floors, food court Lonestar Hall). Use the 2025 map as the draft.
+      3. When the 2027 hall map is out: exhibitor booths; reuse logos by exhibitor name.
+      Library hours and rules for 2027 already match the app (Thu 9 AM–midnight, Fri–Sun 8 AM–
+      midnight, Mon 8 AM–1 PM; Spring runs Thu–Mon, Fall Wed–Sun). Hot Games: not announced yet.
+- [ ] **Food and dining** (needs a mockup first). Hotel dining, all on the Lobby level, from the
+      hotel's dining page (Dec 2026; check again before the con):
+      Jett's Coffee Bar (illy coffee, bagels, pastries, sandwiches, grab-and-go; 5 AM–1 PM),
+      Jacob's Spring Grille (American; breakfast buffet 6–10 AM, à la carte lunch 11 AM–2 PM),
+      ACES Lobby Bar (cocktails, beer, nightly menu; 11 AM–midnight, kitchen closes 11 PM),
+      Mister G's (sushi; reopening Jan 11, 2027, hours not posted), Digital Dining (in-room
+      ordering, 11 AM–11 PM). Plus the con's Food Court in Lonestar Hall (2025 map; vendors and
+      hours not published). Ideas: a "Food" category on the venue map with hours on tap, a list
+      in Events → Info, and "open now / closes soon" like the library badge. Worth pointing out:
+      between 2 PM and 11 AM only ACES serves food (Jett's until 1 PM), so the Food Court
+      matters for dinner.
 
 ## Changes during BGG.CON 2026
 
