@@ -169,10 +169,12 @@ for (const p of [1, 2, 3]) {
 }
 
 // ---- Floors: crop boxes (page units) and the PDF paths drawn on each ----
+// Top floor first: the floor picker lists them like elevator buttons, 11 on top and Ground at the
+// bottom (owner's request, 2026-12-15; same order as the Dallas map's Third → Exhibition).
 const floors = [
-  { id: 'G', name: 'Ground level', page: 3, crop: [28, 290, 558, 424], file: 'floor-ground.svg' },
-  { id: 'L', name: 'Lobby level', page: 1, crop: [45, 315, 525, 258], file: 'floor-lobby.svg' },
   { id: '11', name: '11th floor (Executive Conference Level)', page: 2, crop: [130, 368, 332, 148], file: 'floor-11.svg' },
+  { id: 'L', name: 'Lobby level', page: 1, crop: [45, 315, 525, 258], file: 'floor-lobby.svg' },
+  { id: 'G', name: 'Ground level', page: 3, crop: [28, 290, 558, 424], file: 'floor-ground.svg' },
 ];
 for (const f of floors) {
   const j = pages[f.page];

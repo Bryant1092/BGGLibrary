@@ -104,6 +104,8 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .label { position: absolute; transform: translate(-50%, -50%) scale(var(--inv, 1)); pointer-events: none; text-align: center; white-space: nowrap; font-size: 12.5px; line-height: 14px; font-weight: 800; color: var(--bl-text);
       text-shadow: 0 0 3px var(--bl-surface), 0 0 3px var(--bl-surface), 0 0 3px var(--bl-surface); }
     .label small { display: block; font-size: 10.5px; font-weight: 600; }
+    /* Room labels wrap between words to stay inside their room (max-width set per label). */
+    .label.fit { white-space: normal; width: max-content; overflow-wrap: normal; }
     .label.on { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
     .label.place { font-size: 11px; font-weight: 700; color: var(--bl-due-fg); }
     .label.num { font-size: 10px; line-height: 11px; }
@@ -216,7 +218,7 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
           <span class="vm-mark" [class.wc]="m.kind === 'wc'" role="img" [attr.aria-label]="m.name" [style.left.px]="m.x" [style.top.px]="m.y" [style.z-index]="6"><bl-icon [name]="m.icon" [size]="15" [stroke]="2.2" /></span>
         }
         @for (l of labelViews(); track $index) {
-          <span class="label" aria-hidden="true" [class.on]="l.on" [class.place]="l.place" [style.left.px]="l.x" [style.top.px]="l.y" [style.z-index]="8">{{ l.text }}@if (l.sub) {<small>{{ l.sub }}</small>}</span>
+          <span class="label" aria-hidden="true" [class.on]="l.on" [class.place]="l.place" [style.left.px]="l.x" [style.top.px]="l.y" [style.z-index]="8" [class.fit]="l.maxW !== null" [style.max-width.px]="l.maxW">{{ l.text }}@if (l.sub) {<small>{{ l.sub }}</small>}</span>
         }
         @if (pinView(); as p) { <span class="pin" aria-hidden="true" [style.left.px]="p.x" [style.top.px]="p.y" [style.z-index]="9"></span> }
       </div>
@@ -388,20 +390,22 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
   labelViews = computed(() => {
     const P = this.P(); const sel = new Set(this.selection()); const kinds = FILTERS.find(f => f.key === this.filter())!.kinds;
-    const scale = this.fitScale() * this.zoomStep(); const labels: { text: string; sub: string; x: number; y: number; on: boolean; place: boolean }[] = [];
+    const scale = this.fitScale() * this.zoomStep(); const labels: { text: string; sub: string; x: number; y: number; on: boolean; place: boolean; maxW: number | null }[] = [];
     for (const r of this.floorRooms()) {
       const pts = r.poly.map(P); const b = bounds(pts); const on = sel.has('room:' + r.id); const w = b.w * scale;
       if ((!on && w < 46) || (kinds && !kinds.includes(r.kind) && !on) || (r.id === 'hallA' && this.boothsVisible())) continue;
       // Meeting rooms read best by their own name ("Gaston A"); big areas by what they're for ("Open gaming").
       const byRoom = r.kind === 'sched' || r.kind === 'other';
       const [x, y] = center(pts);
-      labels.push({ text: byRoom ? r.sub.split(' · ')[0] : r.name, sub: on || (!byRoom && w > 110) ? (byRoom ? r.name : r.sub.split(' · ')[0]) : '', x, y, on, place: false });
+      // maxW: the label wraps onto more lines to stay inside its own room's width (asked 2026-12-15:
+      // "Innovation Ballroom A" ran into B, C and D side by side). Screen px, a little inset.
+      labels.push({ text: byRoom ? r.sub.split(' · ')[0] : r.name, sub: on || (!byRoom && w > 110) ? (byRoom ? r.name : r.sub.split(' · ')[0]) : '', x, y, on, place: false, maxW: Math.max(40, w - 8) });
     }
     if (this.zoomStep() >= 1.5) {
       for (const m of this.maps.marks) {
         if (m.floor !== this.floorId() || m.kind !== 'text' || !m.text || m.text.length > 34) continue;
         const [x, y] = P([m.x, m.y]);
-        labels.push({ text: tidy(m.text), sub: '', x, y, on: false, place: true });
+        labels.push({ text: tidy(m.text), sub: '', x, y, on: false, place: true, maxW: null });
       }
     }
     return labels;
