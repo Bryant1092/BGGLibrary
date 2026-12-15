@@ -313,7 +313,7 @@ Ordered by how much they'd have helped this time:
       checkouts, per-game copy counts, "back briefly" entries, one grouped push per check (plan
       from Nov 21; deploy when Tabletop.Events is stable, during closed hours).
 - [ ] **Replace the deprecated `/librarygames` endpoint** and re-test sorting by check-in time.
-- [ ] **Before each con:** run `npm run shelves` (search list + shelf order), check the convention
+- [ ] **Before each con:** set `SHOW_MAP_SWITCHER` to false in `src/app/config/features.ts` (the temporary map picker that shows other cons' maps). Run `npm run shelves` (search list + shelf order), check the convention
       is found, rebuild the map if the hall changed, set the $1 budget alert, and run the outage
       drill.
 - [ ] **Ask the BGG library desk** how returns are handled (scanned at the counter and shelved
