@@ -13,3 +13,10 @@
  * opens, the server (re-enabled for that con) starts a new ranking and this should be true again.
  */
 export const SHOW_CON_MOST_PLAYED = false;
+
+/**
+ * A "Map: BGG.CON 2026 / BGG.Spring 2027" picker on the venue map, to look at every con's map,
+ * not only the current/next con's. Temporary (2026-12-15): on while both maps are being polished.
+ * Set to false before a con so attendees only see that con's map.
+ */
+export const SHOW_MAP_SWITCHER = true;

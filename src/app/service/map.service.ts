@@ -48,10 +48,36 @@ export class MapService {
   onEventsHere: ((tteRoom: string) => void) | null = null;
   onExhibitor: ((booth: string) => void) | null = null;
 
-  /** Maps for the current/next convention, or undefined if none were added. */
+  /**
+   * Another con's map picked in the map's switcher (SHOW_MAP_SWITCHER, temporary), else null =
+   * the current/next con's. Kept for this app session only.
+   */
+  readonly override = signal<string | null>(null);
+
+  /** Every con that has a map, for the switcher. */
+  readonly mapNames = Object.keys(VENUE_MAPS);
+
+  /** The con whose map is shown: the picked one, else the current/next con. */
+  mapName(): string | undefined {
+    const o = this.override();
+    if (o && VENUE_MAPS[o]) return o;
+    return currentOrNextConvention()?.name;
+  }
+
+  /** Maps for the current/next convention (or the one picked in the switcher), or undefined. */
   maps(): ConventionMaps | undefined {
-    const convention = currentOrNextConvention();
-    return convention ? VENUE_MAPS[convention.name] : undefined;
+    const name = this.mapName();
+    return name ? VENUE_MAPS[name] : undefined;
+  }
+
+  /**
+   * Switch the open map to another con's. The viewer reads its map once when it opens, so it's
+   * closed and reopened on the new one (on its home floor, nothing selected).
+   */
+  switchTo(name: string): void {
+    this.override.set(name === currentOrNextConvention()?.name ? null : name);
+    this.request.set(null);
+    setTimeout(() => this.request.set({}));
   }
 
   show(request: MapRequest): void {
@@ -77,6 +103,8 @@ export class MapService {
 
   close(): void {
     this.request.set(null);
+    // Back to the current con's map, so "Show on map" from the schedule never lands on another con's.
+    this.override.set(null);
   }
 
   /** Where a schedule room is (room names as Tabletop.Events spells them). */

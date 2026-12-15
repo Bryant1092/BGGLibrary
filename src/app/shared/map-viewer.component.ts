@@ -6,6 +6,7 @@ import { ToastService } from '../service/toast.service';
 import { dallasDateKey, dallasTimeKey, formatLibraryTime, libraryStatus } from '../util/library-time';
 import { IconComponent } from './icon.component';
 import { PICTO_NAMES, PictogramComponent, PictogramKind } from './pictogram.component';
+import { SHOW_MAP_SWITCHER } from '../config/features';
 
 /** Stage pixels per PDF unit (the floor plans are in the PDF's page units). */
 const U = 4;
@@ -108,6 +109,10 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .chips::-webkit-scrollbar { display: none; }
     .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; font-size: 14px; font-weight: 600; white-space: nowrap; border: 1.5px solid var(--bl-hair); background: var(--bl-surface); color: var(--bl-text); }
     .chip.on { border-color: var(--bl-accent); background: var(--bl-accent); color: #fff; }
+    /* Con picker chip: the select fills the chip, the chevron sits on top without taking taps. */
+    .con-pick { position: relative; padding: 0 34px 0 0; border-color: var(--bl-accent); }
+    .con-pick select { appearance: none; -webkit-appearance: none; height: 100%; padding: 0 0 0 14px; border: 0; background: transparent; color: var(--bl-accent-text); font: inherit; font-size: 14px; font-weight: 800; }
+    .con-pick bl-icon { position: absolute; right: 12px; pointer-events: none; color: var(--bl-accent-text); }
     .chip .dot { width: 10px; height: 10px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, .25); }
 
     .viewport { position: relative; flex: 1; overflow: hidden; touch-action: none; background: var(--bl-surface); cursor: grab; }
@@ -237,6 +242,18 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
       </div>
       @if (!listOpen()) {
         <div class="chips" role="radiogroup" aria-label="Highlight">
+          <!-- Temporary: look at any con's map (config/features.ts SHOW_MAP_SWITCHER). A native select:
+               iPhone shows its own picker wheel, and it's announced as a popup button. -->
+          @if (showSwitcher) {
+            <label class="chip con-pick">
+              <span class="visually-hidden">Convention map</span>
+              <!-- [selected] per option: a [value] on the select is set before its options exist, so it showed the first con. -->
+              <select (change)="service.switchTo($any($event.target).value)">
+                @for (n of service.mapNames; track n) { <option [value]="n" [selected]="n === service.mapName()">{{ n }}</option> }
+              </select>
+              <bl-icon name="chevronDown" [size]="16" [stroke]="2.4" />
+            </label>
+          }
           <!-- Your starred events today, first: the rooms you're headed to (only when there are some). -->
           @if (myEventsToday().length) {
             <button type="button" class="chip" role="radio" [class.on]="filter() === 'mine'" [attr.aria-checked]="filter() === 'mine'" (click)="selectMine()">
@@ -444,6 +461,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   /** Only created when a request is set for a convention with maps (see AppComponent). */
   readonly maps = this.service.maps()!;
   readonly filters = FILTERS;
+  readonly showSwitcher = SHOW_MAP_SWITCHER && this.service.mapNames.length > 1;
 
   // The floor the map opens on: the con's own (BGG.Spring's hotel has nearly everything on the
   // Ground level), else the Lobby as at BGG.CON.

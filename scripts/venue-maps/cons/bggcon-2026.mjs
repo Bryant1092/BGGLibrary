@@ -16,6 +16,12 @@ export default {
     'Reunion Ballroom': ['reunionSE', 'reunionOG'], 'Pegasus A': ['pegasusA'], 'Pegagus B': ['pegasusB'],
     'Cumberland IJKL': ['library'], 'Cumberland EFGH': ['hot'], 'Marsalis': ['hallA'],
   },
+  // Icons added by hand (owner circled them on app screenshots, 2026-12-15): elevators the plan
+  // draws but doesn't label, so the PDF-label pass missed them.
+  MARKS: [
+    { floor: 'E', kind: 'elev', x: 257.6, y: 492.2 }, // by the Marsalis Hall entrance (The Connection)
+    { floor: 'L', kind: 'elev', x: 266.8, y: 328.7 }, // beside the restrooms west of Reunion Ballroom
+  ],
   // Schedule rooms with no outlined room on the plan: a point to circle instead (Hyatt PDF units).
   POINTS: {
     'Trinity A': { floor: 'L', x: 264, y: 341 },

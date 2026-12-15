@@ -7,6 +7,24 @@ import { resolve } from 'node:path';
 
 const [, , out, conFile] = process.argv;
 const con = (await import(pathToFileURL(resolve(conFile)).href)).default;
+
+// Patch mode: the con's built floors aren't here (e.g. BGG.CON 2026's scratch folder is gone),
+// but its entry is in venue-maps.ts. Keep that entry and only bring its hand-added icons
+// (MARKS) and notes up to date; nothing else changes.
+if (!existsSync(con.floorsFile)) {
+  const text = readFileSync(out, 'utf8');
+  const line = new RegExp(`^ {2}'${con.name.replace(/\./g, '\\.')}': (\\{.*\\}) as ConventionMaps,$`, 'm');
+  const m = text.match(line);
+  if (!m) throw new Error(`${con.floorsFile} not found and no ${con.name} entry to patch`);
+  const entry = JSON.parse(m[1]);
+  const same = (a, b) => a.floor === b.floor && a.kind === b.kind && a.x === b.x && a.y === b.y;
+  entry.marks = entry.marks.filter(q => !q.hand).concat((con.MARKS ?? []).map(q => ({ ...q, hand: true })))
+    .filter((q, i, all) => all.findIndex(o => same(o, q)) === i);
+  if (con.NOTES) Object.assign(entry, { notes: con.NOTES, notesSource: con.notesSource ?? '' });
+  writeFileSync(out, text.replace(m[0], `  '${con.name}': ${JSON.stringify(entry)} as ConventionMaps,`));
+  console.log('patched', con.name, '| hand-added icons:', (con.MARKS ?? []).length);
+  process.exit(0);
+}
 const floors = JSON.parse(readFileSync(con.floorsFile, 'utf8'));
 const booths = con.boothsFile ? JSON.parse(readFileSync(con.boothsFile, 'utf8')) : [];
 const tteOf = id => Object.entries(con.TTE).filter(([, ids]) => ids.includes(id)).map(([n]) => n);
