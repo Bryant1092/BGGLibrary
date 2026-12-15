@@ -36,6 +36,14 @@ export default {
     { floor: 'L', kind: 'food', x: 209, y: 495, title: 'ACES Lobby Bar', detail: 'Cocktails, beer and a nightly menu · kitchen closes 11 PM', hours: [['11:00', '24:00']] },
     { floor: 'L', kind: 'food', x: 138.6, y: 510, title: 'Mister G’s', detail: 'Sushi, beer and cocktails · hours not posted, ask the hotel' },
   ],
+  // "More places to play" notes, shown from a button on the map (owner's request 2026-12-15). From
+  // BGG's BGG.Spring 2025 map; the 2027 schedule lists both the "25's" and the 11th-floor rooms.
+  // Check against the 2027 map when BGG posts it, then drop `source`.
+  NOTES: [
+    { title: 'Open gaming on the 25s', text: 'Guest rooms ending in 25 (225, 325 … 1325) are open gaming, on every floor except the 11th. Take the elevators.', show: 'elev' },
+    { title: '16+ open gaming on the 11th floor', text: 'The Executive Conference Level rooms (1101–1114) are open gaming for ages 16 and up.', floor: '11' },
+  ],
+  notesSource: 'From BGG’s 2025 map; the 2027 map isn’t out yet.',
   // Schedule rooms the plan doesn't outline: a spot to circle (Hyatt PDF units).
   POINTS: {
     'Enterprise Foyer': { floor: 'G', x: 354, y: 455 },

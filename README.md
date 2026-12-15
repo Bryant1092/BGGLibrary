@@ -508,7 +508,7 @@ them before building.
          rebuild: `scripts/venue-maps/README.md` → BGG.Spring.
       2. When BGG posts the 2027 con map: room uses and the library's room (2025: library in
          Maverick, exhibit hall Enterprise 1–4, open gaming Aviators A / Enterprise 7–8 / the
-         "25s" floors, food court Lonestar Hall). Use the 2025 map as the draft.
+         "25s" floors, food court Lonestar Hall). Use the 2025 map as the draft. Also confirm the "More places to play" notes (open gaming on the 25s, 16+ on the 11th floor; NOTES in `scripts/venue-maps/cons/bggspring-2027.mjs`) and remove their "from the 2025 map" line.
       3. When the 2027 hall map is out: exhibitor booths; reuse logos by exhibitor name.
       Library hours and rules for 2027 already match the app (Thu 9 AM–midnight, Fri–Sun 8 AM–
       midnight, Mon 8 AM–1 PM; Spring runs Thu–Mon, Fall Wed–Sun). Hot Games: not announced yet.

@@ -156,6 +156,12 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .key-aa { width: 30px; flex: none; text-align: center; font-size: 13px; font-weight: 800; color: var(--bl-due-fg); }
     .key-tap { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--bl-hair); background: transparent; color: var(--bl-text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; }
     .key-show { margin-left: auto; display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--bl-accent-text); }
+    /* "More places to play": same spot as the highlight pill, quieter (surface with accent text). */
+    .more-btn { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 84px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .note { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--bl-hair); }
+    .note strong { font-size: 17px; }
+    .note span { font-size: 15px; line-height: 20px; color: var(--bl-text); }
+    .note-go { align-self: flex-start; min-height: 44px; margin: 0 0 -8px -4px; padding: 0 4px; display: flex; align-items: center; gap: 2px; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 700; color: var(--bl-accent-text); }
     .hl-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Starts just right of the floor buttons (which it sits beside) so it gets the full width left. */
     .hl-pill { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 84px); display: flex; align-items: center; gap: 2px; padding: 0 2px 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; background: var(--bl-accent); color: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .2); }
@@ -281,6 +287,10 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
       </div>
 
       <div class="floor-name">{{ floor().name }}</div>
+      <!-- "More places to play" (open gaming on the 25s, 16+ on the 11th…): a nudge that other rooms exist when these are full. -->
+      @if (maps.notes?.length && !kindHighlight()) {
+        <button type="button" class="more-btn" (click)="notesOpen.set(true)"><bl-icon name="info" [size]="17" [stroke]="2.3" /> {{ moreLabel() }}</button>
+      }
       @if (kindHighlight()) {
         <!-- What's highlighted, how many are here, which other floors have some; × to stop. -->
         <div class="hl-pill" role="status">
@@ -356,6 +366,28 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
         </section>
       }
 
+      @if (notesOpen()) {
+        <button type="button" class="key-scrim" aria-label="Close" tabindex="-1" (click)="notesOpen.set(false)"></button>
+        <section class="key-sheet" role="dialog" aria-label="More places to play">
+          <div class="grab" aria-hidden="true"></div>
+          <div class="key-head"><h2>More places to play</h2>
+            <button type="button" class="icon-btn" aria-label="Close" (click)="notesOpen.set(false)"><bl-icon name="close" [size]="22" /></button></div>
+          @for (n of maps.notes ?? []; track n.title) {
+            <div class="note">
+              <strong>{{ n.title }}</strong>
+              <span>{{ n.text }}</span>
+              @if (n.floor && n.floor !== floorId()) {
+                <button type="button" class="note-go" (click)="notesOpen.set(false); switchFloor(n.floor)">Go to the {{ floorShortName(n.floor) }} <bl-icon name="chevronRight" [size]="16" /></button>
+              }
+              @if (n.show) {
+                <button type="button" class="note-go" (click)="notesOpen.set(false); highlightKind(n.show)">Show the {{ pictoName(n.show).toLowerCase() }} <bl-icon name="chevronRight" [size]="16" /></button>
+              }
+            </div>
+          }
+          @if (maps.notesSource) { <p>{{ maps.notesSource }}</p> }
+        </section>
+      }
+
       @if (keyOpen()) {
         <button type="button" class="key-scrim" aria-label="Close the map key" tabindex="-1" (click)="keyOpen.set(false)"></button>
         <section class="key-sheet" role="dialog" aria-label="Map key">
@@ -423,6 +455,11 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private point = signal<{ floor: FloorId; x: number; y: number } | null>(null);
   filter = signal<Filter>('all');
   keyOpen = signal(false);
+  notesOpen = signal(false);
+  /** The note for this floor if it has one ("16+ open gaming on the 11th floor"), else the general button. */
+  moreLabel = computed(() => this.maps.notes?.find(n => n.floor === this.floorId())?.title ?? 'More places to play');
+  floorShortName = (id: FloorId) => this.maps.floors.find(f => f.id === id)!.name.replace(/ \(.*\)/, '');
+  pictoName = (k: PictogramKind) => PICTO_NAMES[k];
   private toast = inject(ToastService);
 
   /** First-time hint (shown once per phone; localStorage can throw in private mode). */
@@ -589,6 +626,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       for (const r of this.floorRooms()) for (const t of r.tte) byName.set(t, [...(byName.get(t) ?? []), r]);
       for (const [name, members] of byName) {
         if (members.length < 4 || members.some(r => sel.has('room:' + r.id)) || (kinds && !members.some(r => kinds.includes(r.kind)))) continue;
+        // Numbered rooms (11th floor 1101–1114) each fit their number: name them, don't group.
+        if (members.every(r => /^Room \d+$/.test(r.name))) continue;
         // Split only when every section's own name fits its width AND none would touch another
         // (Enterprise's sections sit at an angle, so wide-enough names can still collide).
         const own = members.map(r => {
@@ -904,7 +943,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (e.key === 'Escape') { if (this.keyOpen()) this.keyOpen.set(false); else if (this.listOpen()) this.listOpen.set(false); else this.close(); }
+    if (e.key === 'Escape') { if (this.notesOpen()) this.notesOpen.set(false); else if (this.keyOpen()) this.keyOpen.set(false); else if (this.listOpen()) this.listOpen.set(false); else this.close(); }
     else if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
     else if (e.key === '+' || e.key === '=') this.zoomBy(1.6);
     else if (e.key === '-') this.zoomBy(1 / 1.6);
@@ -1112,7 +1151,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     // Taps on buttons (rooms, booths, controls, card) are presses, not the start of a drag.
     // Rooms and booths still pan when dragged: see onMove.
     const target = e.target as Element;
-    if (target.closest('.floors, .zoom, .vm-card, .list, .key-btn, .key-sheet, .key-scrim, .hint')) return;
+    if (target.closest('.floors, .zoom, .vm-card, .list, .key-btn, .key-sheet, .key-scrim, .hint, .more-btn, .hl-pill')) return;
     this.refocusOnCard = false;
     // The first-time hint goes away once the map is being used.
     if (this.hintOpen()) this.zone.run(() => this.dismissHint());

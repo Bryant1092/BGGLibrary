@@ -28,6 +28,7 @@ const data = {
     ...(con.MARKS ?? []),
   ],
   points: con.POINTS,
+  ...(con.NOTES ? { notes: con.NOTES, notesSource: con.notesSource ?? '' } : {}),
 };
 
 // Other conventions already in the file stay exactly as they are.
@@ -81,6 +82,10 @@ export interface ConventionMaps {
   booths: VenueBooth[];
   marks: VenueMark[];
   points: Record<string, { floor: FloorId; x: number; y: number }>;
+  /** "More places to play" (e.g. the 25s rooms): floor = the floor it's about; show = an icon type to point at. */
+  notes?: { title: string; text: string; floor?: FloorId; show?: 'wc' | 'elev' | 'esc' | 'stairs' | 'food' }[];
+  /** Where the notes come from, when not yet confirmed for this con. */
+  notesSource?: string;
 }
 
 export const VENUE_MAPS: Record<string, ConventionMaps> = {
