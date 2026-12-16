@@ -1,3 +1,4 @@
+import { inSeries } from '../util/series';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { BggDataService, BggDetails, bestText, countText, KIND_NAMES, MIN_RATINGS, MIN_WEIGHT_VOTES, WEIGHT_LABELS, weightBand } from '../service/bgg-data.service';
@@ -699,6 +700,8 @@ export class GameSheetComponent {
    * "Ticket to Ride series in the library": other games of this game's BGG series (2026-12-15),
    * leaving out ones already listed as its expansions or base game. With several series (Catan
    * is also in a "World's Smallest" line), the one with the most library games is used.
+   * Only real series of the same game, by name (util/series.ts inSeries, 2026-12-16): BGG also
+   * calls publisher product lines "series", so Incan Gold listed the other "Bookshelf" games.
    */
   seriesRows = computed(() => {
     const me = this.stats();
@@ -706,11 +709,13 @@ export class GameSheetComponent {
     const shown = new Set([this.game().bgg_id, ...me.expansions, ...me.bases]);
     let best = { name: '', rows: [] as SearchGame[] };
     for (const sid of me.series) {
+      const seriesName = this.bggData.seriesName(sid);
+      if (!inSeries(this.game().name || '', seriesName)) continue;
       const rows: SearchGame[] = [];
       for (const [id, s] of this.bggData.all()) {
         if (shown.has(id) || !s.series.includes(sid)) continue;
         const g = this.localSearch.copiesOfBgg(id)[0];
-        if (g) rows.push(g);
+        if (g && inSeries(g.name, seriesName)) rows.push(g);
       }
       if (rows.length > best.rows.length) best = { name: this.bggData.seriesName(sid), rows: rows.sort((a, b) => a.name.localeCompare(b.name)) };
     }
@@ -743,7 +748,8 @@ export class GameSheetComponent {
     // "Catan: Family Edition" -> "catan" ("The Crew" -> "crew": a leading article isn't a family).
     const familyOf = (name: string) => name.toLowerCase().replace(/^(the|an|a)\s+/, '').split(/[\s:]+/)[0];
     const family = familyOf(this.game().name || '');
-    const mySeries = new Set(me.series);
+    // Real series only (inSeries): games that merely share a publisher line stay suggestible.
+    const mySeries = new Set(me.series.filter(sid => inSeries(this.game().name || '', this.bggData.seriesName(sid))));
     const scored: { id: number; score: number; rating: number }[] = [];
     for (const [id, s] of this.bggData.all()) {
       if (id === myId || s.isExpansion || s.ratings < 100 || !s.tags.length) continue;
