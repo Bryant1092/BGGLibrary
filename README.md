@@ -604,6 +604,21 @@ them before building.
       of the YouTube search; "Combines with" for games BGG links as integrating (Star Realms boxes,
       Dominion sets) when the library has them; "Newer version: …" for remakes; award badges (check
       first whether the API has them). Skipped: editions/languages, popularity counts, reviews.
+- [ ] **More accurate "series in the library"** (owner asked Dec 16, 2026; not built). Today the game
+      pop-up counts a BGG series only when the games' names contain the series name
+      (`util/series.ts`), because BGG calls both real series and publisher product lines "series"
+      (Incan Gold was listed with Gryphon's "Bookshelf" games). That misses real series whose games
+      don't share a name (e.g. "Arkham Horror Files": Eldritch Horror, Mansions of Madness). Plan:
+      1. **Keep BGG's family label** in `scripts/bgg-ratings.mjs` (today "Game: " and "Series: " are
+         both stripped): "Game:" families (BGG's own grouping of one game's versions and spin-offs)
+         always count; the name rule stays only for "Series:".
+      2. **Use BGG's per-game links**: "reimplements / reimplemented by" (Incan Gold ↔ Diamant: "Other
+         version in the library") and "integrates with" (Star Realms sets) as an "Also related" line
+         next to expansions and series. Covers the "Combines with" / "Newer version" ideas above.
+      3. **A short hand-made list** in config for the few shared-universe groups BGG doesn't mark as
+         "Game:", like the player-count hand corrections.
+      Needs the script change and one run of the "BGG ratings (manual)" workflow (~40 min, BGG token
+      already in GitHub). Check Incan Gold, Arkham Horror, Catan and Star Realms after.
 - [ ] **BGG.Spring 2027 venue map** (May 27–31, 2027, Thu–Mon). It's at the **Hyatt Regency DFW
       Airport**, not the Hyatt Regency Dallas of BGG.CON 2026, so the BGG.CON map (keyed by con
       name in `src/app/config/venue-maps.ts`) can't be reused; that's why no map shows between
