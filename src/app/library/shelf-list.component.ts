@@ -168,7 +168,8 @@ export class ShelfListComponent {
 
   /** Open a game's details / add or remove it (Library does both, with the live game). */
   open = output<BggItem>();
-  toggle = output<BggItem>();
+  // Not "toggle": that is a native DOM event (lint no-output-native), and a listener could fire on both.
+  listToggle = output<BggItem>();
 
   /** undefined while loading, null if it failed. */
   games = signal<ShelfGame[] | null | undefined>(undefined);
@@ -342,14 +343,14 @@ export class ShelfListComponent {
   }
 
   addGame(game: ShelfGame): void {
-    this.withLive(game, item => this.toggle.emit(item));
+    this.withLive(game, item => this.listToggle.emit(item));
   }
 
   private withLive(game: ShelfGame, then: (item: BggItem) => void): void {
     const item = this.shelf.live().get(game.id);
     if (item) return then(item);
     this.bgg.getBggGameInfo(game.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (r: any) => r?.result?.id ? then(r.result) : this.toast.error("Couldn't open this game. Check your connection."),
+      next: r => r?.result?.id ? then(r.result) : this.toast.error("Couldn't open this game. Check your connection."),
       error: () => this.toast.error("Couldn't open this game. Check your connection."),
     });
   }

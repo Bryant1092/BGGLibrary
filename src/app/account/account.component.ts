@@ -271,7 +271,7 @@ export class AccountComponent implements OnInit {
 
   ngOnInit(): void {
     this.userService.checkAuth().pipe(
-      switchMap((user: any) => {
+      switchMap((user) => {
         this.signedIn.set(!!user);
         this.email.set(user?.email || '');
         return user ? this.userService.fetchUser(user.uid) : EMPTY;

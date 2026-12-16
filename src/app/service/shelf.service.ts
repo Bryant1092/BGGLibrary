@@ -63,7 +63,7 @@ export class ShelfService {
   constructor() {
     this.queue.pipe(
       mergeMap(id => this.bgg.getBggGameInfo(id).pipe(
-        map((r: any) => r?.result as BggItem | undefined),
+        map(r => r?.result as BggItem | undefined),
         catchError(() => of(undefined)),
         map(item => ({ id, item }))
       ), PARALLEL)

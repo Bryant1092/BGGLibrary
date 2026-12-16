@@ -46,7 +46,8 @@ jobs:
 
       # Reports only, for now: known security issues in the libraries the app and the server
       # use. On 2026-11-20: app 25 (2 critical, 9 high; most fixed by a newer Angular),
-      # functions 8 moderate. After the con: upgrade, then drop continue-on-error so high and
+      # functions 8 moderate. Dec 15, 2026 audit: app 16 (1 critical, 10 high), all needing
+      # Angular 20+/Firebase 12+. After that upgrade, drop continue-on-error so high and
       # critical issues block (README → After the convention).
       - name: Security audit of dependencies (not blocking yet)
         continue-on-error: true
@@ -54,10 +55,8 @@ jobs:
           npm audit --omit=dev --audit-level=high
           cd functions && npm audit --omit=dev --audit-level=high
 
-      # Reports only during the con (55 tests, all passing on 2026-11-20); make blocking after.
-      # After the con: rewrite them and remove continue-on-error.
-      - name: Unit tests (not blocking yet)
-        continue-on-error: true
+      # Blocks since the Dec 15, 2026 audit (89 tests, all passing). Report-only during the con.
+      - name: Unit tests
         run: npx ng test --watch=false --browsers=ChromeHeadless
 
   deploy:

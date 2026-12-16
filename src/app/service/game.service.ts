@@ -18,8 +18,6 @@ export class GameService {
   private firestore = inject(FirestoreService);
   private userService = inject(UserService);
 
-  constructor() { }
-
   /**
    * Creates the list and the owner's reference to it in one atomic write.
    * Before, they were two separate writes: if the second failed (bad Wi-Fi),
@@ -36,7 +34,7 @@ export class GameService {
       DATALIST_DB.DATA_LISTS,
       // owner + visible: friends can find the list ("Friends can see", on by default;
       // FriendsService). The owner can switch it off per list.
-      { name: listName, gameList: !!game ? [game] : [], owner: uid, visible: true },
+      { name: listName, gameList: game ? [game] : [], owner: uid, visible: true },
       id => [USERS_DB.USERS, uid, USERS_DB.GAME_LISTS, id],
       id => ({ id, name: listName, userId: uid, owner: uid }),
     );
@@ -94,7 +92,7 @@ export class GameService {
   }
 
   private createSpecifiedUserGameList(gameList: UserGameListRef, uid: string): Promise<string> {
-    let data = {
+    const data = {
       id: gameList.id,
       name: gameList.name,
       userId: uid,
@@ -104,7 +102,7 @@ export class GameService {
   }
 
   fetchGameList(gameListId: string): Promise<GameList> {
-    return firstValueFrom(this.firestore.getDocData(DATALIST_DB.DATA_LISTS, gameListId));
+    return firstValueFrom(this.firestore.getDocData<GameList>(DATALIST_DB.DATA_LISTS, gameListId));
   }
 
   /**
@@ -113,7 +111,7 @@ export class GameService {
    * Works offline from the Firestore cache.
    */
   watchGameList(gameListId: string): Observable<GameList | undefined> {
-    return this.firestore.getDocData(DATALIST_DB.DATA_LISTS, gameListId);
+    return this.firestore.getDocData<GameList | undefined>(DATALIST_DB.DATA_LISTS, gameListId);
   }
 
   /** Sets a game's Played tick. A transaction, like add/remove, so two people ticking at once can't overwrite each other's changes. */
@@ -129,7 +127,7 @@ export class GameService {
   }
 
   fetchUsersWithGameList(gameListId: string): Promise<UserGameListRef[]> {
-    return this.firestore.queryCollectionGroupData(USERS_DB.GAME_LISTS, where('id', '==', gameListId));
+    return this.firestore.queryCollectionGroupData<UserGameListRef>(USERS_DB.GAME_LISTS, where('id', '==', gameListId));
   }
 
   /**
@@ -181,7 +179,7 @@ export class GameService {
    * pull the whole users collection (everyone's email) with an open query.
    */
   shareGameList(gameList: UserGameListRef, email: string): Promise<string> {
-    return this.firestore.queryCollectionData(USERS_DB.USERS, where('email', '==', email), limit(1)).then((users: any) => {
+    return this.firestore.queryCollectionData<{ uid: string }>(USERS_DB.USERS, where('email', '==', email), limit(1)).then(users => {
       if (users.length === 0) {
         console.error(`No user found with email: ${email}`);
         return '';

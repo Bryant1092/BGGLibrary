@@ -1,8 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { User } from '../model/user.model';
 import { Observable, tap } from 'rxjs';
-import { traceUntilFirst } from '@angular/fire/performance';
-import { Auth, authState, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithEmailAndPassword, sendPasswordResetEmail, signInWithPopup, signOut, UserCredential } from '@angular/fire/auth';
+import { Auth, authState, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithEmailAndPassword, sendPasswordResetEmail, signInWithPopup, signOut, User as AuthUser, UserCredential } from '@angular/fire/auth';
 import { FirestoreService } from './firestore.service';
 import { UserGameListRef } from '../model/user-gamelist-ref.model';
 
@@ -55,7 +54,7 @@ export class UserService {
   }
 
   fetchUser(uid: string): Observable<User> {
-    return this.firestore.getDocData(USERS_DB.USERS, uid).pipe(
+    return this.firestore.getDocData<User>(USERS_DB.USERS, uid).pipe(
       tap(user => {
         this.user = user;
       })
@@ -63,7 +62,7 @@ export class UserService {
   }
 
   fetchUserGameLists(uid: string): Observable<UserGameListRef[]> {
-    return this.firestore.getCollectionData(USERS_DB.USERS, uid, USERS_DB.GAME_LISTS).pipe(
+    return this.firestore.getCollectionData<UserGameListRef>(USERS_DB.USERS, uid, USERS_DB.GAME_LISTS).pipe(
       tap(gameLists => {
         this.gameLists = gameLists;
         // Keep the current list's latest name, and fall back to the list
@@ -114,10 +113,10 @@ export class UserService {
     }
   }
 
-  checkAuth(): Observable<any> {
-    return authState(this.auth).pipe(
-      traceUntilFirst('auth'),
-    );
+  checkAuth(): Observable<AuthUser | null> {
+    // No traceUntilFirst('auth') any more (audit 2026-12-15): it only wrote browser performance
+    // marks that nothing collected (Performance Monitoring isn't set up), on every subscribe.
+    return authState(this.auth);
   }
 
   signUserIn(email: string, password: string): Promise<UserCredential> {

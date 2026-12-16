@@ -589,9 +589,9 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
         await navigator.clipboard.writeText(`${text}\n${url}`);
         this.toast.show({ text: 'Copied. Paste it into your group chat.' });
       }
-    } catch (err: any) {
+    } catch (err) {
       // AbortError = the person closed the share menu; nothing to report.
-      if (err?.name !== 'AbortError') this.toast.error("Couldn't share. Try again.");
+      if ((err as Error)?.name !== 'AbortError') this.toast.error("Couldn't share. Try again.");
     }
   }
 

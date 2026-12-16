@@ -382,7 +382,7 @@ export class ListsComponent implements OnInit, OnDestroy {
     this.detailRequests.pipe(
       mergeMap(ids => from(ids)),
       mergeMap(id => this.bggService.getBggGameInfo(id).pipe(
-        map((response: any) => ({ id, item: response?.result as BggItem | undefined })),
+        map(response => ({ id, item: response?.result as BggItem | undefined })),
         catchError(() => of({ id, item: undefined })),
         finalize(() => {
           this.pendingIds.delete(id);
@@ -410,7 +410,7 @@ export class ListsComponent implements OnInit, OnDestroy {
     });
 
     this.userService.checkAuth().pipe(
-      switchMap((user: any) => {
+      switchMap((user) => {
         this.uid.set(user?.uid);
         if (!user) {
           this.lists.set([]);

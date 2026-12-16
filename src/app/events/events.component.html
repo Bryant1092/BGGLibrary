@@ -41,7 +41,8 @@
       Search and filters scroll with the list; only the title and day tabs stay
       pinned, so most of the screen is left for events while scrolling.
     -->
-    <div class="ev-controls">
+    <!-- role=region + label: a landmark, so screen readers can jump to the filters (audit 2026-12-15). -->
+    <div class="ev-controls" role="region" aria-label="Schedule filters">
       <div class="bl-search" role="search">
         <label class="visually-hidden" for="events-search">Search events</label>
         <bl-icon name="search" />
@@ -186,7 +187,7 @@
       Playtest: the HomeGrown designers' prototypes. Tabletop.Events lists them on a page few people
       find, so they sit next to the exhibitors here.
     -->
-    <div class="ev-controls">
+    <div class="ev-controls" role="region" aria-label="Exhibitor and playtest filters">
       <div class="bl-chips" role="radiogroup" aria-label="Show">
         <button type="button" class="bl-chip" role="radio" [class.on]="exhibitorMode() === 'exhibitors'" [attr.aria-checked]="exhibitorMode() === 'exhibitors'" (click)="setExhibitorMode('exhibitors')">
           Exhibitors @if (service.exhibitors()) { · {{ service.exhibitors()!.length }} }

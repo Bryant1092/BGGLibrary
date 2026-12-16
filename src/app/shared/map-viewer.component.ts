@@ -3,7 +3,7 @@ import { ConventionMaps, FloorId, PlaceKind, Pt, VenueBooth, VenueMark, VenueRoo
 import { EventsService } from '../service/events.service';
 import { MapService, markId } from '../service/map.service';
 import { ToastService } from '../service/toast.service';
-import { dallasDateKey, dallasTimeKey, formatLibraryTime, libraryStatus } from '../util/library-time';
+import { dallasDateKey, formatLibraryTime, libraryStatus } from '../util/library-time';
 import { hoursStatus } from '../util/dining';
 import { IconComponent } from './icon.component';
 import { PICTO_NAMES, PictogramComponent, PictogramKind } from './pictogram.component';
@@ -33,12 +33,6 @@ const KEY_ORDER: PlaceKind[] = ['library', 'hot', 'open', 'sched', 'special', 'e
 const ICON_KINDS: PictogramKind[] = ['wc', 'elev', 'esc', 'stairs', 'food'];
 /** A tappable place icon's stable id (shared links use it): kind, floor and spot. */
 // markId: a map icon's id in selections and share links (service/map.service.ts, shared with Events → Info).
-/** "05:00" / "13:00" / "24:00" -> "5 AM" / "1 PM" / "midnight". */
-const hourText = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  if (h === 24 || (h === 0 && m === 0)) return 'midnight';
-  return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`;
-};
 
 // 'mine' (My events) is its own chip, shown only when you have starred events today.
 type Filter = 'all' | 'library' | 'open' | 'sched' | 'quiet' | 'mine';

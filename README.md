@@ -246,16 +246,18 @@ Order matters when a change needs new database rules or server code:
 ## Checks before deploy
 
 Added 2026-11-20 in **gentle mode** (the con was on, so a stuck deploy was the bigger risk).
+Lint and unit tests became **blocking** in the Dec 15, 2026 audit; only the security audit still
+reports without blocking (it needs the Angular upgrade first).
 The `checks` job in `deploy-pages.yml` runs first; the deploy only starts if it passes.
 
 | Check | Command | Blocks the deploy? |
 |---|---|---|
-| Lint (TypeScript + templates, incl. accessibility rules) | `npm run lint` | **Errors** block. Rules in the `GENTLE` list in `eslint.config.js` only warn for now. |
+| Lint (TypeScript + templates, incl. accessibility rules) | `npm run lint` | **Yes**: every rule is an error (0 warnings since Dec 15, 2026). No `any`: loose Tabletop.Events JSON is typed in `src/app/model/tte.model.ts`. |
 | Build (TypeScript `strict`, `strictTemplates`) | `ng build` in the deploy job | Yes |
 | Functions syntax | `node --check functions/index.js` | Yes (and `deploy-firebase.yml` also checks the file loads) |
 | Functions tests | `node --test "functions/test/*.test.js"` | Yes (8 tests for bells on any copy) |
-| Unit tests | `npx ng test --watch=false --browsers=ChromeHeadless` | **No, report only** (for the con): 55 tests, all passing, covering prize parsing and deadlines, library hours and due times, status wording during desk outages, filters, notification titles and `BggService` sharing |
-| Security audit of dependencies | `npm audit --omit=dev --audit-level=high` (app and `functions/`) | **No, report only**: on 2026-11-20 the app had 25 known issues (2 critical, 9 high) and the server 8 moderate; most need a newer Angular |
+| Unit tests | `npx ng test --watch=false --browsers=ChromeHeadless` | **Yes** (since Dec 15, 2026): 90 tests, all passing, covering prize parsing and deadlines, library hours and due times, status wording during desk outages, filters, notification titles, `BggService` sharing, row wording, dining hours, BGG helpers and the 404 page |
+| Security audit of dependencies | `npm audit --omit=dev --audit-level=high` (app and `functions/`) | **No, report only**: on 2026-11-20 the app had 25 known issues (2 critical, 9 high) and the server 8 moderate. Dec 15, 2026: 16 (1 critical, 10 high) after the safe fixes and Angular 19.2.25; the rest need Angular 20+ and Firebase 12+ |
 
 **Secrets** are not checked by the deploy: GitHub **secret scanning with push protection** is on
 for this repo and rejects a push containing known key formats before it lands. Real secrets live
@@ -288,8 +290,8 @@ allowance; a $1 budget alert is set). See [After the convention](#after-the-conv
 
 ## Testing
 
-- `npx ng test` runs the Karma unit tests (55, all passing; `util/*.spec.ts`, `service/bgg.service.spec.ts`). They use this con's real cases (two prize tables in one post, 1:27 PM → 5:27 PM due time, the Nov 19 outage wording) and pass in any time zone. They
-  don't block deploys yet; see [Checks before deploy](#checks-before-deploy).
+- `npx ng test` runs the Karma unit tests (90, all passing; `util/*.spec.ts`, `service/*.spec.ts`, the guards and the 404 page). They use this con's real cases (two prize tables in one post, 1:27 PM → 5:27 PM due time, the Nov 19 outage wording) and pass in any time zone. They
+  block deploys since Dec 15, 2026; see [Checks before deploy](#checks-before-deploy).
 - `npm run lint` runs ESLint (angular-eslint) on TypeScript and templates.
 - Features were verified end to end on the live test site with Playwright scripts driving WebKit in
   iPhone mode, checking results against the real data (Tabletop.Events, Firestore), not just the
@@ -479,15 +481,15 @@ check; 1, 2 and 4 of that list were built first)
 Background for these: a UX/UI audit and a code quality and structure review (Nov 20 2026),
 kept privately by the repo owner; ask if you need them.
 
-- [ ] Fix the lint warnings (`npm run lint` lists them; ~130 on 2026-11-20, mostly `any` in
-      Tabletop.Events responses: give those responses proper types), then delete the `GENTLE`
-      block in `eslint.config.js` so every rule blocks deploys.
-- [ ] Make the unit tests blocking: remove `continue-on-error` from the test step (55 tests for
-      prize parsing, library time, status wording and lookups were added 2026-11-20 and pass).
-      Then add tests for `DeskActivity` and the remaining default specs (guards, 404 page).
+- [x] ~~Fix the lint warnings and delete the `GENTLE` block~~: done in the Dec 15, 2026 audit
+      (137 → 0; Tabletop.Events responses typed in `model/tte.model.ts`). Every rule blocks deploys.
+- [x] ~~Make the unit tests blocking~~: done Dec 15, 2026 (90 tests). Still worth adding: tests
+      for `DeskActivity`.
 - [ ] Upgrade Angular (19 → current) and the Firebase libraries (`@angular/fire`,
       `firebase-admin`, `firebase-functions`), retest on an iPhone, then remove
       `continue-on-error` from the security audit step so high and critical issues block deploys.
+      Dec 15, 2026: Angular is on 19.2.25, the last 19.x release (Angular 19 support has ended),
+      and Firebase on 11.10; the 16 advisories left are only fixed in Angular 20+ / Firebase 12+.
 - [ ] Turn on Dependabot **alerts** (Settings → Code security) after the upgrade, so the first
       emails are about new issues, not the known backlog.
 - [ ] Add ESLint for `functions/index.js` and a small test for its alert rules (`heldBack`,
@@ -496,10 +498,14 @@ kept privately by the repo owner; ask if you need them.
 - [x] ~~Monitoring Viewer role~~: not needed; the deploy account can already read usage
       (Actions → "Usage today" / "Usage audit").
 - [ ] **Speed:** remove Bootstrap's CSS (232 KB, ~4 classes still used: `visually-hidden`,
-      `card`, `spinner`, `row`) and `@ng-bootstrap/ng-bootstrap` (unused). Bootstrap's base styles
-      touch every screen, so check each one on an iPhone after. Bootstrap Icons is already gone.
+      `card`, `spinner`, `row`). Bootstrap's base styles touch every screen, so check each one on
+      an iPhone after. `@ng-bootstrap/ng-bootstrap`, Popper, Bootstrap Icons and
+      `@angular/localize` were unused and were removed in the Dec 15, 2026 audit.
 - [ ] **Speed:** load Firebase's database code only when needed. It's most of the biggest file
-      loaded at launch (487 KB of 1.4 MB), yet the Library tab and search don't need it.
+      loaded at launch (~490 KB of 1.38 MB; 334 KB over the network on Dec 15, 2026), yet the
+      Library tab and search don't need it. Size budgets in `angular.json` were set to today's
+      real sizes in the audit (initial 1.5 MB warning, component styles 14 kB), so a warning
+      now means something grew.
 - [ ] **Speed:** switch to Angular's zoneless change detection (`provideZonelessChangeDetection`,
       drop `zone.js`). 32 of 35 components are already OnPush with signals; convert the last
       three (`app`, `login`, `page-not-fount`) first.
@@ -607,6 +613,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 15 | **App audit**: lint 137 warnings → 0 and now blocking (Tabletop.Events and Firestore data typed, outputs renamed `listToggle`); unit tests 70 → 90 and now blocking; Angular 19.2.5 → 19.2.25 and safe dependency security fixes; unused packages removed (ng-bootstrap, Popper, Bootstrap Icons, Angular Localize) and the unused auth performance trace, ~45 KB less at launch; realistic size budgets; 404 page gets a way back to the Library (the nav is hidden there); Events filter bars are a screen-reader landmark; Events no longer scrolls sideways on 320 pt screens (the header row didn’t fit; the logo hides there); VoiceOver reads the game pop-up’s Categories / Mechanics chips as buttons again. Smoke-tested every tab in WebKit at 375 and 320 pt, light and dark, with axe-core |
 | Dec 16 | "More like this" cards sharp: BGG's original cover fades in over the 150 px one for cards on screen only (cover links in small files, public/bgg/images, built by bgg-ratings.mjs or scripts/bgg-image-index.mjs); pin icon instead of "Shelf" in the pop-up's lists |
 | Dec 16 | Venue map controls (floors, zoom, Map key) 16 pt from the screen edges (was 12–14), plus the iPhone home-bar area at the bottom and the notch area when sideways |
 | Dec 16 | Header badge between cons: the next con and its dates always show ("BGG.Spring 2027 / May 27–31"); 30 days out the countdown is added ("May 27–31 · in 30 days"). It used to be hidden until 30 days out, which looked broken after BGG.CON ended |

@@ -87,7 +87,7 @@ export class WatchService {
   /** Called once from AppComponent so checks run on every tab, not just My Lists. */
   start(destroyRef: DestroyRef): void {
     this.userService.checkAuth().pipe(
-      switchMap((user: any) => {
+      switchMap((user) => {
         this.storageKey = STORAGE_PREFIX + (user?.uid || 'guest');
         this.account = user?.uid || 'guest';
         this.autoAlerts.set(this.readText(AUTO_PREFIX + this.account) !== 'off');
@@ -104,7 +104,7 @@ export class WatchService {
           tap(rows => {
             // Couldn't read the account's bells (offline on first start): use the phone's.
             if (rows === null) { this.watched.set(local); return; }
-            const remote = new Map((rows as any[]).map(r => [r.id as string, { id: r.id, name: r.name || '', shelf: r.shelf || '' }]));
+            const remote = new Map((rows as { id: string; name?: string; shelf?: string }[]).map(r => [r.id, { id: r.id, name: r.name || '', shelf: r.shelf || '' }]));
             if (first) {
               first = false;
               // One-time move of bells saved on the phone before they synced.
@@ -254,7 +254,7 @@ export class WatchService {
     this.checking = true;
     try {
       for (const game of games) {
-        const response: any = await firstValueFrom(this.bggService.getBggGameInfo(game.id).pipe(catchError(() => of(null))));
+        const response = await firstValueFrom(this.bggService.getBggGameInfo(game.id).pipe(catchError(() => of(null))));
         const item = response?.result as BggItem | undefined;
         if (item && !item.is_checked_out && this.isWatched(game.id)) {
           // After a desk outage, staff type in the backlog: a "fresh" check-in may be hours old, and

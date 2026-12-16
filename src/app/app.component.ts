@@ -151,7 +151,7 @@ export class AppComponent implements OnInit {
       const bottom = bar.getBoundingClientRect().bottom;
       // Also compare with the screen itself: in a Home Screen app in portrait, the window
       // should be about as tall as the screen; a much shorter one is the same bug.
-      const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
       const portrait = window.innerHeight > window.innerWidth;
       const shrunk = standalone && portrait && window.innerHeight < screen.height * 0.85;
       return Math.abs(bottom - window.innerHeight) > 2 || shrunk;

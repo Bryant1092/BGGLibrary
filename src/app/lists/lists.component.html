@@ -338,7 +338,7 @@
     @if (selectedGame(); as selected) {
       <app-game-sheet [game]="selected.item" [now]="now()" [listName]="selectedList()?.name" [inList]="true" [busy]="busy()"
                       [watched]="watch.isWatched(selected.item.id)" (watchToggle)="toggleWatchItem(selected.item)"
-                      (toggle)="removeSelected()" (closed)="sheet.set(null)">
+                      (listToggle)="removeSelected()" (closed)="sheet.set(null)">
         <app-rating-controls [game]="selected.game" />
       </app-game-sheet>
     }

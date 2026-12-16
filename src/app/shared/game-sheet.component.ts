@@ -454,9 +454,11 @@ import { InViewDirective } from './in-view.directive';
       @for (group of tagGroups(); track group.title) {
         <div class="tag-group">
           <h3 class="sub">{{ group.title }}</h3>
-          <div class="tags" role="list" [attr.aria-label]="group.title">
+          <!-- role="group", not list/listitem (audit 2026-12-15): role="listitem" on a <button>
+               replaced its button role, so VoiceOver didn't say the chips can be tapped. -->
+          <div class="tags" role="group" [attr.aria-label]="group.title">
             @for (t of group.shown; track t.id) {
-              <button type="button" role="listitem" class="tag-chip" (click)="openType(t.id)" [attr.aria-label]="'Show ' + t.label + ' games in the library'">{{ t.label }}</button>
+              <button type="button" class="tag-chip" (click)="openType(t.id)" [attr.aria-label]="'Show ' + t.label + ' games in the library'">{{ t.label }}</button>
             }
             @if (group.hidden) {
               <button type="button" class="tag-chip more" (click)="tagsOpen.set(true)">+{{ group.hidden }} more</button>
@@ -547,7 +549,7 @@ import { InViewDirective } from './in-view.directive';
         scroll (audit 2026-11-20): before, they came after up to six info boxes.
       -->
       <div class="action-bar">
-        <button type="button" class="bl-btn" [class.secondary]="inList()" [disabled]="busy()" (click)="toggle.emit()">{{ actionLabel() }}</button>
+        <button type="button" class="bl-btn" [class.secondary]="inList()" [disabled]="busy()" (click)="listToggle.emit()">{{ actionLabel() }}</button>
         @if (game().is_checked_out) {
           <button type="button" class="bl-btn secondary bell" [class.on]="watched()" (click)="watchToggle.emit()"
                   [attr.aria-label]="watched() ? &quot;Notifying you when it&#39;s back. Turn off&quot; : &quot;Notify me when it&#39;s back&quot;">
@@ -584,7 +586,8 @@ export class GameSheetComponent {
   checkedIn = computed(() => checkedInText(this.game(), this.now()));
   closed = output<void>();
   /** The page decides what this means: add, remove, sign in, or pick a list first. */
-  toggle = output<void>();
+  // Not "toggle": that is a native DOM event (lint no-output-native), and a listener could fire on both.
+  listToggle = output<void>();
   /** Whether the "notify me when it's back" bell is on for this game (see WatchService). */
   watched = input(false);
   watchToggle = output<void>();
@@ -921,9 +924,9 @@ export class GameSheetComponent {
         await navigator.clipboard.writeText(`${text}\n${url}`);
         this.toast.show({ text: 'Copied. Paste it into your group chat.' });
       }
-    } catch (err: any) {
+    } catch (err) {
       // AbortError = the user closed the share menu; nothing to report.
-      if (err?.name !== 'AbortError') {
+      if ((err as Error)?.name !== 'AbortError') {
         this.toast.error("Couldn't share. Try again.");
       }
     }

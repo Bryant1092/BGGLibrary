@@ -45,7 +45,7 @@ export class EventRemindersService {
 
   /** Called once from AppComponent. */
   start(destroyRef: DestroyRef): void {
-    const sub = this.userService.checkAuth().subscribe((user: any) => this.uid.set(user?.uid || null));
+    const sub = this.userService.checkAuth().subscribe((user) => this.uid.set(user?.uid || null));
     destroyRef.onDestroy(() => sub.unsubscribe());
 
     // The schedule is needed to know each starred event's time. It's normally loaded by

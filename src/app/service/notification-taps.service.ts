@@ -21,7 +21,7 @@ export class NotificationTapsService {
     const swPush = inject(SwPush);
     if (!swPush.isEnabled) return;
     swPush.notificationClicks.subscribe(({ notification }) => {
-      const url: string | undefined = (notification as any)?.data?.onActionClick?.default?.url;
+      const url: string | undefined = (notification as { data?: { onActionClick?: { default?: { url?: string } } } })?.data?.onActionClick?.default?.url;
       const path = url ? appPath(url) : null;
       if (path) this.router.navigateByUrl(path);
     });

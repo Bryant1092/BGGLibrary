@@ -113,7 +113,7 @@ export class BuyListComponent implements OnInit {
     this.queue.pipe(
       mergeMap(id => this.bgg.getBggGameInfo(id).pipe(catchError(() => of(null))), 4),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe((r: any) => {
+    ).subscribe(r => {
       const item = r?.result as BggItem | undefined;
       if (item?.id) this.details.update(m => new Map(m).set(item.id, item));
     });
@@ -142,7 +142,7 @@ export class BuyListComponent implements OnInit {
    */
   stores(g: { id: string; name: string }): { name: string; mono: string; note: string; url: string }[] {
     // "Harmonies: Crescendo (English edition)" -> "Harmonies: Crescendo": edition notes hurt store searches.
-    const q = encodeURIComponent(g.name.replace(/\s*[(\[].*?[)\]]\s*/g, ' ').replace(/\s+[-–]\s+(English|Multilingual).*$/i, '').trim());
+    const q = encodeURIComponent(g.name.replace(/\s*[([].*?[)\]]\s*/g, ' ').replace(/\s+[-–]\s+(English|Multilingual).*$/i, '').trim());
     const bggId = this.details().get(g.id)?.bgg_id;
     // Always A–Z by store name (asked 2026-11-22), so a store is easy to find in a long list.
     const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
@@ -177,7 +177,7 @@ export class BuyListComponent implements OnInit {
     const game = { id: g.id, name: g.name, photo: g.photo };
     this.reactions.set(game, { buy: false }).then(() => this.toast.show({
       text: `Removed ${g.name}`, actionLabel: 'Undo',
-      action: () => { this.reactions.set(game, { buy: true }).catch(() => {}); },
+      action: () => { this.reactions.set(game, { buy: true }).catch(() => { /* the toast already said it's removed */ }); },
     })).catch(() => this.toast.error("Couldn't change that. Check your connection."));
   }
 }

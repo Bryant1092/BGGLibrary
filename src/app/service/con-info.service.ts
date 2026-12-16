@@ -6,6 +6,7 @@ import { postSnippet, postTopics } from '../util/con-html';
 import { hotGamesFromPosts, setNewsHotGames } from '../util/hot-games';
 import { currentOrNextConvention, formatLibraryTime, LIBRARY_TIME_ZONE } from '../util/library-time';
 import { parseTteDate } from '../util/time-ago';
+import { TteList, TteRecord } from '../model/tte.model';
 
 /** A news post BGG publishes on Tabletop.Events (also emailed to badge holders). */
 export interface NewsPost {
@@ -104,7 +105,7 @@ export class ConInfoService {
   start(destroyRef: DestroyRef): void {
     if (!this.conId) return;
     // Waits for the browser to be idle so it never competes with the first screen loading.
-    const idle = (window as any).requestIdleCallback || ((fn: () => void) => setTimeout(fn, 1500));
+    const idle = (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback.bind(window) : null) || ((fn: () => void) => setTimeout(fn, 1500));
     idle(() => { this.checkNews(); this.loadPages(); });
     const timer = setInterval(() => { if (document.visibilityState === 'visible') this.checkNews(); }, CHECK_EVERY_MS);
     const onVisible = () => {
@@ -153,12 +154,12 @@ export class ConInfoService {
     if (!force && this.pages() && Date.now() - this.pagesSavedAt() < PAGES_MAX_AGE_MS) return;
     this.pagesLoading.set(true);
     const params = new HttpParams().set('_items_per_page', 100).set('_order_by', 'sequence_number');
-    this.http.get<any>(`${API}/convention/${this.conId}/pages`, { params }).pipe(
-      map(r => (r?.result?.items || []).map((p: any): GuidePage => ({
+    this.http.get<TteList>(`${API}/convention/${this.conId}/pages`, { params }).pipe(
+      map(r => (r?.result?.items || []).map((p: TteRecord): GuidePage => ({
         id: p.id,
         name: (p.name || '').trim(),
         html: p.description_html || '',
-        link: p.is_link == 1 && /^https?:\/\//.test(p.link_uri || '') ? p.link_uri : '',
+        link: p.is_link == 1 && /^https?:\/\//.test(p.link_uri || '') ? p.link_uri ?? '' : '',
       })).filter((p: GuidePage) => p.name && (p.html.trim() || p.link))),
       catchError(err => {
         console.error('Failed to load con guide pages', err);
@@ -211,11 +212,11 @@ export class ConInfoService {
 
   private fetchPosts(): Observable<NewsPost[] | null> {
     const params = new HttpParams().set('_items_per_page', 100);
-    return this.http.get<any>(`${API}/convention/${this.conId}/updates`, { params }).pipe(
+    return this.http.get<TteList>(`${API}/convention/${this.conId}/updates`, { params }).pipe(
       map(r => (r?.result?.items || [])
         // Drafts have no publish date; only published posts were emailed out.
-        .filter((u: any) => u.published == 1 && u.date_posted)
-        .map((u: any): NewsPost => {
+        .filter((u: TteRecord) => u.published == 1 && u.date_posted)
+        .map((u: TteRecord): NewsPost => {
           const title = (u.name || '').trim();
           const html = u.body_html || '';
           return {

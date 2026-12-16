@@ -33,6 +33,9 @@ body{
 	  animation: type .5s alternate infinite;
 }
 
+.fof .bl-btn { text-decoration: none; }
+.fof p { margin: 8px 24px 20px; color: var(--bl-muted); }
+
 @keyframes type{
 	  from{box-shadow: inset -3px 0px 0px var(--bl-muted);}
 	  to{box-shadow: inset -3px 0px 0px transparent;}

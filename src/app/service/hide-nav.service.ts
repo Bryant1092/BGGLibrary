@@ -5,7 +5,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class HideNavService {
-  private hideNav: BehaviorSubject <boolean> = new BehaviorSubject(false);
+  private hideNav = new BehaviorSubject<boolean>(false);
   hideNavObservable: Observable<boolean> = this.hideNav.asObservable();
 
   checkHideNav(): Observable<boolean> {

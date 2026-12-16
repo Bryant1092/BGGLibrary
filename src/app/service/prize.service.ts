@@ -76,7 +76,7 @@ export class PrizeService {
 
   /** Called once from AppComponent. */
   start(destroyRef: DestroyRef): void {
-    this.userService.checkAuth().pipe(takeUntilDestroyed(destroyRef)).subscribe(async (user: any) => {
+    this.userService.checkAuth().pipe(takeUntilDestroyed(destroyRef)).subscribe(async (user) => {
       this.account = user?.uid || 'guest';
       const key = BADGE_PREFIX + this.account;
       let badge = this.read(key) || '';

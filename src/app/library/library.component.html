@@ -127,7 +127,7 @@
         <app-shelf-list [info]="info" [thumbHost]="shelfIndex()?.thumbHost || ''" [query]="filters().query"
                         [players]="filters().players" [playTime]="filters().playTime" [now]="now()"
                         [listIds]="listGameIds()" [busyIds]="busyIds()" [listName]="signedIn() ? currentList()?.name : undefined"
-                        (open)="openDetails($event)" (toggle)="toggleGame($event)" />
+                        (open)="openDetails($event)" (listToggle)="toggleGame($event)" />
       } @else if (shelfIndex()) {
         <div class="bl-empty"><p class="title">That shelf isn't in the library list</p>
           <button type="button" class="bl-btn outline" (click)="setShelf(null)">Show all games</button></div>
@@ -152,7 +152,7 @@
         <app-con-popular mode="list" [source]="topGames()" [past]="topCon() !== 'live'" [showHeading]="false"
                          [query]="filters().query" [availableOnly]="filters().availableOnly"
                          [players]="filters().players" [playTime]="filters().playTime"
-                         [inList]="listGameIds()" [busy]="busyIds()" (open)="openDetails($event)" (toggle)="toggleGame($event)" />
+                         [inList]="listGameIds()" [busy]="busyIds()" (open)="openDetails($event)" (listToggle)="toggleGame($event)" />
       }
     } @else {
     <!-- BGG.CON Hot Games matching the search (list in config/conventions.ts). -->
@@ -234,7 +234,7 @@
                          [players]="filters().players" [playTime]="filters().playTime" [now]="now()"
                          [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag" [minRating]="filters().minRating"
                          [listIds]="listGameIds()" [busyIds]="busyIds()" [listName]="signedIn() ? currentList()?.name : undefined"
-                         (open)="openDetails($event)" (toggle)="toggleGame($event)" />
+                         (open)="openDetails($event)" (listToggle)="toggleGame($event)" />
     } @else if (loading() && items().length === 0) {
       <!-- Placeholder rows instead of a spinner, so the page doesn't jump when results arrive. -->
       @for (n of [1, 2, 3, 4, 5, 6]; track n) {
@@ -339,7 +339,7 @@
       <app-game-sheet [game]="game" [now]="now()" [listName]="signedIn() ? currentList()?.name : undefined"
                       [inList]="isInList(game)" [busy]="busyIds().has(game.id)"
                       [watched]="watch.isWatched(game.id)" (watchToggle)="toggleWatch(game)"
-                      (toggle)="toggleGame(game)" (closed)="closeSheet()">
+                      (listToggle)="toggleGame(game)" (closed)="closeSheet()">
         <!-- Liked / Want to buy work from the Library too (e.g. a game played at a friend's). -->
         @if (signedIn() && selectedGame(); as g) { <app-rating-controls [game]="g" /> }
       </app-game-sheet>

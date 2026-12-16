@@ -43,7 +43,7 @@ export class ReactionsService {
         ? collectionData(collection(this.firestore, 'users', user.uid, 'reactions'), { idField: 'id' }).pipe(catchError(() => of([])))
         : of([])),
       takeUntilDestroyed(destroyRef),
-    ).subscribe(rows => this.byGame.set(new Map((rows as any[]).map(r => [r.id, { liked: r.liked ?? null, buy: !!r.buy, name: r.name, photo: r.photo }]))));
+    ).subscribe(rows => this.byGame.set(new Map((rows as (Reaction & { id: string })[]).map(r => [r.id, { liked: r.liked ?? null, buy: !!r.buy, name: r.name, photo: r.photo }]))));
   }
 
   /** Every game you marked Want to buy, A–Z: from any list or the Library (Buy list view). */
@@ -58,7 +58,7 @@ export class ReactionsService {
    */
   friendReactions$(uid: string): Observable<Map<string, Reaction>> {
     return collectionData(collection(this.firestore, 'users', uid, 'reactions'), { idField: 'id' }).pipe(
-      map(rows => new Map((rows as any[]).map(r => [r.id as string, { liked: r.liked ?? null, buy: !!r.buy }]))),
+      map(rows => new Map((rows as (Reaction & { id: string })[]).map(r => [r.id, { liked: r.liked ?? null, buy: !!r.buy }]))),
       catchError(() => of(new Map<string, Reaction>())),
     );
   }

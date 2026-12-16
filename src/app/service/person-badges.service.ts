@@ -37,7 +37,7 @@ export class PersonBadges {
   private myUid = signal<string | null>(null);
 
   constructor() {
-    this.user.checkAuth().subscribe((u: any) => {
+    this.user.checkAuth().subscribe(u => {
       this.myUid.set(u?.uid ?? null);
       this.myName.set('');
       if (u) this.friends.myCode().then(p => this.myName.set(p.name || '')).catch(() => { /* initials fall back to "Y" */ });

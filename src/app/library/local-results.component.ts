@@ -129,7 +129,8 @@ export class LocalResultsComponent {
   listName = input<string | undefined>(undefined);
 
   open = output<BggItem>();
-  toggle = output<BggItem>();
+  // Not "toggle": that is a native DOM event (lint no-output-native), and a listener could fire on both.
+  listToggle = output<BggItem>();
 
   live = this.shelf.live;
   private limit = signal(PAGE);
@@ -236,7 +237,7 @@ export class LocalResultsComponent {
     // has. Before 2026-11-21 the tap fetched first and did nothing when that failed.
     if (deskManual() || !navigator.onLine) { this.open.emit(this.offlineItem(g)); return; }
     this.bgg.getBggGameInfo(g.id).pipe(timeout(3000)).subscribe({
-      next: (r: any) => this.open.emit(r?.result?.id ? r.result : this.offlineItem(g)),
+      next: r => this.open.emit(r?.result?.id ? r.result : this.offlineItem(g)),
       error: () => this.open.emit(this.offlineItem(g)),
     });
   }
@@ -264,11 +265,11 @@ export class LocalResultsComponent {
    */
   addTap(g: SearchGame): void {
     const item = this.live().get(g.id);
-    if (item) { this.toggle.emit(item); return; }
+    if (item) { this.listToggle.emit(item); return; }
     const mark = (on: boolean) => this.fetching.update(s => { const n = new Set(s); if (on) n.add(g.id); else n.delete(g.id); return n; });
     mark(true);
     this.bgg.getBggGameInfo(g.id).subscribe({
-      next: (r: any) => { mark(false); if (r?.result?.id) this.toggle.emit(r.result); },
+      next: r => { mark(false); if (r?.result?.id) this.listToggle.emit(r.result); },
       error: () => { mark(false); this.toast.error("Couldn't add the game. Check your connection."); },
     });
   }

@@ -19,7 +19,7 @@ export class ThemeService {
     try {
       localStorage.setItem(STORAGE_KEY, choice);
     } catch { /* storage blocked: applies until the app is closed */ }
-    (window as any).blApplyTheme?.(choice);
+    (window as Window & { blApplyTheme?: (choice: string) => void }).blApplyTheme?.(choice);
   }
 
   private read(): ThemeChoice {

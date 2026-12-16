@@ -130,7 +130,7 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 export function statedPickupDeadline(text: string, postedAt: number): number | null {
   const m = text.match(/\bby\s+(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?\s+(?:on\s+)?(sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)[a-z]*/i);
   if (!m) return null;
-  let hour = Number(m[1]) % 12 + (m[3].toLowerCase() === 'p' ? 12 : 0);
+  const hour = Number(m[1]) % 12 + (m[3].toLowerCase() === 'p' ? 12 : 0);
   const minute = Number(m[2] || 0);
   const want = WEEKDAYS.findIndex(d => d.startsWith(m[4].toLowerCase().slice(0, 3)));
   // Walk forward from the day after the drawing (posts before 6 AM belong to the day before).

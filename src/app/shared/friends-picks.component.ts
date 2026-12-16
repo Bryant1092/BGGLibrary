@@ -185,7 +185,7 @@ type Filter = 'all' | 'most' | 'any';
       <!-- No listName: the button reads "Add to a list" and lets you choose which one (below). -->
       <app-game-sheet [game]="s.item" [now]="now" [busy]="busy()"
                       [watched]="watch.isWatched(s.item.id)" (watchToggle)="toggleWatch(s.item)"
-                      (toggle)="sheet.set('lists')" (closed)="close()">
+                      (listToggle)="sheet.set('lists')" (closed)="close()">
         <div class="people">
           <small>Who wants this</small>
           <!-- Same circles as the row, each with the full name: ties the row's circles to people. -->
@@ -301,7 +301,7 @@ export class FriendsPicksComponent implements OnInit {
   ngOnInit(): void {
     this.friends.picks$().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(d => this.data.set(d));
     this.queue.pipe(
-      mergeMap(id => this.bgg.getBggGameInfo(id).pipe(map((r: any) => ({ id, r })), catchError(() => of({ id, r: null }))), 4),
+      mergeMap(id => this.bgg.getBggGameInfo(id).pipe(map(r => ({ id, r })), catchError(() => of({ id, r: null }))), 4),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(({ id, r }) => {
       const item = r?.result as BggItem | undefined;
@@ -338,7 +338,7 @@ export class FriendsPicksComponent implements OnInit {
     if (shown) { this.selectedId.set(shown.id); this.sheet.set('details'); return; }
     const id = p.game.id!;
     this.bgg.getBggGameInfo(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (r: any) => {
+      next: r => {
         const item = r?.result as BggItem | undefined;
         if (!item?.id) return;
         this.details.update(m => new Map(m).set(item.id, item));

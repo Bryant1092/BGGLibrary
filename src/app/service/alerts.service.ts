@@ -52,13 +52,13 @@ export class AlertsService {
 
   constructor() {
     inject(UserService).checkAuth().pipe(
-      switchMap((user: any) => {
+      switchMap((user) => {
         this.account = user?.uid || 'guest';
         this.seenUntil.set(Number(readText(SEEN_PREFIX + this.account)) || 0);
         if (!user) return of(null);
         const since = Date.now() - ALERTS_KEEP_MS;
         return (collectionData(query(collection(this.firestore, 'users', user.uid, 'alerts'),
-          where('createdAt', '>', since), orderBy('createdAt', 'desc'), limit(MAX_ALERTS)), { idField: 'id' }) as any)
+          where('createdAt', '>', since), orderBy('createdAt', 'desc'), limit(MAX_ALERTS)), { idField: 'id' }))
           .pipe(catchError(() => of([])));
       }),
     ).subscribe((list: unknown) => {
@@ -80,6 +80,7 @@ export class AlertsService {
       this.alerts.set(this.recentGuest());
       return;
     }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- id is dropped on purpose (it's the document's name)
     const { id: _, ...data } = full;
     // Create only: if the server already saved this check-in, the rules refuse the overwrite,
     // so it keeps its original time and isn't counted as new again.

@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal, computed } from '@angular/core';
 import { BggItem } from '../model/bgg.model';
 import { parseTteDate } from '../util/time-ago';
+import { TteList } from '../model/tte.model';
 
 /**
  * "New in the library" (asked 2026-11-23; mockup row 10 on the canvas). BGG adds games in batches
@@ -50,7 +51,7 @@ export class NewGamesService {
     const params = new HttpParams()
       .append('_order_by', 'date_created').append('_sort_order', 'desc')
       .append('_items_per_page', '100').append('is_in_circulation', '1');
-    this.http.get<any>(this.url, { params }).subscribe({
+    this.http.get<TteList<BggItem>>(this.url, { params }).subscribe({
       next: r => this.newest.set(r?.result?.items || []),
       error: () => { this.lastCheck = 0; }, // try again next time instead of waiting 30 minutes
     });

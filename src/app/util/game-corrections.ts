@@ -41,7 +41,7 @@ function fromBgg(bggId: unknown, needPlayers: boolean, needTime: boolean): Corre
 }
 
 /** A library game record (Tabletop.Events field names), with missing player counts / times filled in. */
-export function correctGame<T extends { id?: string; bgg_id?: any; min_players?: any; max_players?: any; min_play_time?: any; max_play_time?: any }>(g: T): T {
+export function correctGame<T extends { id?: string; bgg_id?: number | string | null; min_players?: number | string | null; max_players?: number | string | null; min_play_time?: number | string | null; max_play_time?: number | string | null }>(g: T): T {
   const noPlayers = !(Number(g?.max_players) > 0), noTime = !(Number(g?.max_play_time) > 0);
   if (!noPlayers && !noTime) return g;
   // Hand corrections first (checked against the boxes), then BGG.

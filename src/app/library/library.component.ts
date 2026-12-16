@@ -512,7 +512,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
     // Signed-in user's lists. switchMap drops the previous user's listeners on
     // sign-in/out; takeUntilDestroyed closes them when the page is left.
     this.userService.checkAuth().pipe(
-      switchMap((user: any) => {
+      switchMap((user) => {
         this.signedIn.set(!!user);
         this.uid.set(user?.uid);
         if (!user) {
@@ -564,7 +564,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
     from(games.map(g => g.item.id)).pipe(
       mergeMap(id => this.bggService.getBggGameInfo(id).pipe(catchError(() => of(null))), 4),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe((response: any) => {
+    ).subscribe(response => {
       const item = response?.result as BggItem | undefined;
       if (item?.id) {
         this.recent.refresh(item);
@@ -597,7 +597,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
       if (!id) return;
       this.router.navigate([], { queryParams: { game: null }, queryParamsHandling: 'merge', replaceUrl: true });
       this.bggService.getBggGameInfo(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (response: any) => { if (response?.result?.id) this.openDetails(response.result); },
+        next: response => { if (response?.result?.id) this.openDetails(response.result); },
         error: () => this.toast.error("Couldn't open that game. Check your connection."),
       });
     });

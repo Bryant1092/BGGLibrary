@@ -337,7 +337,7 @@ export class FriendsService {
     return collectionData(collection(this.firestore, 'users', uid, 'gameLists')).pipe(
       switchMap(refs => refs.length
         ? combineLatest(refs.map(r => docData(doc(this.firestore, 'dataLists', r['id'])).pipe(
-            map(d => ((d as any)?.gameList || []) as Game[]),
+            map(d => (d?.['gameList'] || []) as Game[]),
             catchError(() => of([] as Game[])))))
         : of([] as Game[][])),
       map(lists => lists.flat()),
@@ -415,6 +415,6 @@ export class FriendsService {
 
   /** Watches the visible-to-friends flag of one of my lists. */
   listMeta$(listId: string): Observable<{ owner?: string; visible?: boolean } | undefined> {
-    return docData(doc(this.firestore, 'dataLists', listId)).pipe(catchError(() => of(undefined))) as Observable<any>;
+    return docData(doc(this.firestore, 'dataLists', listId)).pipe(catchError(() => of(undefined))) as Observable<{ owner?: string; visible?: boolean } | undefined>;
   }
 }

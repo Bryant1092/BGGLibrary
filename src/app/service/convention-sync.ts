@@ -4,6 +4,7 @@ import { catchError, firstValueFrom, forkJoin, map, of, timeout } from 'rxjs';
 import { BGG_LIBRARY_ID, Convention, CONVENTION_OVERRIDES, CONVENTIONS, LIBRARY_HOURS, LibraryDay } from '../config/conventions';
 import { dallasDateKey, dallasTimeKey } from '../util/library-time';
 import { parseTteDate } from '../util/time-ago';
+import { TteList } from '../model/tte.model';
 
 /**
  * Keeps CONVENTIONS up to date from Tabletop.Events, so nobody has to type in
@@ -101,10 +102,10 @@ async function withScheduledHours(http: HttpClient, list: Convention[]): Promise
   const result = await Promise.all(list.map(async c => {
     if (!c.tteConventionId || c.days[c.days.length - 1].date < today || CONVENTION_OVERRIDES[c.name]?.days) return c;
     try {
-      const r: any = await firstValueFrom(http.get(`${API}/${c.tteConventionId}/events`, {
+      const r = await firstValueFrom(http.get<TteList>(`${API}/${c.tteConventionId}/events`, {
         params: new HttpParams().set('query', 'library').set('_items_per_page', 20),
       }).pipe(timeout(15_000)));
-      const days = ((r?.result?.items || []) as any[])
+      const days = (r?.result?.items || [])
         .filter(e => (e.name || '').trim().toLowerCase() === 'library' && e.start_date && Number(e.duration) > 0)
         .map(e => {
           const start = parseTteDate(e.start_date)!.getTime();
@@ -155,9 +156,9 @@ export function syncConventions(): Promise<void> {
   const cached = readCache();
   if (cached) apply(cached.map(c => ({ ...c, ...CONVENTION_OVERRIDES[c.name] })));
 
-  const request = forkJoin(SERIES.map(query => http.get<any>(API, {
+  const request = forkJoin(SERIES.map(query => http.get<TteList<TteConvention>>(API, {
     params: new HttpParams().set('query', query).set('_items_per_page', 50),
-  }).pipe(map(r => (r?.result?.items || []) as TteConvention[])))).pipe(
+  }).pipe(map(r => r?.result?.items || [])))).pipe(
     map(lists => conventionsFromTte(lists.flat())),
     timeout(cached ? 20_000 : 2_500),
     // Offline or Tabletop.Events down: keep the saved copy or the built-in list.

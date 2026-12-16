@@ -182,7 +182,8 @@ export class ConPopularComponent {
   busy = input<Set<string>>(new Set());
 
   open = output<BggItem>();
-  toggle = output<BggItem>();
+  // Not "toggle": that is a native DOM event (lint no-output-native), and a listener could fire on both.
+  listToggle = output<BggItem>();
   seeAll = output<void>();
 
   games = computed(() => this.source() ?? this.con.games());
@@ -233,9 +234,9 @@ export class ConPopularComponent {
   constructor() {
     this.queue.pipe(
       mergeMap(id => this.bgg.getBggGameInfo(id).pipe(
-        map((r: any) => ({ id, item: r?.result as BggItem | undefined, missing: !r?.result?.id })),
+        map(r => ({ id, item: r?.result as BggItem | undefined, missing: !r?.result?.id })),
         // 404 = the copy is gone from the library; other errors (offline, timeout) are tried again later.
-        catchError((e: any) => of({ id, item: undefined, missing: e?.status === 404 }))), 4),
+        catchError((e: { status?: number }) => of({ id, item: undefined, missing: e?.status === 404 }))), 4),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(({ id, item, missing }) => {
       // A copy removed from the library since a saved con counts as gone, so its game doesn't say
@@ -286,7 +287,7 @@ export class ConPopularComponent {
   openGame(g: ConGame): void {
     const item = this.best(g);
     if (item) { this.open.emit(item); return; }
-    this.bgg.getBggGameInfo(g.ids[0]).subscribe({ next: (r: any) => { if (r?.result?.id) this.open.emit(r.result); }, error: () => { /* offline: nothing to show */ } });
+    this.bgg.getBggGameInfo(g.ids[0]).subscribe({ next: r => { if (r?.result?.id) this.open.emit(r.result); }, error: () => { /* offline: nothing to show */ } });
   }
 
   toggleCollapsed(): void {
@@ -302,11 +303,11 @@ export class ConPopularComponent {
 
   /** The + button: adds now if the details are here, otherwise fetches the first copy, then adds. */
   addTap(game: ConGame, item: BggItem | undefined): void {
-    if (item) { this.toggle.emit(item); return; }
+    if (item) { this.listToggle.emit(item); return; }
     const mark = (on: boolean) => this.fetching.update(s => { const n = new Set(s); if (on) n.add(game.name); else n.delete(game.name); return n; });
     mark(true);
     this.bgg.getBggGameInfo(game.ids[0]).subscribe({
-      next: (r: any) => { mark(false); if (r?.result?.id) this.toggle.emit(r.result); },
+      next: r => { mark(false); if (r?.result?.id) this.listToggle.emit(r.result); },
       error: () => mark(false),
     });
   }

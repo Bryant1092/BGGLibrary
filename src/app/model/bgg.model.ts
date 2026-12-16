@@ -3,7 +3,7 @@ export interface BggItem {
   average_seconds_checked_out: number
   object_type: string
   overall_condition: string
-  condition_notes: any
+  condition_notes: string | null
   catalog_number: string
   last_checkout_date: string
   _options: Options
@@ -30,7 +30,7 @@ export interface BggItem {
   age: number
   min_players: number
   last_checkin_date: string
-  notes: any
+  notes: string | null
   lastcheckout_id: string
   date_created: string
   min_play_time: number

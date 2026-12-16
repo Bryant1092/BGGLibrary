@@ -105,6 +105,14 @@ button.hours-row:active { background: var(--bl-hair); }
    and refresh buttons on a 360px-wide phone, and the Info count stays on the same line. */
 .view-switch { max-width: 300px; gap: 2px; }
 .view-switch button { font-size: 13.5px; padding: 0 4px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
+/* 320 pt screens (iPhone SE 1st gen, or Display Zoom): logo + three tabs + map + refresh didn't
+   fit, the refresh button went off screen and the whole tab scrolled sideways by 25 pt (found in
+   the Dec 15, 2026 audit). The logo is decorative (alt=""), so it goes; tabs keep 44 pt height. */
+@media (max-width: 359px) {
+  .bl-title-row { gap: 4px; }
+  .bl-title-row img { display: none; }
+  .view-switch button { font-size: 13px; padding: 0 2px; }
+}
 
 /* Phone held sideways: the header isn't pinned there (styles.css), so the hour labels
    stick to the top of the screen instead of below where the header used to be. */

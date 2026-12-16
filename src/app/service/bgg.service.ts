@@ -5,6 +5,11 @@ import { PLAYERS_TOP } from '../util/game-format';
 import { correctGame } from '../util/game-corrections';
 import { map, Observable, shareReplay, tap } from 'rxjs';
 
+/** One game's record from Tabletop.Events' library item endpoint (getBggGameInfo). */
+export interface GameInfo {
+  result?: BggItem;
+}
+
 export interface SearchResult {
   result: {
     items: BggItem[];
@@ -109,7 +114,7 @@ export class BggService {
     }
     // correctGame: fills player counts / times the library left blank (util/game-corrections.ts).
     return this.http.get<SearchResult>(this.libraryUrl, {params}).pipe(
-      map((r: any) => r?.result?.items ? { ...r, result: { ...r.result, items: r.result.items.map(correctGame) } } : r));
+      map((r: SearchResult) => r?.result?.items ? { ...r, result: { ...r.result, items: r.result.items.map(correctGame) } } : r));
   }
 
   /**
@@ -121,7 +126,7 @@ export class BggService {
     const params = new HttpParams().append('query', name).append('_items_per_page', '50').append('is_in_circulation', '1');
     const same = (n?: string) => (n || '').trim().toLowerCase() === name.toLowerCase();
     return this.http.get<SearchResult>(this.libraryUrl, { params }).pipe(
-      map((r: any) => ((r?.result?.items || []) as BggItem[]).filter(g => same(g.name))
+      map((r: SearchResult) => ((r?.result?.items || []) as BggItem[]).filter(g => same(g.name))
         .sort((a, b) => (a.catalog_number || '').localeCompare(b.catalog_number || '', undefined, { numeric: true }))));
   }
 
@@ -135,14 +140,14 @@ export class BggService {
    * per 2 minutes on a 50-out list, 2026-11-20). A request already in flight is shared too.
    * Failed requests aren't kept. `forgetGameInfo()` drops everything (the refresh button).
    */
-  getBggGameInfo(id: string): Observable<any> {
+  getBggGameInfo(id: string): Observable<GameInfo> {
     const now = Date.now();
     const hit = this.gameInfo.get(id);
     if (hit && now - hit.at < GAME_INFO_TTL_MS) return hit.req;
     const params = new HttpParams()
         .append('_include', 'bgg_icon_uri');
-    const req = this.http.get<BggItem>(this.itemUrl(id), {params}).pipe(
-      map((r: any) => r?.result ? { ...r, result: correctGame(r.result) } : r),
+    const req = this.http.get<GameInfo>(this.itemUrl(id), {params}).pipe(
+      map((r: GameInfo) => r?.result ? { ...r, result: correctGame(r.result) } : r),
       tap({ error: () => { if (this.gameInfo.get(id)?.req === req) this.gameInfo.delete(id); } }),
       shareReplay({ bufferSize: 1, refCount: false }));
     if (this.gameInfo.size > 400) {
@@ -157,5 +162,5 @@ export class BggService {
     this.gameInfo.clear();
   }
 
-  private readonly gameInfo = new Map<string, { at: number; req: Observable<any> }>();
+  private readonly gameInfo = new Map<string, { at: number; req: Observable<GameInfo> }>();
 }

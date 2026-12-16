@@ -228,7 +228,7 @@ export class AlertsComponent implements OnInit, OnDestroy {
   }
 
   private async openId(id: string): Promise<void> {
-    const res: any = await firstValueFrom(this.bgg.getBggGameInfo(id).pipe(catchError(() => of(null))));
+    const res = await firstValueFrom(this.bgg.getBggGameInfo(id).pipe(catchError(() => of(null))));
     if (res?.result?.id) this.selected.set(res.result);
     else this.toast.error("Couldn't open that game. Check your connection.");
   }
@@ -237,7 +237,7 @@ export class AlertsComponent implements OnInit, OnDestroy {
   private async loadLive(ids: string[]): Promise<void> {
     for (let i = 0; i < ids.length; i += 4) {
       const batch = await Promise.all(ids.slice(i, i + 4).map(async id => {
-        const res: any = await firstValueFrom(this.bgg.getBggGameInfo(id).pipe(catchError(() => of(null))));
+        const res = await firstValueFrom(this.bgg.getBggGameInfo(id).pipe(catchError(() => of(null))));
         return [id, (res?.result as BggItem) ?? null] as const;
       }));
       const next = new Map(this.live());

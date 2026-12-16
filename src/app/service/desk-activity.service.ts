@@ -7,6 +7,7 @@ import { catchError, Observable, of } from 'rxjs';
 import { ConCheckoutsService } from './con-checkouts.service';
 import { libraryOpenSince } from '../util/library-time';
 import { parseTteDate } from '../util/time-ago';
+import { TteAnswer, TteRecord } from '../model/tte.model';
 
 interface DeskStatusDoc { lastScanAt?: { toMillis(): number }; catchUpUntil?: { toMillis(): number }; outageFrom?: { toMillis(): number } }
 
@@ -108,9 +109,9 @@ export class DeskActivity {
 
   /** Reads checkout / check-in times from a Tabletop.Events answer (a list or a single game). */
   note(body: unknown): void {
-    const result = (body as any)?.result;
+    const result = (body as TteAnswer | null)?.result;
     if (!result) return;
-    const items: any[] = Array.isArray(result.items) ? result.items : [result];
+    const items: TteRecord[] = Array.isArray(result.items) ? result.items : [result];
     const limit = Date.now() + FUTURE_SLACK_MS;
     let newest = this.seen();
     for (const g of items) {

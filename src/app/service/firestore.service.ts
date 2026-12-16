@@ -1,39 +1,39 @@
 import { inject, Injectable } from '@angular/core';
-import { addDoc, arrayUnion, collection, collectionData, collectionGroup, deleteDoc, doc, docData, Firestore, getDoc, getDocs, limitToLast, orderBy, query, QueryConstraint, QueryFieldFilterConstraint, runTransaction, setDoc, updateDoc, where, writeBatch } from '@angular/fire/firestore';
-import { debounceTime, exhaustAll, lastValueFrom, mergeAll, Observable, takeLast, tap, firstValueFrom } from 'rxjs';
-import { UserGameListRef } from '../model/user-gamelist-ref.model';
+import { collection, collectionData, collectionGroup, deleteDoc, doc, docData, DocumentData, Firestore, getDoc, query, QueryConstraint, QueryFieldFilterConstraint, runTransaction, setDoc, updateDoc, writeBatch } from '@angular/fire/firestore';
+import { debounceTime, Observable, firstValueFrom } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
 })
+// Typed with Firestore's DocumentData instead of `any` (audit 2026-12-15). Callers can still ask
+// for their own type: getDocData<MyType>(...). Writes take `object` because interfaces aren't
+// assignable to DocumentData's index signature.
 export class FirestoreService {
   private firestore = inject(Firestore);
 
-  constructor() { }
-
-  getDocData(...pathSegments: string[]): Observable<any> {
-    return docData(doc(this.firestore, pathSegments.shift()!, ...pathSegments));
+  getDocData<T = DocumentData>(...pathSegments: string[]): Observable<T> {
+    return docData(doc(this.firestore, pathSegments.shift()!, ...pathSegments)) as Observable<T>;
   }
 
-  getCollectionData(...pathSegments: string[]): Observable<any> {
-    return collectionData(collection(this.firestore, pathSegments.shift()!, ...pathSegments));
+  getCollectionData<T = DocumentData>(...pathSegments: string[]): Observable<T[]> {
+    return collectionData(collection(this.firestore, pathSegments.shift()!, ...pathSegments)) as Observable<T[]>;
   }
 
-  setDocData(data: any, ...pathSegments: string[]): Promise<string> {
+  setDocData(data: object, ...pathSegments: string[]): Promise<string> {
     let ref;
     if (pathSegments.length === 1) {
       ref = doc(collection(this.firestore, pathSegments[0]));
     } else {
       ref = doc(this.firestore, pathSegments.shift()!, ...pathSegments);
     }
-    return setDoc(ref, data).then(() => {
+    return setDoc(ref, data as DocumentData).then(() => {
       return ref.id;
     });
   }
 
-  updateDocData(data: any, ...pathSegments: string[]): Promise<string> {
-    let ref = doc(this.firestore, pathSegments.shift()!, ...pathSegments);
-    return updateDoc(ref, data).then(() => {
+  updateDocData(data: object, ...pathSegments: string[]): Promise<string> {
+    const ref = doc(this.firestore, pathSegments.shift()!, ...pathSegments);
+    return updateDoc(ref, data as DocumentData).then(() => {
       return ref.id;
     });
   }
@@ -50,7 +50,7 @@ export class FirestoreService {
       if (!snapshot.exists()) {
         throw new Error(`Document not found: ${ref.path}`);
       }
-      transaction.update(ref, computeUpdate(snapshot.data() as T) as any);
+      transaction.update(ref, computeUpdate(snapshot.data() as T) as DocumentData);
       return ref.id;
     });
   }
@@ -62,12 +62,12 @@ export class FirestoreService {
    * rules can see they were made together (see firestore.rules).
    * `refPath` gets the new id: e.g. id => ['users', uid, 'gameLists', id].
    */
-  createWithRef(collectionName: string, data: any, refPath: (id: string) => string[], refData: (id: string) => any): Promise<string> {
+  createWithRef(collectionName: string, data: object, refPath: (id: string) => string[], refData: (id: string) => object): Promise<string> {
     const ref = doc(collection(this.firestore, collectionName));
     const segments = refPath(ref.id);
     const batch = writeBatch(this.firestore);
-    batch.set(ref, data);
-    batch.set(doc(this.firestore, segments.shift()!, ...segments), refData(ref.id));
+    batch.set(ref, data as DocumentData);
+    batch.set(doc(this.firestore, segments.shift()!, ...segments), refData(ref.id) as DocumentData);
     return batch.commit().then(() => ref.id);
   }
 
@@ -76,30 +76,30 @@ export class FirestoreService {
     return getDoc(ref).then(snapshot => snapshot.exists());
   }
 
-  createSubDocData(data: any, ...pathSegments: string[]) {
-    let docRef = doc(this.firestore, pathSegments.shift()!, ...pathSegments);
-    return setDoc(docRef, data).then(() => {
+  createSubDocData(data: object, ...pathSegments: string[]) {
+    const docRef = doc(this.firestore, pathSegments.shift()!, ...pathSegments);
+    return setDoc(docRef, data as DocumentData).then(() => {
       return docRef.id;
     });
   }
 
-  queryCollectionGroupData(groupName: string, groupQuery: QueryFieldFilterConstraint): Promise<any> {
-    let collectionGroupRef = collectionGroup(this.firestore, groupName);
+  queryCollectionGroupData<T = DocumentData>(groupName: string, groupQuery: QueryFieldFilterConstraint): Promise<T[]> {
+    const collectionGroupRef = collectionGroup(this.firestore, groupName);
     return firstValueFrom(collectionData(query(collectionGroupRef, groupQuery)).pipe(
       debounceTime(200),
-    ));
+    )) as Promise<T[]>;
   }
 
   /** `more` adds constraints such as limit(1) (see GameService.shareGameList). */
-  queryCollectionData(collectionName: string, collectionQuery: QueryFieldFilterConstraint, ...more: QueryConstraint[]): Promise<any> {
-    let collectionGroupRef = collection(this.firestore, collectionName);
+  queryCollectionData<T = DocumentData>(collectionName: string, collectionQuery: QueryFieldFilterConstraint, ...more: QueryConstraint[]): Promise<T[]> {
+    const collectionGroupRef = collection(this.firestore, collectionName);
     return firstValueFrom(collectionData(query(collectionGroupRef, collectionQuery, ...more)).pipe(
       debounceTime(200),
-    ));
+    )) as Promise<T[]>;
   }
 
   deleteDocument(...pathSegments: string[]): Promise<string> {
-    let docRef = doc(this.firestore, pathSegments.shift()!,...pathSegments);
+    const docRef = doc(this.firestore, pathSegments.shift()!,...pathSegments);
     return deleteDoc(docRef).then(() => {
       return docRef.id;
     });

@@ -4,6 +4,7 @@ import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { Convention } from '../config/conventions';
 import { dallasDateKey } from '../util/library-time';
 import { parseTteDate } from '../util/time-ago';
+import { TteList, TteRecord } from '../model/tte.model';
 
 /** One convention event, already cleaned up for display. */
 export interface ConEvent {
@@ -174,12 +175,12 @@ export class EventsService {
     // more silently returns its default of 25).
     this.fetchAllPages(`${API}/convention/${id}/exhibitors`, new HttpParams()).pipe(
       map(items => items
-        .filter((x: any) => (x.status || 'approved') === 'approved')
-        .map((x: any): Exhibitor => ({
+        .filter((x: TteRecord) => (x.status || 'approved') === 'approved')
+        .map((x: TteRecord): Exhibitor => ({
           id: x.id,
           name: (x.name || '').trim(),
           description: (x.description || '').trim(),
-          website: /^https?:\/\//.test(x.website_uri || '') ? x.website_uri : '',
+          website: /^https?:\/\//.test(x.website_uri || '') ? x.website_uri ?? '' : '',
           sponsorOnly: x.sponsor_only == 1,
         }))
         .sort((a: Exhibitor, b: Exhibitor) => a.name.localeCompare(b.name))),
@@ -201,14 +202,14 @@ export class EventsService {
     if (!id || this.prototypesFor === id) return;
     this.prototypesFor = id;
     this.fetchAllPages(`${API}/convention/${id}/prototypes`, new HttpParams()).pipe(
-      map(items => items.map((p: any): Prototype => ({
+      map(items => items.map((p: TteRecord): Prototype => ({
         id: p.id,
         name: (p.name || '').trim(),
         description: (p.description || p.synopsis || '').trim(),
         minPlayers: Number(p.min_players) || 0,
         maxPlayers: Number(p.max_players) || 0,
         minutes: Number(p.play_time) || 0,
-        stage: PROTOTYPE_STAGES[p.status] || 'early',
+        stage: PROTOTYPE_STAGES[p.status || ''] || 'early',
         interested: Number(p.interested_count) || 0,
         url: p.view_uri ? `https://tabletop.events${p.view_uri}` : '',
       }))
@@ -239,13 +240,13 @@ export class EventsService {
     return on;
   }
 
-  private fetchAllEvents(conventionId: string): Observable<any[]> {
+  private fetchAllEvents(conventionId: string): Observable<TteRecord[]> {
     return this.fetchAllPages(`${API}/convention/${conventionId}/events`, new HttpParams().set('_order_by', 'start_date'));
   }
 
   /** Loads every page of a list endpoint: page 1 says how many pages there are; the rest load in parallel. */
-  private fetchAllPages(url: string, params: HttpParams): Observable<any[]> {
-    const page = (n: number) => this.http.get<any>(url, { params: params.set('_items_per_page', PAGE_SIZE).set('_page_number', n) });
+  private fetchAllPages(url: string, params: HttpParams): Observable<TteRecord[]> {
+    const page = (n: number) => this.http.get<TteList>(url, { params: params.set('_items_per_page', PAGE_SIZE).set('_page_number', n) });
     return page(1).pipe(
       switchMap(first => {
         const pages = Number(first?.result?.paging?.total_pages) || 1;
@@ -259,20 +260,20 @@ export class EventsService {
 
   /** Event type names (e.g. "Board/Card Games"); events only carry a type id. */
   private fetchTypes(conventionId: string): Observable<Map<string, string>> {
-    return this.http.get<any>(`${API}/convention/${conventionId}/eventtypes`, { params: new HttpParams().set('_items_per_page', 100) }).pipe(
-      map(r => new Map<string, string>((r?.result?.items || []).map((t: any) => [t.id, t.name]))),
+    return this.http.get<TteList>(`${API}/convention/${conventionId}/eventtypes`, { params: new HttpParams().set('_items_per_page', 100) }).pipe(
+      map(r => new Map<string, string>((r?.result?.items || []).map((t: TteRecord): [string, string] => [t.id || '', t.name || '']))),
       catchError(() => of(new Map<string, string>()))
     );
   }
 
-  private toEvent(e: any, types: Map<string, string>): ConEvent | null {
+  private toEvent(e: TteRecord, types: Map<string, string>): ConEvent | null {
     const start = parseTteDate(e.start_date)?.getTime();
     const end = parseTteDate(e.end_date)?.getTime();
     // Private, unpublished or trashed events aren't on the public schedule.
     if (!start || !end || e.private == 1 || e.published_to_schedule == 0 || e.trashed == 1) return null;
-    const type = types.get(e.type_id) || 'Other';
+    const type = types.get(e.type_id || '') || 'Other';
     const seats = Number(e.max_quantity) || 0;
-    const description = [e.description, e.long_description].map((s: string) => (s || '').trim()).filter(Boolean).join('\n\n');
+    const description = [e.description, e.long_description].map(s => (s || '').trim()).filter(Boolean).join('\n\n');
     const ticketOptional = seats > 1 && TICKET_OPTIONAL.test(description);
     return {
       id: e.id,
@@ -296,7 +297,7 @@ export class EventsService {
       age: e.age_range === 'drinking_age' ? '21+' : e.age_range === 'adult' ? '18+' : '',
       description,
       ticketUrl: e.view_uri ? `https://tabletop.events${e.view_uri}` : '',
-      moreInfoUrl: /^https?:\/\//.test(e.more_info_uri || '') ? e.more_info_uri : '',
+      moreInfoUrl: /^https?:\/\//.test(e.more_info_uri || '') ? e.more_info_uri ?? '' : '',
     };
   }
 

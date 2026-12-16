@@ -1,13 +1,11 @@
 import { Component, DestroyRef, inject, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule, FormGroup, FormBuilder, Validators } from '@angular/forms';
-import { Subscription, take } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { HideNavService } from '../service/hide-nav.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserService } from '../service/user.service';
-import { UserCredential } from 'firebase/auth';
-import { User } from '../model/user.model';
 import { getAdditionalUserInfo } from '@angular/fire/auth';
 
 @Component({
@@ -25,15 +23,15 @@ export class LoginComponent implements OnInit, OnDestroy {
   private destroyRef = inject(DestroyRef);
   userSubscription?: Subscription;
   loginForm!: FormGroup;
-  isRegister: boolean = false;
-  cantLogin: boolean = false;
+  isRegister = false;
+  cantLogin = false;
   /**
    * True between "the account is confirmed" and leaving this page. Google sign-in
    * then saves/checks the profile (1-2 s on phone data); before, the login form just
    * sat there and looked stuck, so a "Signing you in…" overlay shows instead.
    */
   signingIn = false;
-  cantRegister: boolean = false;
+  cantRegister = false;
   redirectUrl = '/';
 
   /**
@@ -184,7 +182,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.clearMessages();
     this.userService.sendPasswordReset(email)
       .then(() => this.resetSent = true)
-      .catch((error: any) => this.errorText = this.friendlyError(error?.code))
+      .catch((error: { code?: string }) => this.errorText = this.friendlyError(error?.code))
       .finally(() => this.busy = false);
   }
 
@@ -231,13 +229,13 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (this.busy || !this.readyToSubmit()) return;
     this.busy = true;
     this.clearMessages();
-    this.userService.signUserIn(this.loginForm.value.email, this.loginForm.value.password).then((userCredential: any) => {
+    this.userService.signUserIn(this.loginForm.value.email, this.loginForm.value.password).then(() => {
       this.signingIn = true;
       // navigateByUrl, not navigate([url]): navigate treats the whole string as
       // one path segment, so a "?" or "#" in the saved URL got encoded and the
       // redirect landed on the 404 page. Same for the two redirects below.
       this.router.navigateByUrl(this.redirectUrl);
-      }).catch((error: any) => {
+      }).catch((error: { code?: string }) => {
         this.cantLogin = true;
         this.errorText = this.friendlyError(error?.code);
       }).finally(() => this.busy = false);
@@ -247,8 +245,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (this.busy || !this.readyToSubmit()) return;
     this.busy = true;
     this.clearMessages();
-    this.userService.createUser(this.loginForm.value.email, this.loginForm.value.password).then((userCredential: any) => {
-      let additionalInfo = getAdditionalUserInfo(userCredential);
+    this.userService.createUser(this.loginForm.value.email, this.loginForm.value.password).then(userCredential => {
+      const additionalInfo = getAdditionalUserInfo(userCredential);
       // Wait for the profile to save so pages that need it don't load first.
       return this.userService.addUser({
         uid: userCredential.user.uid,
@@ -259,7 +257,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       });
     }).then(() => {
       this.router.navigateByUrl(this.redirectUrl);
-    }).catch((error: any) => {
+    }).catch((error: { code?: string }) => {
       console.error('Error registering:', error);
       this.cantRegister = true;
       this.errorText = this.friendlyError(error?.code);
@@ -268,7 +266,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   googleLogin() {
     this.clearMessages();
-    this.userService.signUserInWithGoogle().then((userCredential: any) => {
+    this.userService.signUserInWithGoogle().then(userCredential => {
       this.signingIn = true;
       const googleUser = userCredential.user;
       // The old displayName.split(' ')[1] gave undefined for one-word names

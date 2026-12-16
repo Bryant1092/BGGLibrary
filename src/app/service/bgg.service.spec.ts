@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { BggService } from './bgg.service';
+import { BggService, GameInfo } from './bgg.service';
 
 /**
  * getBggGameInfo shares answers for 90 s so My Lists' refresh and the bell watcher don't fetch
@@ -33,20 +33,20 @@ describe('BggService.getBggGameInfo sharing', () => {
   it('reuses a recent answer without a new request', () => {
     service.getBggGameInfo('G1').subscribe();
     http.expectOne(r => r.url === url('G1')).flush(game('G1'));
-    let second: any;
+    let second: GameInfo | undefined;
     service.getBggGameInfo('G1').subscribe(r => (second = r));
     http.expectNone(r => r.url === url('G1'));
-    expect(second.result.id).toBe('G1');
+    expect(second?.result?.id).toBe('G1');
   });
 
   it('asks again after forgetGameInfo (the refresh button)', () => {
     service.getBggGameInfo('G1').subscribe();
     http.expectOne(r => r.url === url('G1')).flush(game('G1', 1));
     service.forgetGameInfo();
-    let fresh: any;
+    let fresh: GameInfo | undefined;
     service.getBggGameInfo('G1').subscribe(r => (fresh = r));
     http.expectOne(r => r.url === url('G1')).flush(game('G1', 0));
-    expect(fresh.result.is_checked_out).toBe(0);
+    expect(fresh?.result?.is_checked_out).toBe(0);
   });
 
   it('does not keep a failed request', () => {

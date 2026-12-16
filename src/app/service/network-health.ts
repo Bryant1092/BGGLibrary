@@ -46,7 +46,7 @@ export class NetworkHealth {
 /** Worth trying again: no answer at all (dropped, timed out), rate-limited, or a busy gateway. */
 function retryable(err: unknown): boolean {
   if (err instanceof HttpErrorResponse) return err.status === 0 || err.status === 429 || err.status >= 502;
-  return (err as any)?.name === 'TimeoutError';
+  return (err as { name?: string } | null)?.name === 'TimeoutError';
 }
 
 /**
