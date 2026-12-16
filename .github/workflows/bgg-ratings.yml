@@ -11,6 +11,11 @@ on:
         description: 'Test only: BGG ids (e.g. 13,822) to fetch and print; nothing is saved'
         required: false
         default: ''
+      # 2026-12-16: only look up edition pictures again, reusing the saved BGG data (~7 min, not ~40).
+      editions_only:
+        description: 'Only refresh edition pictures (reuses the saved BGG data)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -32,6 +37,7 @@ jobs:
         env:
           BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
           BGG_TEST_IDS: ${{ inputs.test_ids }}
+          BGG_EDITIONS_ONLY: ${{ inputs.editions_only && '1' || '' }}
         run: node scripts/bgg-ratings.mjs
       # The search and shelf lists use the new BGG file to fill player counts / times the library
       # left blank (2026-12-15), so they're rebuilt right after it (~5 min, Tabletop.Events only).

@@ -23,7 +23,7 @@
 //     suggested age (median vote), description, minimum age on the box, year, full-size cover, language dependence (BGG poll, 1–5), designers, base game names.
 //     Split in 32 files so opening a game downloads ~1/32 of the text, not all 8 MB.
 // Test without saving (prints what was parsed): BGG_TEST_IDS=13,822 node scripts/bgg-ratings.mjs
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const TOKEN = process.env.BGG_TOKEN;
 if (!TOKEN) { console.error('BGG_TOKEN is not set'); process.exit(1); }
@@ -53,7 +53,7 @@ const mainTtePic = id => [...(ttePics.get(id) || new Map())].sort((a, b) => b[1]
 // 1. Every BGG id in the library (in circulation), from Tabletop.Events, 4 pages at a time.
 async function libraryIds() {
   const page = async n => {
-    const q = new URLSearchParams({ _items_per_page: 100, _page_number: n, _order_by: 'name', is_in_circulation: '1' });
+    const q = new URLSearchParams({ _items_per_page: 100, _page_number: n, _order_by: 'name', is_in_circulation: '1', _include: 'bgg_icon_uri' }); // the picture link, for the edition pictures (2026-12-16)
     for (let attempt = 1; attempt <= 4; attempt++) {
       try {
         const res = await fetch(`${LIBRARY}?${q}`);
@@ -204,7 +204,15 @@ libraryIdSet = new Set(TEST_IDS.length ? [] : ids);
 console.log(`${ids.length} BGG games in the library; ${Math.ceil(ids.length / BATCH)} BGG requests (~${Math.ceil(ids.length / BATCH * GAP_MS / 60000)} min)`);
 const games = {};
 let failed = 0;
-for (let i = 0; i < ids.length; i += BATCH) {
+// Editions only (BGG_EDITIONS_ONLY=1, 2026-12-16): reuse the BGG data already saved (thumbnails and
+// details) and only run the edition-picture step below, ~2 minutes instead of ~35.
+const EDITIONS_ONLY = process.env.BGG_EDITIONS_ONLY === '1' && !TEST_IDS.length;
+if (EDITIONS_ONLY) {
+  Object.assign(thumbs, JSON.parse(readFileSync(new URL('../data/bgg-thumbs.json', import.meta.url), 'utf8')));
+  for (let c = 0; c < CHUNKS; c++) Object.assign(details, JSON.parse(readFileSync(new URL(`../public/bgg/details/${c}.json`, import.meta.url), 'utf8')));
+  console.log(`Editions only: reusing ${Object.keys(thumbs).length} saved thumbnails and ${Object.keys(details).length} details`);
+}
+for (let i = 0; i < (EDITIONS_ONLY ? 0 : ids.length); i += BATCH) {
   const started = Date.now();
   const xml = await bggBatch(ids.slice(i, i + BATCH));
   if (xml) parse(xml, games); else failed++;
@@ -257,10 +265,11 @@ if (TEST_IDS.length) {
   console.log('tags', Object.keys(tagNames).length, 'series', JSON.stringify(seriesNames));
   process.exit(0);
 }
-if (got < ids.length * 0.9) { console.error(`Only ${got} of ${ids.length} games came back (${failed} batches failed); not saving.`); process.exit(1); }
+if (!EDITIONS_ONLY && got < ids.length * 0.9) { console.error(`Only ${got} of ${ids.length} games came back (${failed} batches failed); not saving.`); process.exit(1); }
 mkdirSync(new URL('../public/bgg/', import.meta.url), { recursive: true });
 const fetchedAt = new Date().toISOString();
-writeFileSync(new URL('../public/bgg/ratings.json', import.meta.url), JSON.stringify({
+// Editions only: ratings.json is left as it is (nothing in it changed).
+if (!EDITIONS_ONLY) writeFileSync(new URL('../public/bgg/ratings.json', import.meta.url), JSON.stringify({
   fetchedAt, source: 'BoardGameGeek XML API',
   fields: ['rating', 'weight', 'rank', 'bestMin', 'bestMax', 'ratings', 'isExpansion', 'tags', 'expansions', 'bases',
     'geekRating', 'weightVotes', 'box [minPlayers, maxPlayers, minMinutes, maxMinutes]', 'kindRanks', 'series'],
@@ -283,4 +292,4 @@ imgChunks.forEach((c, i) => writeFileSync(new URL(`${i}.json`, imgDir), JSON.str
 // outside public/ so the app never downloads this file.
 mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../data/bgg-thumbs.json', import.meta.url), JSON.stringify(thumbs));
-console.log(`Saved ${got} games (${failed} batches failed) to public/bgg/ratings.json`);
+console.log(EDITIONS_ONLY ? `Saved edition pictures (details, cover links, thumbnails)` : `Saved ${got} games (${failed} batches failed) to public/bgg/ratings.json`);
