@@ -1,5 +1,5 @@
 import { inSeries } from '../util/series';
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { BggDataService, BggDetails, bestText, countText, KIND_NAMES, MIN_RATINGS, MIN_WEIGHT_VOTES, WEIGHT_LABELS, weightBand } from '../service/bgg-data.service';
 import { LocalSearchService, SearchGame } from '../service/local-search.service';
@@ -22,6 +22,10 @@ import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
 import { InViewDirective } from './in-view.directive';
 import { NetworkHealth } from '../service/network-health';
+import { GameSheetHistory } from './game-sheet-history';
+
+/** Game names longer than this get the full width under the cover (game pop-up head, 2026-12-16). */
+const LONG_TITLE = 30;
 
 /**
  * Game details, opened by tapping a game. Keeps people inside the app; the
@@ -52,7 +56,21 @@ import { NetworkHealth } from '../service/network-health';
       background: var(--bl-late-bg); color: var(--bl-late-fg); border: 1px solid var(--bl-late-border); }
     .desk-stale { display: block; padding: 6px 10px; border-radius: 10px; font-size: 14px; line-height: 19px;
       background: var(--bl-late-bg); color: var(--bl-late-fg); border: 1px solid var(--bl-late-border); }
-    .head { display: flex; gap: 14px; align-items: flex-start; }
+    /*
+     * Head (2026-12-16, owner's choice "fix 2" after a stress test): cover, title block, and the ×/share
+     * column. A long title (LONG_TITLE) gets the full width under the cover instead of wrapping one
+     * word per line beside it (12 lines for the longest name on a 320 pt iPhone), and the desk warning
+     * always takes the full width below.
+     */
+    .head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 12px; align-items: start; }
+    .head.long .text { grid-column: 1 / -1; grid-row: 2; }
+    .head.long .head-actions { grid-column: 3; grid-row: 1; }
+    .head > .desk-stale { grid-column: 1 / -1; }
+    /* Back (style A): "‹ Previous game" on one line, shortened with "…"; 44 pt tall to tap. */
+    .back-row { flex: none; display: flex; margin: -10px 0 -12px -10px; }
+    .back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; max-width: calc(100% - 20px); padding: 0 10px;
+      border: 0; background: none; color: var(--bl-accent-text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .back span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .head .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
     .head h2 { overflow-wrap: anywhere; }
     .head .bl-pill { align-self: flex-start; }
@@ -182,8 +200,15 @@ import { NetworkHealth } from '../service/network-health';
     .hot-text .bl-link-btn { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 -14px -2px; /* -14: same footprint with the 44px tap height */ }
   `,
   template: `
-    <app-sheet [label]="game().name" (closed)="closed.emit()">
-      <div class="head">
+    <app-sheet [label]="game().name" (closed)="close()">
+      @if (history.previous(); as prev) {
+        <div class="back-row">
+          <button type="button" class="back" (click)="goBack()" [attr.aria-label]="'Back to ' + prev.name">
+            <bl-icon name="chevronLeft" [size]="20" [stroke]="2.6" /><span>{{ prev.name }}</span>
+          </button>
+        </div>
+      }
+      <div class="head" [class.long]="longTitle()">
         <!-- Tap the box for the full-size cover (BGG's image), e.g. to spot it on the shelf. -->
         @if (coverUrl()) {
           <button type="button" class="cover-btn" (click)="coverOpen.set(true)" [attr.aria-label]="'Show the box cover of ' + game().name">
@@ -207,16 +232,17 @@ import { NetworkHealth } from '../service/network-health';
           }
           <!-- When it came back, so you know it was just returned. -->
           @if (checkedIn()) { <span class="checked-in">{{ checkedIn() }}</span> }
-          <!-- Desk scanning is down (DeskActivity): the pill above is as of the last scan. -->
-          @if (desk.staleSince(); as since) {
-            <span class="desk-stale" role="status">Check-in/out hasn't updated since {{ deskSinceText(since) }}, so this may be wrong.</span>
-          }
         </div>
         <div class="head-actions">
-          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closed.emit()"><bl-icon name="close" /></button>
+          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="close()"><bl-icon name="close" /></button>
           <!-- Sends "<game> is available on shelf A" with a link, via the phone's share menu. -->
           <button type="button" class="bl-icon-btn share" aria-label="Share this game" (click)="share()"><bl-icon name="share" /></button>
         </div>
+        <!-- Desk scanning is down (DeskActivity): the pill above is as of the last scan. Full width
+             under the title (it was squeezed into the title's column, one or two words per line). -->
+        @if (desk.staleSince(); as since) {
+          <span class="desk-stale" role="status">Check-in/out hasn't updated since {{ deskSinceText(since) }}, so this may be wrong.</span>
+        }
       </div>
 
       <div class="tiles">
@@ -603,6 +629,10 @@ export class GameSheetComponent {
   readonly stale = inject(NetworkHealth).statusesStale;
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
+  /** Back to the game this pop-up came from (GameSheetHistory). */
+  readonly history = inject(GameSheetHistory);
+  /** Titles longer than this take the full width under the cover (about 3+ lines beside it at 375 pt). */
+  readonly longTitle = computed(() => (this.game().name || '').length > LONG_TITLE);
   readonly minRatings = MIN_RATINGS;
   count = countText;
   stats = computed(() => this.bggData.stats(this.game().bgg_id));
@@ -779,7 +809,29 @@ export class GameSheetComponent {
    * (add to list, notify me) belong to that game. From other pages it opens in the Library.
    */
   openGame(g: SearchGame): void {
+    if (g.id === this.game().id) return;
+    // Remember where we were, for Back (GameSheetHistory).
+    this.history.forward({ id: this.game().id, name: this.game().name, scrollTop: this.sheetEl()?.scrollTop ?? 0 });
+    this.go(g.id);
+  }
+
+  /** Back to the previous game, where it was scrolled. */
+  goBack(): void {
+    const entry = this.history.back();
+    if (entry) this.go(entry.id);
+  }
+
+  /** × or swiping down: closes the pop-up, and with it the Back history. */
+  close(): void {
+    this.history.clear();
+    this.closed.emit();
+  }
+
+  private sheetEl(): HTMLElement | null { return this.host.nativeElement.querySelector('.bl-sheet'); }
+
+  private go(id: string): void {
     this.coverOpen.set(false);
+    const g = { id };
     const here = this.router.url.split('?')[0];
     if (here.startsWith('/library/home') || here.startsWith('/alerts')) {
       this.router.navigate([], { queryParams: { game: g.id }, queryParamsHandling: 'merge' });
@@ -790,7 +842,7 @@ export class GameSheetComponent {
 
   /** A category / mechanic chip: the Library filtered to that type (?type=, handled by the Library page). */
   openType(id: number): void {
-    this.closed.emit();
+    this.close();
     this.router.navigate(['/library/home'], { queryParams: { type: id } });
   }
 
@@ -824,6 +876,20 @@ export class GameSheetComponent {
     this.seriesOpen.set(false);
     this.host.nativeElement.querySelector('.bl-sheet')?.scrollTo({ top: 0 });
   }, { allowSignalWrites: true });
+
+  /**
+   * A different game is showing: a fresh open starts a new Back history; Back returns to where
+   * that game was scrolled (twice: details like "About" and "More like this" load a moment later
+   * and change the height).
+   */
+  private shownId = '';
+  private onGameShown = effect(() => {
+    const id = this.game()?.id;
+    if (!id || id === this.shownId) return;
+    this.shownId = id;
+    const top = untracked(() => this.history.shown());
+    if (top) for (const wait of [80, 500]) setTimeout(() => this.sheetEl()?.scrollTo({ top }), wait);
+  });
   players = computed(() => playersText(this.game()));
   minutes = computed(() => minutesText(this.game()));
   /** "90–120m" in the narrow tile; "3–6 hr" from 2 hours up (minutesText). */
