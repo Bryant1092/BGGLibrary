@@ -41,7 +41,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
  * pictures below (2026-12-16).
  */
 const ttePics = new Map();
-const picOf = url => String(url || '').match(/pic\d+/)?.[0];
+// The file name's number (2026-12-16): links can contain "pic1" inside their random code.
+const picOf = url => String(url || '').match(/\/(pic\d+)\.\w+$/)?.[1];
 function notePic(g) {
   const id = Number(g.bgg_id), pic = picOf(g.bgg_icon_uri);
   if (!(id > 0) || !pic) return;

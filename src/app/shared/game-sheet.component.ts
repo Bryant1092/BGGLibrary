@@ -2,7 +2,7 @@ import { inSeries } from '../util/series';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { BggDataService, BggDetails, bestText, countText, KIND_NAMES, MIN_RATINGS, MIN_WEIGHT_VOTES, WEIGHT_LABELS, weightBand } from '../service/bgg-data.service';
-import { LocalSearchService, SearchGame } from '../service/local-search.service';
+import { LocalSearchService, picOf, SearchGame } from '../service/local-search.service';
 import { typeLabel } from '../library/bgg-types';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap } from 'rxjs';
@@ -652,13 +652,14 @@ export class GameSheetComponent {
    * used, for this one picture only, when the pop-up opens (owner's choice 2026-12-15; list rows
    * keep the small one: originals there would be ~10 MB a screen).
    *
-   * Only when it's the same picture ("pic123.jpg" in both links): for 389 of ~9,000 games BGG's
-   * main image is a different one (another edition's box), which would change the box on screen.
+   * Only when it's the same picture ("pic123.jpg" in both links) or one approved in its place
+   * (2026-12-16, LocalSearchService.samePicture): ~300 games show a different picture on
+   * Tabletop.Events; most now get their edition's own picture or BGG's, except a hand-checked few
+   * whose BGG box you wouldn't find on the shelf (data/keep-library-pictures.json).
    */
   hdUrl = computed(() => {
     const big = this.coverUrl(), small = this.game().bgg_icon_uri || '';
-    const pic = (url: string) => url.match(/pic\d+/)?.[0];
-    return big && pic(big) && pic(big) === pic(small) ? big : '';
+    return big && this.localSearch.samePicture(small, big) ? big : '';
   });
   hdReady = signal(false);
   hdPosition = signal('50% 50%');
@@ -860,9 +861,8 @@ export class GameSheetComponent {
   wantLikeHd(g: SearchGame): void {
     if (!g.bggId || this.likeAsked.has(g.bggId)) return;
     this.likeAsked.add(g.bggId);
-    const pic = (url: string) => url.match(/pic\d+/)?.[0];
     this.bggData.coverLink(g.bggId).subscribe(url => {
-      if (url && pic(url) && pic(url) === pic(g.thumb)) this.likeHd.update(m => new Map(m).set(g.bggId, url));
+      if (url && picOf(url) && picOf(url) === picOf(g.thumb)) this.likeHd.update(m => new Map(m).set(g.bggId, url));
     });
   }
   likeLoaded(bggId: number): void {

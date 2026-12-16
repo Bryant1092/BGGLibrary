@@ -100,20 +100,36 @@ if (Object.keys(bggBox).length) console.log(`Filled ${filled} blank player count
  * Sharper list pictures (2026-12-16): Tabletop.Events' pictures are 100×100, soft on a phone
  * (an iPhone draws a 56-point row picture with ~168 pixels). BGG's thumbnail of the same picture
  * is 150×150 for a square box at 5–13 KB; its only other size is the original (often 250+ KB).
- * Used only when it's the same picture ("pic123.jpg" in both), so the box still matches the shelf.
  * data/bgg-thumbs.json is written by scripts/bgg-ratings.mjs.
+ *
+ * Different pictures (owner's choice, 2026-12-16): ~300 games show another picture on Tabletop.Events
+ * than BGG's main one (mostly "(English edition)" entries: Tabletop.Events shows that edition's box).
+ * bgg-ratings.mjs first looks for the edition with Tabletop.Events' exact picture. For the rest, BGG's
+ * picture is used too (nearly always the same box: a newer cover, a 3D photo or another crop), except
+ * the games in data/keep-library-pictures.json, checked by eye, where BGG's picture shows a box you
+ * won't find on the shelf (another language's edition, a different look). "pics" in search.json maps
+ * Tabletop.Events' picture number to BGG's, so the app also sharpens pictures that come live from
+ * Tabletop.Events, and the pop-up's full-size cover is allowed for them.
  */
 let bggThumbs = {};
 try { bggThumbs = JSON.parse(await readFile(new URL('../data/bgg-thumbs.json', import.meta.url), 'utf8')); } catch { bggThumbs = {}; }
-const picOf = url => (url || '').match(/pic\d+/)?.[0];
-let sharper = 0;
+// The file name's number (2026-12-16): links can contain "pic1" inside their random code (Pug Time).
+const picOf = url => (url || '').match(/\/(pic\d+)\.\w+$/)?.[1];
+let keepPictures = {};
+try { keepPictures = JSON.parse(await readFile(new URL('../data/keep-library-pictures.json', import.meta.url), 'utf8')).games || {}; } catch { keepPictures = {}; }
+const picAlias = {};
+let sharper = 0, kept = 0;
 for (const g of items) {
   const th = bggThumbs[Number(g.bgg_id)];
-  if (!th || !g.bgg_icon_uri || picOf(th) !== picOf(g.bgg_icon_uri)) continue;
+  if (!th || !g.bgg_icon_uri) continue;
+  if (picOf(th) !== picOf(g.bgg_icon_uri)) {
+    if (keepPictures[Number(g.bgg_id)]) { kept++; continue; }
+    if (picOf(g.bgg_icon_uri) && picOf(th)) picAlias[picOf(g.bgg_icon_uri)] = picOf(th);
+  }
   g.bgg_icon_uri = THUMB_HOST + th.slice(1); // stored with "~" for BGG's image host
   sharper++;
 }
-if (Object.keys(bggThumbs).length) console.log(`Sharper BGG thumbnails for ${sharper} of ${items.length} games`);
+if (Object.keys(bggThumbs).length) console.log(`Sharper BGG thumbnails for ${sharper} of ${items.length} games (${Object.keys(picAlias).length} pictures swapped for BGG's, ${kept} kept as the library's)`);
 
 const byShelf = new Map();
 for (const g of items) {
@@ -160,7 +176,7 @@ const searchRows = items.map(g => [
   (g.custom_fields?.Location || '').trim(), tteSeconds(g.date_created), Number(g.checkout_count) || 0,
   Number(g.bgg_id) || 0,
 ]).sort((a, b) => sortKey(a[1]).localeCompare(sortKey(b[1])));
-await writeFile(new URL('search.json', OUT), JSON.stringify({ builtAt, thumbHost: THUMB_HOST, games: searchRows }));
+await writeFile(new URL('search.json', OUT), JSON.stringify({ builtAt, thumbHost: THUMB_HOST, pics: picAlias, games: searchRows }));
 console.log(`Wrote search.json (${searchRows.length} games)`);
 console.log(`Wrote ${shelves.length} shelves (${items.length} games) to public/shelves/:`);
 console.log(shelves.map(s => `${s.shelf}=${s.count}`).join(', '));

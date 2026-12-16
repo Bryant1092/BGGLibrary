@@ -1,0 +1,17 @@
+{
+ "note": "Games shown with Tabletop.Events' own (soft) picture because BGG's main picture shows a box you wouldn't find on the shelf, and no BGG edition has the library's exact picture. Checked by eye 2026-12-16 (scripts/build-shelf-index.mjs). Re-check after each BGG ratings run: new mismatches get BGG's picture unless listed here. bggId -> why.",
+ "games": {
+  "401225": "Accuse!: BGG shows a different, older box",
+  "432": "Beat the Heat (Hasbro re-theme, filed under Take 5 / 6 nimmt!): BGG shows Take 5",
+  "367086": "Dragons of Etchinstone (filed under Felines of Etchin Bone): BGG shows the Felines box",
+  "7805": "Fearsome Floors: BGG shows the German Finstere Flure box",
+  "261720": "Finca: BGG shows another edition's box",
+  "463836": "Jump Masters! deluxe: BGG shows the standard box",
+  "266083": "L.A.M.A.: BGG shows the Dump the Skonk re-theme",
+  "209010": "Mechs vs. Minions: BGG shows logo art, not the box",
+  "267746": "Nobi Nobi Thriller: BGG shows the Japanese box",
+  "431481": "A Place for All My Books (standard retail): BGG shows the deluxe green box",
+  "268620": "Similo: Board Games '26: BGG shows plain Similo",
+  "449450": "Use Up All Your Sick Days: BGG shows a different box design"
+ }
+}

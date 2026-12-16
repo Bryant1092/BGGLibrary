@@ -22,6 +22,12 @@ export interface SearchGame {
   key: string;
 }
 
+/** BGG's picture number in an image link ("…/pic8402537.jpg" -> "pic8402537"). */
+export function picOf(url: string | null | undefined): string | undefined {
+  // From the file name at the end: links can contain "pic1" inside their random code (Pug Time).
+  return (url || '').match(/\/(pic\d+)\.\w+$/)?.[1];
+}
+
 /** "Ádiós, Calavera!" -> " adios calavera ": accents, case and punctuation don't matter. */
 export function searchKey(text: string): string {
   return ' ' + text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -49,6 +55,8 @@ export class LocalSearchService {
   private byBgg = new Map<number, SearchGame[]>();
   private byPic = new Map<string, string>();
   private byId = new Map<string, number>();
+  /** Tabletop.Events picture number -> BGG's picture shown instead ("pic8402537" -> "pic9902268"). */
+  private picAlias: Record<string, string> = {};
   /** The list is loaded and searchable. */
   readonly ready = signal(false);
   private loading = false;
@@ -62,7 +70,7 @@ export class LocalSearchService {
     if (this.ready() || this.loading) return;
     this.loading = true;
     // Relative URL so it works under the app's base path (/BGGLibrary/ on GitHub Pages).
-    this.http.get<{ thumbHost: string; games: [string, string, number, number, number, number, string, string, number, number, number?][] }>('shelves/search.json')
+    this.http.get<{ thumbHost: string; pics?: Record<string, string>; games: [string, string, number, number, number, number, string, string, number, number, number?][] }>('shelves/search.json')
       .subscribe({
         next: file => {
           // correctRow: fills player counts / times the library left blank (util/game-corrections.ts).
@@ -73,7 +81,8 @@ export class LocalSearchService {
           }));
           // Sharper pictures by picture number, for the same game loaded live from Tabletop.Events (sharperThumb).
           this.byPic.clear();
-          for (const g of this.games) if (g.thumb.includes('__small/')) { const pic = g.thumb.match(/pic\d+/)?.[0]; if (pic) this.byPic.set(pic, g.thumb); }
+          for (const g of this.games) if (g.thumb.includes('__small/')) { const pic = picOf(g.thumb); if (pic) this.byPic.set(pic, g.thumb); }
+          this.picAlias = file.pics || {};
           this.byId = new Map(this.games.map(g => [g.id, g.bggId]));
           this.byBgg.clear();
           for (const g of this.games) if (g.bggId) this.byBgg.set(g.bggId, [...(this.byBgg.get(g.bggId) || []), g]);
@@ -114,8 +123,19 @@ export class LocalSearchService {
    */
   sharperThumb(url: string | null | undefined): string | null | undefined {
     if (!url || url.includes('__small/') || !this.ready()) return url;
-    const pic = url.match(/pic\d+/)?.[0];
-    return (pic && this.byPic.get(pic)) || url;
+    const pic = picOf(url);
+    // A picture Tabletop.Events shows that the list swapped for BGG's (picAlias, 2026-12-16).
+    return (pic && this.byPic.get(this.picAlias[pic] || pic)) || url;
+  }
+
+  /**
+   * Whether BGG's picture `bggUrl` may stand in for Tabletop.Events' `tteUrl`: the same picture, or
+   * one the list approved in its place (search.json "pics": not on the keep-the-library's-picture
+   * list, scripts/build-shelf-index.mjs). For the pop-up's full-size cover.
+   */
+  samePicture(tteUrl: string | null | undefined, bggUrl: string | null | undefined): boolean {
+    const a = picOf(tteUrl), b = picOf(bggUrl);
+    return !!a && !!b && (a === b || this.picAlias[a] === b);
   }
 
   search(query: string): SearchGame[] {
