@@ -32,7 +32,8 @@ import { LocalSearchService } from '../service/local-search.service';
 export class ThumbComponent {
   src = input<string | null | undefined>();
   name = input('');
-  size = input(56);
+  /** 52: game rows (2026-12-16 row redesign; was 56), giving the text a little more room on small phones. */
+  size = input(52);
   radius = input(10);
   /** Off-screen rows load their image only when scrolled near. */
   lazy = input(true);

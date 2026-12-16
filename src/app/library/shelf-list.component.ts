@@ -10,7 +10,9 @@ import { IconComponent } from '../shared/icon.component';
 import { InViewDirective } from '../shared/in-view.directive';
 import { SheetComponent } from '../shared/sheet.component';
 import { ThumbComponent } from '../shared/thumb.component';
-import { statusText } from '../util/game-format';
+import { playTimeText, statusText } from '../util/game-format';
+import { LocalSearchService } from '../service/local-search.service';
+import { RowFactsComponent } from '../shared/row-facts.component';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
 
@@ -54,7 +56,7 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 @Component({
   selector: 'app-shelf-list',
   standalone: true,
-  imports: [NoticeTagComponent, IconComponent, ThumbComponent, InViewDirective, SheetComponent],
+  imports: [RowFactsComponent, NoticeTagComponent, IconComponent, ThumbComponent, InViewDirective, SheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // has-index leaves room on the right of each row so the letter strip never covers the + button.
   host: { '[class.has-index]': 'showIndex() && letters().length > 1', '[style.--strip-top.px]': 'stripTop()' },
@@ -97,13 +99,15 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
                 } @else {
                   <span class="bl-pill checking">Checking…</span>
                 }
-                @if (row.hot) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
+                <!-- No shelf on line 2 here (2026-12-16): the whole page is one shelf, named at the top, and
+                     "CARD RACK NEW" on every row wrapped the line beside the letter strip. Same as My Lists,
+                     where the shelf has its own place too. -->
+              </span>
+              <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.bggId" />
+              <span class="bl-row-extra">
                 <!-- Missing pieces / damage, from the live record once loaded (util/game-notice.ts). -->
                 <app-notice-tag [game]="shelf.live().get(row.game.id)" />
-              </span>
-              <span class="bl-meta">
-                <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ row.players }}</span>
-                <span><bl-icon name="clock" [size]="15" />{{ row.minutes }} min</span>
+                @if (row.hot) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
               </span>
             </span>
           </button>
@@ -162,6 +166,7 @@ export class ShelfListComponent {
   private strip = viewChild<ElementRef<HTMLElement>>('strip');
 
   info = input.required<ShelfInfo>();
+  private localSearch = inject(LocalSearchService);
   thumbHost = input('');
   query = input('');
   players = input<number | null>(null);
@@ -232,7 +237,9 @@ export class ShelfListComponent {
         /** Also on the Hot Games tables (tag on the row). */
         hot: isHotGame(game.name, now),
         players: game.minPlayers === game.maxPlayers ? `${game.minPlayers}` : `${game.minPlayers}–${game.maxPlayers}`,
-        minutes: game.minMinutes === game.maxMinutes ? `${game.minMinutes}` : `${game.minMinutes}–${game.maxMinutes}`,
+        minutes: playTimeText(game.minMinutes, game.maxMinutes),
+        /** For the BGG rating: the shelf files have no BGG id, the search list does (by library id). */
+        bggId: this.localSearch.bggIdOf(game.id),
         inList: ids.has(game.id),
         busy: busy.has(game.id),
       };

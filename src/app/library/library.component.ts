@@ -36,7 +36,8 @@ import { NoticeTagComponent } from '../shared/notice-tag.component';
 import { NewGamesService } from '../service/new-games.service';
 import { parseTteDate } from '../util/time-ago';
 import { checkoutsText } from './checkouts-text';
-import { BggDataService, MIN_RATINGS, WEIGHT_LABELS, WeightBand } from '../service/bgg-data.service';
+import { BggDataService, bggSortWhy, MIN_RATINGS, WEIGHT_LABELS, WeightBand } from '../service/bgg-data.service';
+import { RowFactsComponent } from '../shared/row-facts.component';
 import { TYPE_GROUPS, typeLabel } from './bgg-types';
 
 /**
@@ -119,7 +120,7 @@ export class LibraryPageState {
 @Component({
   selector: 'app-library',
   standalone: true,
-  imports: [NoticeTagComponent, InViewDirective, RatingControlsComponent, IconComponent, SheetComponent, GameSheetComponent, ListPickerSheetComponent, ThumbComponent, OfflineBarComponent, ShelfListComponent, UpNextComponent, ConPopularComponent, LocalResultsComponent],
+  imports: [RowFactsComponent, NoticeTagComponent, InViewDirective, RatingControlsComponent, IconComponent, SheetComponent, GameSheetComponent, ListPickerSheetComponent, ThumbComponent, OfflineBarComponent, ShelfListComponent, UpNextComponent, ConPopularComponent, LocalResultsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library.component.html',
 })
@@ -263,14 +264,9 @@ export class LibraryComponent implements OnInit, OnDestroy {
     const f = this.filters();
     return !!(f.weight || f.tag || f.minRating || (f.bestWith && f.players) || f.sort === 'rating' || f.sort === 'rank');
   });
-  /** Row tag: BGG rating (when it rests on enough ratings), or the rank for the BGG rank sort. */
-  bggMeta(bggId: number): { rating: string; rank: string } | null {
-    const s = this.bggData.stats(bggId);
-    if (!s) return null;
-    return {
-      rating: s.rating && s.ratings >= MIN_RATINGS ? s.rating.toFixed(1) : '',
-      rank: this.filters().sort === 'rank' && s.rank ? `BGG #${s.rank}` : '',
-    };
+  /** Row line 4 for the BGG sorts: "BGG #12" or "68k ratings" (bggSortWhy). */
+  bggWhy(bggId: number): string {
+    return bggSortWhy(this.bggData.stats(bggId), this.filters().sort);
   }
   sortChip = computed(() => this.conMode() ? 'This con' : SORT_OPTIONS.find(o => o.value === this.filters().sort)?.chip || 'A–Z');
 

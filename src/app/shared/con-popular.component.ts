@@ -14,6 +14,7 @@ import { IconComponent } from './icon.component';
 import { InViewDirective } from './in-view.directive';
 import { ThumbComponent } from './thumb.component';
 import { NoticeTagComponent } from './notice-tag.component';
+import { RowFactsComponent } from './row-facts.component';
 
 const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
 
@@ -33,7 +34,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
 @Component({
   selector: 'app-con-popular',
   standalone: true,
-  imports: [NoticeTagComponent, IconComponent, InViewDirective, ThumbComponent],
+  imports: [RowFactsComponent, NoticeTagComponent, IconComponent, InViewDirective, ThumbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -108,21 +109,23 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
             <app-thumb [src]="r.item?.bgg_icon_uri || r.game.thumb" [name]="r.game.name" />
             <span class="bl-row-text">
               <span class="bl-name">{{ r.game.name }}</span>
-              <span class="rank-tag">#{{ r.rank }} · Checked out {{ r.game.count }}× this con</span>
               @if (r.item; as item) {
+                <!-- Same 4-line row as every list (2026-12-16); this con's rank moved from above the
+                     status to line 4, where every list puts the number it's sorted by. -->
                 <span class="bl-status-line">
                   <span class="bl-pill" [class.out]="item.is_checked_out">{{ status(item) }}</span>
                   <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
-                  @if (hot(r.game)) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
+                </span>
+                <app-row-facts [players]="playersOf(item)" [minutes]="minutesOf(item)" [bggId]="item.bgg_id" />
+                <span class="bl-row-extra">
                   <!-- All copies: "1 of 2 copies: missing pieces" when only some have a problem. -->
                   <app-notice-tag [copies]="copyDetails(r.game.ids)" />
-                </span>
-                <span class="bl-meta">
-                  <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ playersOf(item) }}</span>
-                  <span><bl-icon name="clock" [size]="15" />{{ minutesOf(item) }} min</span>
+                  @if (hot(r.game)) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
+                  <span class="bl-row-why">#{{ r.rank }} · checked out {{ r.game.count }}× this con</span>
                 </span>
               } @else {
                 <span class="bl-status-line"><span class="bl-pill checking">Checking…</span></span>
+                <span class="bl-row-extra"><span class="bl-row-why">#{{ r.rank }} · checked out {{ r.game.count }}× this con</span></span>
               }
             </span>
           </button>

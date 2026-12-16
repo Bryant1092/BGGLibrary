@@ -32,6 +32,7 @@ import { PlayFiltersComponent } from '../shared/play-filters.component';
 import { GameDetailsCache } from '../service/game-details-cache';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
+import { RowFactsComponent } from '../shared/row-facts.component';
 
 /**
  * How many game-detail requests to send to Tabletop.Events at once.
@@ -70,7 +71,7 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy';
 @Component({
   selector: 'app-lists',
   standalone: true,
-  imports: [NoticeTagComponent, FormsModule, RouterLink, IconComponent, SheetComponent, GameSheetComponent, OfflineBarComponent, ListPickerSheetComponent, ThumbComponent, FriendsPicksComponent, RatingControlsComponent, BuyListComponent, PlayFiltersComponent],
+  imports: [RowFactsComponent, NoticeTagComponent, FormsModule, RouterLink, IconComponent, SheetComponent, GameSheetComponent, OfflineBarComponent, ListPickerSheetComponent, ThumbComponent, FriendsPicksComponent, RatingControlsComponent, BuyListComponent, PlayFiltersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './lists.component.html',
   // Select mode (pick several games to remove). Custom names on purpose: never .row / .card,
@@ -241,7 +242,8 @@ export class ListsComponent implements OnInit, OnDestroy {
   });
 
   /**
-   * Available games first (what you can grab now), then checked-out ones by soonest due back.
+   * Available games first (what you can grab now), in shelf order (shelfWalkOrder: NEW, the
+   * card racks, then A–Z), then checked-out ones by soonest due back.
    * Under All, played games leave those two and go in a collapsed "Played" section at the
    * bottom, with games removed from the list after being played (asked 2026-11-19: the
    * unplayed part should shrink as the group plays through it).
@@ -252,7 +254,7 @@ export class ListsComponent implements OnInit, OnDestroy {
     const rows = this.playRows().filter(r => f === 'all' || (f === 'toplay' && !r.game.played) || (f === 'liked' && r.liked === true) || (f === 'buy' && r.buy));
     const splitPlayed = f === 'all';
     const active = splitPlayed ? rows.filter(r => !r.game.played) : rows;
-    const available = active.filter(r => r.item && !r.item.is_checked_out).sort(byName);
+    const available = active.filter(r => r.item && !r.item.is_checked_out).sort((a, b) => shelfWalkOrder(a.shelf) - shelfWalkOrder(b.shelf) || byName(a, b));
     const out = active.filter(r => r.item?.is_checked_out).sort((a, b) => a.dueAt - b.dueAt || byName(a, b));
     const unknown = active.filter(r => !r.item).sort(byName);
     const played = splitPlayed ? this.playedRows() : [];
@@ -757,4 +759,21 @@ export class ListsComponent implements OnInit, OnDestroy {
       this.toast.error(owner ? "Couldn't delete the list" : "Couldn't leave the list");
     }).finally(() => this.busy.set(false));
   }
+}
+
+/**
+ * My Lists' "Available now" in walking order, one shelf after another (2026-12-16, owner's
+ * order): NEW first (new games are what the group wants to play first), then the card racks
+ * and the other small racks and bins, then # and A–Z. Small groups go first because at the end
+ * of a long A–Z list they'd be lost below it. Warehouse pick lists are ordered by location for
+ * the same reason: walk the floor once instead of back and forth.
+ */
+const WALK_FIRST = ['NEW', 'CARD RACK NEW', 'CARD RACK', 'OVERSIZED', 'FLUXX BIN', '#'];
+export function shelfWalkOrder(shelf: string): number {
+  const s = (shelf || '').trim().toUpperCase();
+  const first = WALK_FIRST.indexOf(s);
+  if (first >= 0) return first;
+  // A–Z shelves, then any other rack (a new one the library adds) before unknown ("?").
+  if (/^[A-Z]$/.test(s)) return WALK_FIRST.length + s.charCodeAt(0) - 65;
+  return s && s !== '?' ? WALK_FIRST.length + 26 : WALK_FIRST.length + 27;
 }

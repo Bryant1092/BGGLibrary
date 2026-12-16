@@ -12,10 +12,11 @@ import { ToastService } from '../service/toast.service';
 import { IconComponent } from '../shared/icon.component';
 import { InViewDirective } from '../shared/in-view.directive';
 import { ThumbComponent } from '../shared/thumb.component';
-import { fitsPlayers, fitsPlayTime, statusText } from '../util/game-format';
+import { fitsPlayers, fitsPlayTime, playTimeText, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
-import { BggDataService, countText, MIN_RATINGS, MIN_WEIGHT_VOTES, WeightBand, weightBand } from '../service/bgg-data.service';
+import { BggDataService, bggSortWhy, countText, MIN_RATINGS, MIN_WEIGHT_VOTES, WeightBand, weightBand } from '../service/bgg-data.service';
+import { RowFactsComponent } from '../shared/row-facts.component';
 
 /** Rows drawn at first; more as the end of the list scrolls into view. */
 const PAGE = 40;
@@ -32,7 +33,7 @@ const STATUS_ALL_MAX = 120;
 @Component({
   selector: 'app-local-results',
   standalone: true,
-  imports: [NoticeTagComponent, IconComponent, InViewDirective, ThumbComponent],
+  imports: [RowFactsComponent, NoticeTagComponent, IconComponent, InViewDirective, ThumbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -60,24 +61,14 @@ const STATUS_ALL_MAX = 120;
                 <span class="bl-pill checking">Checking…</span>
               }
               <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span>
-              @if (hot(g)) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
+            </span>
+            <!-- Same 4-line row as every list (2026-12-16): facts on line 3, tags and the sort's number on line 4. -->
+            <app-row-facts [players]="range(g.minPlayers, g.maxPlayers)" [minutes]="time(g)" [bggId]="g.bggId" />
+            <span class="bl-row-extra">
               <!-- From the live record, once it has loaded (util/game-notice.ts). -->
               <app-notice-tag [game]="live().get(g.id)" />
-            </span>
-            <span class="bl-meta">
-              <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ range(g.minPlayers, g.maxPlayers) }}</span>
-              <span><bl-icon name="clock" [size]="15" />{{ range(g.minMinutes, g.maxMinutes) }} min</span>
-              @if (sort() === 'popular') { <span class="bl-checkouts"><bl-icon name="refresh" [size]="15" />{{ checkoutsText(g.checkouts) }}</span> }
-              <!-- BoardGameGeek rating on every row, so games can be compared without opening each (2026-12-15).
-                   Weight stays in the game's details and the Weight filter: as a fourth item it wrapped onto its own line. -->
-              @if (bggData.stats(g.bggId); as s) {
-                @if (sort() === 'rank' && s.rank) {
-                  <span class="bl-bgg-meta strong">BGG #{{ s.rank }}</span>
-                } @else if (s.rating && s.ratings >= minRatings) {
-                  <!-- With "Highest rated" the count shows too: the order weighs how many people rated it. -->
-                  <span class="bl-bgg-meta" [class.strong]="sort() === 'rating'"><bl-icon name="starFilled" [size]="14" /><span class="visually-hidden">BGG rating</span>{{ s.rating.toFixed(1) }}@if (sort() === 'rating') { <span class="bl-bgg-count">({{ count(s.ratings) }})</span> }</span>
-                }
-              }
+              @if (hot(g)) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
+              @if (why(g); as w) { <span class="bl-row-why">{{ w }}</span> }
             </span>
           </span>
         </button>
@@ -283,4 +274,10 @@ export class LocalResultsComponent {
   status(item: BggItem): string { return statusText(item, this.now()); }
   hot(g: SearchGame): boolean { return isHotGame(g.name, this.now()); }
   range(min: number, max: number): string { return min === max ? `${min}` : `${min}–${max}`; }
+  time(g: SearchGame): string { return playTimeText(g.minMinutes, g.maxMinutes); }
+  /** Row line 4: the number this list is sorted by (checkouts, BGG rank, rating count). */
+  why(g: SearchGame): string {
+    if (this.sort() === 'popular') return checkoutsText(g.checkouts);
+    return bggSortWhy(this.bggData.stats(g.bggId), this.sort());
+  }
 }

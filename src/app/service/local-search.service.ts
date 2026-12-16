@@ -48,6 +48,7 @@ export class LocalSearchService {
   private games: SearchGame[] = [];
   private byBgg = new Map<number, SearchGame[]>();
   private byPic = new Map<string, string>();
+  private byId = new Map<string, number>();
   /** The list is loaded and searchable. */
   readonly ready = signal(false);
   private loading = false;
@@ -73,6 +74,7 @@ export class LocalSearchService {
           // Sharper pictures by picture number, for the same game loaded live from Tabletop.Events (sharperThumb).
           this.byPic.clear();
           for (const g of this.games) if (g.thumb.includes('__small/')) { const pic = g.thumb.match(/pic\d+/)?.[0]; if (pic) this.byPic.set(pic, g.thumb); }
+          this.byId = new Map(this.games.map(g => [g.id, g.bggId]));
           this.byBgg.clear();
           for (const g of this.games) if (g.bggId) this.byBgg.set(g.bggId, [...(this.byBgg.get(g.bggId) || []), g]);
           this.loading = false;
@@ -95,6 +97,11 @@ export class LocalSearchService {
    * The library's copies of a BoardGameGeek game (expansions, base game and "More like this"
    * in the game pop-up). Empty until the list has loaded.
    */
+  /** A library copy's BoardGameGeek id (0 when unknown), e.g. for shelf rows, whose files don't carry it. */
+  bggIdOf(id: string): number {
+    return this.ready() ? this.byId.get(id) ?? 0 : 0;
+  }
+
   copiesOfBgg(bggId: number): SearchGame[] {
     return this.ready() ? this.byBgg.get(bggId) || [] : [];
   }

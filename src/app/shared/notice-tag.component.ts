@@ -20,8 +20,10 @@ import { IconComponent } from './icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: contents; }
-    .tag { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 11px; font-size: 12px; font-weight: 700;
-      background: var(--bl-late-bg); color: var(--bl-late-fg); box-shadow: inset 0 0 0 1px var(--bl-late-border); white-space: nowrap;
+    /* Wraps as one block when it must ("2 of 3 copies: missing pieces" on a 320 pt phone) instead
+       of spilling out of its box (row redesign stress test, 2026-12-16). */
+    .tag { display: inline-flex; align-items: center; gap: 3px; min-height: 22px; padding: 3px 7px; border-radius: 11px; font-size: 12px; font-weight: 700; line-height: 16px;
+      background: var(--bl-late-bg); color: var(--bl-late-fg); box-shadow: inset 0 0 0 1px var(--bl-late-border);
       /* Don't stretch to full width when it sits on its own line (My Lists rows). */
       align-self: flex-start; }
   `,

@@ -48,8 +48,23 @@ export function fitsPlayTime(game: Pick<BggItem, 'max_play_time'>, choice: PlayT
 }
 
 /** "30–45" minutes (or "30"). */
+/** Play time with its unit: "30–45 min", or "3–6 hr" from 2 hours up (playTimeText). */
 export function minutesText(game: Pick<BggItem, 'min_play_time' | 'max_play_time'>): string {
-  return game.min_play_time === game.max_play_time ? `${game.min_play_time}` : `${game.min_play_time}–${game.max_play_time}`;
+  return playTimeText(Number(game.min_play_time) || 0, Number(game.max_play_time) || 0);
+}
+
+/**
+ * "30–45 min", "90 min", "3–6 hr", "30 min–2 hr". Long games read in hours (2026-12-16 row
+ * redesign): "180–360 min" made people do math and pushed the rating onto its own line on
+ * small phones. Hours to the nearest half ("1.5–2.5 hr").
+ */
+export function playTimeText(min: number, max: number): string {
+  if (!min && !max) return '–';
+  const hi = Math.max(min, max), lo = min || hi;
+  if (hi < 120) return lo === hi ? `${hi} min` : `${lo}–${hi} min`;
+  const hr = (m: number) => String(Math.round(m / 30) / 2);
+  if (lo === hi) return `${hr(hi)} hr`;
+  return lo >= 60 ? `${hr(lo)}–${hr(hi)} hr` : `${lo} min–${hr(hi)} hr`;
 }
 
 /** Shelf code such as "A", "NEW" or "CARD RACK". Players find the game (and reshelve it) by this. */

@@ -139,45 +139,51 @@
           <div class="bl-row" style="padding-right: 8px" [class.has-rate]="!selecting() && (row.game.played || row.liked !== null || row.buy)"
                [class.picked]="selecting() && picked().has(row.game.id!)">
             <!-- In Select mode a tap picks the row instead of opening its details. -->
-            <button type="button" class="bl-row-main" style="align-items: center"
+            <button type="button" class="bl-row-main"
                     (click)="selecting() ? togglePick(row.game.id!) : openGame(row)" [disabled]="!selecting() && !row.item"
                     [attr.role]="selecting() ? 'checkbox' : null" [attr.aria-checked]="selecting() ? picked().has(row.game.id!) : null">
               <!--
                 Box art first: at the shelf you're scanning for the box, so the picture is what you
                 match against. The shelf badge stays big on the right: which shelf, then which box.
               -->
-              <app-thumb [src]="row.item?.bgg_icon_uri || row.game.photo" [name]="row.game.name || ''" [size]="52" [style.opacity]="e.out ? 0.6 : 1" />
+              <app-thumb [src]="row.item?.bgg_icon_uri || row.game.photo" [name]="row.game.name || ''" [style.opacity]="e.out ? 0.6 : 1" />
+              <!--
+                The same 4-line row as every list (2026-12-16): 1 name · 2 status · 3 players, time,
+                rating · 4 tags. The shelf is the big badge on the right instead of on line 2: this
+                list is used standing at the shelves, and warehouse picking apps make the location the
+                biggest thing on each item for the same job (owner's choice).
+              -->
               <span class="bl-row-text">
                 <span class="bl-name" [style.color]="e.out ? 'var(--bl-muted)' : null">{{ row.game.name }}</span>
-                <span class="bl-meta">
-                  @if (e.out) {
-                    <span class="bl-pill out">{{ row.status }}</span>
-                  }
+                <span class="bl-status-line">
                   @if (row.historyOnly) {
-                    <span>Removed from this list</span>
+                    <span class="bl-removed">Removed from this list</span>
                   } @else if (row.item) {
-                    <!-- Same players / time icons as the Library and Friends' picks rows. -->
-                    <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ row.players }}</span>
-                    <span><bl-icon name="clock" [size]="15" />{{ row.minutes }} min</span>
+                    <span class="bl-pill" [class.out]="e.out">{{ row.status }}</span>
                   } @else if (row.failed) {
-                    <span>Tap refresh to try again</span>
+                    <span class="bl-removed">Tap refresh to try again</span>
+                  } @else {
+                    <span class="bl-pill checking">Checking…</span>
                   }
                 </span>
-                <!-- Own line: the shelf badge on the right leaves too little room beside players / time. -->
-                @if (row.hot) { <span class="bl-hot-tag" style="align-self: flex-start"><bl-icon name="flame" [size]="13" />Hot Games</span> }
-                <!-- Missing pieces / damage on this copy (util/game-notice.ts). -->
-                <app-notice-tag [game]="row.item" />
-                @if (row.checkedIn) { <span class="bl-checked-in">{{ row.checkedIn }}</span> }
-
+                @if (row.item) {
+                  <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" />
+                }
+                <span class="bl-row-extra">
+                  <!-- Missing pieces / damage on this copy (util/game-notice.ts). -->
+                  <app-notice-tag [game]="row.item" />
+                  @if (row.hot) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
+                  @if (row.checkedIn) { <span class="bl-checked-in">{{ row.checkedIn }}</span> }
+                </span>
               </span>
               @if (row.historyOnly) {
                 <!-- History only: no copy on the list to find on a shelf. -->
               } @else if (row.item) {
                 <span class="bl-shelf-badge" [class.out]="e.out" [class.long]="row.longShelf">
-                  <small>Shelf</small><strong>{{ row.shelf }}</strong>
+                  <bl-icon name="pin" [size]="15" [stroke]="2.4" /><span class="visually-hidden">Shelf</span><strong>{{ row.shelf }}</strong>
                 </span>
               } @else {
-                <span class="bl-shelf-badge" [class.bl-skel]="!row.failed"><small>Shelf</small><strong>?</strong></span>
+                <span class="bl-shelf-badge" [class.bl-skel]="!row.failed"><bl-icon name="pin" [size]="15" [stroke]="2.4" /><span class="visually-hidden">Shelf</span><strong>?</strong></span>
               }
             </button>
             @if (selecting() && row.historyOnly) {

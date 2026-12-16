@@ -22,6 +22,7 @@ import { InViewDirective } from './in-view.directive';
 import { ThumbComponent } from './thumb.component';
 import { IconComponent } from './icon.component';
 import { NoticeTagComponent } from './notice-tag.component';
+import { RowFactsComponent } from './row-facts.component';
 import { PersonBadgeComponent } from './person-badge.component';
 
 type Filter = 'all' | 'most' | 'any';
@@ -39,7 +40,7 @@ type Filter = 'all' | 'most' | 'any';
 @Component({
   selector: 'app-friends-picks',
   standalone: true,
-  imports: [PersonBadgeComponent, NoticeTagComponent, RouterLink, InViewDirective, ThumbComponent, IconComponent, GameSheetComponent, ListPickerSheetComponent, RatingControlsComponent, PlayFiltersComponent],
+  imports: [RowFactsComponent, PersonBadgeComponent, NoticeTagComponent, RouterLink, InViewDirective, ThumbComponent, IconComponent, GameSheetComponent, ListPickerSheetComponent, RatingControlsComponent, PlayFiltersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* margin 0: .bl-chips normally bleeds into the header's padding; here there's none. */
@@ -113,10 +114,26 @@ type Filter = 'all' | 'most' | 'any';
       @for (p of shown(); track p.game.id) {
         <div class="bl-row" (blInView)="wantCopies(p)">
           <!-- Tapping opens the same details sheet as Library / My Lists (players, BGG link, add to a list, who wants it). -->
-          <button type="button" class="bl-row-main" style="align-items: center" (click)="open(p)">
-            <app-thumb [src]="p.game.photo" [name]="p.game.name || ''" [size]="52" />
+          <button type="button" class="bl-row-main" (click)="open(p)">
+            <app-thumb [src]="p.game.photo" [name]="p.game.name || ''" />
             <span class="bl-row-text">
               <span class="bl-name">{{ p.game.name }}</span>
+              <!-- Same 4-line row as every list (2026-12-16): status and shelf, then players · time · rating,
+                   then tags; who wants it (this list's order) comes last, like each list's sort number. -->
+              @if (best(p); as item) {
+                <span class="bl-status-line">
+                  <span class="bl-pill" [class.out]="item.is_checked_out">{{ status(item) }}</span>
+                  <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
+                </span>
+                <app-row-facts [players]="playersOf(item)" [minutes]="minutesOf(item)" [bggId]="item.bgg_id" />
+                <span class="bl-row-extra">
+                  <!-- All copies: "1 of 2 copies: missing pieces" when only some have a problem. -->
+                  <app-notice-tag [copies]="copyDetails(p)" />
+                  @if (hot(p)) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
+                </span>
+              } @else {
+                <span class="bl-status-line"><span class="bl-pill checking">Checking…</span></span>
+              }
               <span class="who">
                 <span class="count">{{ p.wantedBy.length }} of {{ data()!.people.length }} want this</span>
                 <!--
@@ -135,22 +152,6 @@ type Filter = 'all' | 'most' | 'any';
                   @if (p.likedBy.length) { <span class="up"><bl-icon name="thumbUp" [size]="14" /> {{ p.likedBy.length }} liked</span> }
                   @if (p.dislikedBy.length) { <span class="down"><bl-icon name="thumbDown" [size]="14" /> {{ p.dislikedBy.length }} not for them</span> }
                 </span>
-              }
-              <!-- Same status line and icons as the Library's rows, so a game reads the same everywhere. -->
-              @if (best(p); as item) {
-                <span class="bl-status-line">
-                  <span class="bl-pill" [class.out]="item.is_checked_out">{{ status(item) }}</span>
-                  <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
-                  @if (hot(p)) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
-                  <!-- All copies: "1 of 2 copies: missing pieces" when only some have a problem. -->
-                  <app-notice-tag [copies]="copyDetails(p)" />
-                </span>
-                <span class="bl-meta">
-                  <span><bl-icon name="users" [size]="15" /><span class="visually-hidden">Players</span>{{ playersOf(item) }}</span>
-                  <span><bl-icon name="clock" [size]="15" />{{ minutesOf(item) }} min</span>
-                </span>
-              } @else {
-                <span class="bl-status-line"><span class="bl-pill checking">Checking…</span></span>
               }
             </span>
           </button>

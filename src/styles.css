@@ -310,7 +310,7 @@ body {
  */
 .bl-row { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--bl-hair); }
 .bl-row-main { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; border: 0; background: transparent; padding: 0; text-align: left; color: inherit; }
-.bl-thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none; background: var(--bl-field); }
+.bl-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; background: var(--bl-field); }
 .bl-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .bl-name { font-size: 16px; font-weight: 600; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .bl-status-line { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
@@ -324,6 +324,18 @@ body {
 .bl-meta > .bl-bgg-meta bl-icon { color: var(--bl-star, #b7791f); }
 .bl-meta > .bl-bgg-meta.strong { color: var(--bl-text); font-weight: 600; }
 .bl-meta .bl-bgg-count { font-weight: 400; color: var(--bl-muted); }
+.bl-meta > .bl-bgg-meta.none bl-icon { opacity: .45; }
+/*
+ * Row line 4, "worth knowing" (row redesign 2026-12-16): warning tags first (Missing pieces, Hot
+ * Games), then the number the list is sorted by ("BGG #12", "214 checkouts", "Added Wed"), in
+ * darker text so it's easy to follow down the list. Always the last line; hidden when empty.
+ */
+.bl-row-extra { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--bl-muted); }
+.bl-row-extra:not(:has(.tag, .bl-hot-tag, .bl-row-why, .bl-new-tag, .bl-checked-in)) { display: none; }
+.bl-row-why { color: var(--bl-text); font-weight: 600; }
+.bl-removed { font-size: 14px; color: var(--bl-muted); }
+/* My Lists' big shelf badge sits level with the row's middle, like the + button in other lists. */
+.bl-row-main > .bl-shelf-badge { align-self: center; }
 /* Type sheet: two columns, the label and its count of library games. */
 .bl-type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bl-type-grid .bl-option { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; font-size: 15px; text-align: left; }
@@ -357,7 +369,7 @@ body {
   Why: a game on the Hot Games tables can be played there without checking it out, which
   matters most when the library's copy is checked out (the tag sits next to "Checked out").
 */
-.bl-hot-tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 6px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; background: var(--bl-tonal); color: var(--bl-on-tonal); }
+.bl-hot-tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 6px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; background: var(--bl-tonal); color: var(--bl-on-tonal); align-self: flex-start; }
 /* Add to list: the round + / ✓ with a small "List" label under it, like Bell and Played on My Lists
    (asked 2026-11-23: icons need a visible label; README → Design rules). Same everywhere it appears.
    The label is CSS text: screen readers use each button's aria-label instead. */

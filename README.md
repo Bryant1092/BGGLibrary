@@ -76,8 +76,7 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   📍 K, not "Shelf K". In code: `<bl-icon name="pin" [size]="14" [stroke]="2.2" />` followed by
   `<span class="visually-hidden">Shelf</span>` so screen readers still say it. (Asked Nov 2026,
   more than once.) Plain sentences such as "Look on shelf K or ask at the desk" are fine.
-  Still to change: the big shelf badge on My Lists rows (`lists.component.html`, `.bl-shelf-badge`)
-  shows "SHELF" above the code.
+  The big shelf badge on My Lists rows shows the pin above the code too (fixed Dec 16, 2026).
 - **"Add to list" is always the round ＋ / ✓ button** (`.bl-add`): ＋ when the game isn't on the
   list, ✓ when it is, in every row that can add a game. Never a "＋ List" text button. It has a
   small constant "List" label under it (built Nov 23, CSS only, in `src/styles.css` → `.bl-add`,
@@ -94,6 +93,19 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   These are the iPhone/Android habits; no floating "back to top" button, since the bottom right is
   used by toasts. On iPhone, tapping the status bar (the clock) also works, because the pages
   scroll the whole document. Keep pages scrolling the document (not an inner box) so it keeps working.
+- **Game rows: one layout everywhere** (Dec 16, 2026; Library, search, shelves, My Lists,
+  Friends' picks, Most played this con). Line 1 name (2 lines max) · line 2 status, then shelf ·
+  line 3 players · play time · ★ BGG rating (`app-row-facts`; "★ –" when under 30 ratings, so it
+  never shifts) · line 4 only when there's something: warning tags (Missing pieces, Hot Games),
+  then the number the list is sorted by in darker text ("BGG #12", "214 checkouts", "Added Wed",
+  "68k ratings" for Highest rated only). The order never changes; at 320 pt lines may wrap.
+  Play times of 2 hours and up read in hours ("3–6 hr"). My Lists keeps the big shelf badge on
+  the right instead of the shelf on line 2 (used standing at the shelves); shelf pages leave the
+  shelf off line 2 (the page is one shelf). Research and mockup:
+  https://claude.ai/artifact/DSwHCP2jZh8FHx4inVQSXf
+- **My Lists "Available now" order: NEW, card racks, then A–Z** (Dec 16, 2026): NEW, CARD RACK
+  NEW, CARD RACK, OVERSIZED, FLUXX BIN, #, A–Z. New games are played first, and the small groups
+  would get lost below a long A–Z list (`shelfWalkOrder` in `lists.component.ts`).
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started
@@ -566,6 +578,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | Game rows redesigned: one 4-line layout in every list, rating spot fixed, sort numbers on line 4, long play times in hours, 52 pt pictures, warning tags wrap cleanly; My Lists in walking order (NEW, card racks, A–Z) with the pin on its shelf badge |
 | Dec 15 | **BoardGameGeek data** (BGG XML API, approved Dec 15): Weight and Type filters, "best at this count", Highest rated and BGG rank sorts, ★ on rows; game pop-up gets rating / weight / rank, About, type chips, expansions and base game with shelves, More like this, full cover. Details in "BoardGameGeek data" |
 | Dec 15 | BGG round 2: Geek rating for Highest rated, "#32 in Party Games", players' age, series in the library, weight vote count, blank player counts / times filled from BGG; Rating filter (8 / 7.5 / 7 / 6.5 and up); sharp pop-up cover from BGG's original |
 | Dec 15 | Fall (Dallas) map: temporary con switcher on the map; elevators and escalators placed on the drawing; hotel dining with hours (Coffee's Post, overnight Corner Market, Centennial, Monduel's, Parrino's Oven, Crown Block atop Reunion Tower) from the Hyatt's April 2026 dining page and menus |

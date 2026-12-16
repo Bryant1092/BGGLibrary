@@ -173,6 +173,19 @@ export function countText(n: number): string {
   return n >= 10_000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n);
 }
 
+/**
+ * Row line 4 for the BGG sorts (row redesign 2026-12-16): the number the list is ordered by,
+ * on its own line so the rating spot on line 3 never changes meaning. "" for other sorts.
+ * The rating count shows only for "Highest rated" (owner's choice): on every row it would push
+ * line 3 onto two lines on smaller phones.
+ */
+export function bggSortWhy(s: BggStats | null, sort: string): string {
+  if (!s) return '';
+  if (sort === 'rank') return s.rank ? `BGG #${s.rank.toLocaleString('en-US')}` : 'Not ranked on BGG';
+  if (sort === 'rating') return s.ratings ? `${countText(s.ratings)} ${s.ratings === 1 ? 'rating' : 'ratings'}` : '';
+  return '';
+}
+
 /** "3–4" / "2" (BGG's "best with" range). */
 export function bestText(s: Pick<BggStats, 'bestMin' | 'bestMax'>): string {
   if (!s.bestMin) return '';

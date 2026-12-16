@@ -207,7 +207,7 @@ import { ThumbComponent } from './thumb.component';
         }
         <!-- "Best 3–4" under the box range: BGG players' votes (research: show both, the box range alone oversells). -->
         <div class="tile"><small>Players</small><strong>{{ players() }}</strong>@if (best()) { <span class="tile-sub">Best {{ best() }}</span> }</div>
-        <div class="tile"><small>Play time</small><strong>{{ minutes() }}m</strong></div>
+        <div class="tile"><small>Play time</small><strong>{{ tileMinutes() }}</strong></div>
       </div>
 
       <!--
@@ -743,6 +743,8 @@ export class GameSheetComponent {
   }, { allowSignalWrites: true });
   players = computed(() => playersText(this.game()));
   minutes = computed(() => minutesText(this.game()));
+  /** "90–120m" in the narrow tile; "3–6 hr" from 2 hours up (minutesText). */
+  tileMinutes = computed(() => this.minutes().replace(' min', 'm'));
   /** This con's time out / on the shelf for this game (null until it has any). */
   conStats = computed(() => this.playTimes.statsFor(this.game()));
   /**
