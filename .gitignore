@@ -43,3 +43,8 @@ Thumbs.db
 
 # Cloud Functions
 /functions/node_modules
+
+# Firebase emulator logs (local signed-in tests; README "Testing")
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
