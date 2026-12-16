@@ -1,5 +1,5 @@
 import { playTimeText } from './game-format';
-import { shelfWalkOrder } from '../lists/lists.component';
+import { shelfBadgeText, shelfWalkOrder } from '../lists/lists.component';
 
 // Row redesign (2026-12-16): long play times read in hours, and My Lists' walking order.
 describe('playTimeText', () => {
@@ -26,5 +26,13 @@ describe('shelfWalkOrder', () => {
     const shelves = ['B', '?', 'A', 'CARD RACK', '#', 'NEW', 'Z', 'FLUXX BIN', 'CARD RACK NEW', 'OVERSIZED', 'SOME NEW RACK'];
     const sorted = [...shelves].sort((a, b) => shelfWalkOrder(a) - shelfWalkOrder(b));
     expect(sorted).toEqual(['NEW', 'CARD RACK NEW', 'CARD RACK', 'OVERSIZED', 'FLUXX BIN', '#', 'A', 'B', 'Z', 'SOME NEW RACK', '?']);
+  });
+});
+
+describe('shelfBadgeText', () => {
+  it('lets long one-word shelves break in the middle, leaves the rest alone', () => {
+    expect(shelfBadgeText('OVERSIZED')).toBe('OVER\u00ADSIZED');
+    expect(shelfBadgeText('CARD RACK NEW')).toBe('CARD RACK NEW');
+    expect(shelfBadgeText('NEW')).toBe('NEW');
   });
 });

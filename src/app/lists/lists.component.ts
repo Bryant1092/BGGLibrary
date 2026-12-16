@@ -49,7 +49,10 @@ interface ListRow {
   item?: BggItem;
   failed: boolean;
   shelf: string;
-  longShelf: boolean;
+  /** Badge text size by length: 'short' (1–2), 'mid' (NEW), 'long' (CARD RACK…). */
+  shelfFit: 'short' | 'mid' | 'long';
+  /** The shelf as the badge shows it (shelfBadgeText). */
+  badgeShelf: string;
   status: string;
   hot: boolean;
   /** "2–4" and "30–60" (shown with the players / clock icons). */
@@ -208,7 +211,7 @@ export class ListsComponent implements OnInit, OnDestroy {
       const item = details.get(game.id!);
       const shelf = item ? shelfText(item) : '';
       return {
-        game, item, failed: failed.has(game.id!), shelf, longShelf: shelf.length > 3,
+        game, item, failed: failed.has(game.id!), shelf, shelfFit: shelf.length <= 2 ? 'short' : shelf.length === 3 ? 'mid' : 'long', badgeShelf: shelfBadgeText(shelf),
         liked: reaction.liked ?? null, buy: !!reaction.buy,
         checkedIn: item ? checkedInText(item, now) : '',
         status: item ? statusText(item, now) : '',
@@ -274,7 +277,7 @@ export class ListsComponent implements OnInit, OnDestroy {
     const reactions = this.reactions.byGame();
     const removed: ListRow[] = this.playedHistory().filter(h => !ids.has(h.id)).map(h => {
       const reaction = reactions.get(h.id!) || {};
-      return { game: { ...h, played: true }, failed: false, shelf: '', longShelf: false, status: '', hot: false,
+      return { game: { ...h, played: true }, failed: false, shelf: '', shelfFit: 'short', badgeShelf: '', status: '', hot: false,
         players: '', minutes: '', dueAt: Infinity, liked: reaction.liked ?? null, buy: !!reaction.buy, checkedIn: '', historyOnly: true };
     });
     const newest = (a: ListRow, b: ListRow) => (when.get(b.game.id) || 0) - (when.get(a.game.id) || 0)
@@ -776,4 +779,13 @@ export function shelfWalkOrder(shelf: string): number {
   // A–Z shelves, then any other rack (a new one the library adds) before unknown ("?").
   if (/^[A-Z]$/.test(s)) return WALK_FIRST.length + s.charCodeAt(0) - 65;
   return s && s !== '?' ? WALK_FIRST.length + 26 : WALK_FIRST.length + 27;
+}
+
+/**
+ * The shelf as My Lists' badge shows it: one-word names too wide for the 56 pt badge get a soft
+ * hyphen, so OVERSIZED wraps as OVER-SIZED instead of running out of the box (2026-12-16).
+ * A soft hyphen is invisible unless the word actually breaks there.
+ */
+export function shelfBadgeText(shelf: string): string {
+  return shelf.split(' ').map(w => w.length > 6 ? w.slice(0, Math.ceil(w.length / 2) - 1) + '\u00AD' + w.slice(Math.ceil(w.length / 2) - 1) : w).join(' ');
 }

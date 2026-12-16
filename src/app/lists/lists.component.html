@@ -179,8 +179,8 @@
               @if (row.historyOnly) {
                 <!-- History only: no copy on the list to find on a shelf. -->
               } @else if (row.item) {
-                <span class="bl-shelf-badge" [class.out]="e.out" [class.long]="row.longShelf">
-                  <bl-icon name="pin" [size]="15" [stroke]="2.4" /><span class="visually-hidden">Shelf</span><strong>{{ row.shelf }}</strong>
+                <span class="bl-shelf-badge" [class.out]="e.out" [class.mid]="row.shelfFit === 'mid'" [class.long]="row.shelfFit === 'long'">
+                  <bl-icon name="pin" [size]="15" [stroke]="2.4" /><span class="visually-hidden">Shelf</span><strong [attr.aria-label]="row.shelf">{{ row.badgeShelf }}</strong>
                 </span>
               } @else {
                 <span class="bl-shelf-badge" [class.bl-skel]="!row.failed"><bl-icon name="pin" [size]="15" [stroke]="2.4" /><span class="visually-hidden">Shelf</span><strong>?</strong></span>
