@@ -22,4 +22,10 @@ describe('NetworkHealth.statusesStale', () => {
     health.ok();
     expect(health.statusesStale()).toBeFalse();
   });
+  it('greys statuses after an answer slow enough to be the saved copy, until a quick one', () => {
+    health.slowAnswer();
+    expect(health.statusesStale()).toBeTrue();
+    health.ok();
+    expect(health.statusesStale()).toBeFalse();
+  });
 });

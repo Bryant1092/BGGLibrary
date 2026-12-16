@@ -9,7 +9,11 @@ import { InstallService } from './service/install.service';
 import { InstallStepsComponent } from './shared/install-steps.component';
 import { PrizeWin } from './util/prize-drawing';
 import { currentOrNextConvention, formatDeadline, prizePickupDeadline } from './util/library-time';
-import { EventsService } from './service/events.service';
+import { EventsService, inOfflineSaveWindow } from './service/events.service';
+import { LocalSearchService } from './service/local-search.service';
+import { BggDataService } from './service/bgg-data.service';
+import { isHotGame } from './util/hot-games';
+import { firstValueFrom, of, timeout } from 'rxjs';
 import { MapService } from './service/map.service';
 import { ConInfoService } from './service/con-info.service';
 import { FriendsService } from './service/friends.service';
@@ -42,6 +46,8 @@ export class AppComponent implements OnInit {
   private eventReminders = inject(EventRemindersService);
   private offlineReady = inject(OfflineReadyService);
   private events = inject(EventsService);
+  private localSearch = inject(LocalSearchService);
+  private bggData = inject(BggDataService);
   /**
    * Offline, or Tabletop.Events not answering: .bl-stale on <html> turns every status pill grey
    * (styles.css), on every screen at once, so a saved "Available" never looks live (offline
@@ -143,7 +149,27 @@ export class AppComponent implements OnInit {
     // even if Events is never opened, so they work offline at the con (offline test, 2026-12-16).
     // 8 s in, after the first screen and its requests (EventsService.saveForOffline).
     const presave = setTimeout(() => this.events.saveForOffline(currentOrNextConvention()), 8000);
-    this.destroyRef.onDestroy(() => clearTimeout(presave));
+    // Same window: the "About" details of games on your lists and the Hot Games, 20 s in.
+    const details = setTimeout(() => this.saveGameDetailsForOffline(), 20_000);
+    this.destroyRef.onDestroy(() => { clearTimeout(presave); clearTimeout(details); });
+  }
+
+  /**
+   * Saves the game pop-up's "About" details for games on your lists and the library's Hot Games,
+   * so those pop-ups are complete offline at the con (offline audit, 2026-12-16; all games would
+   * be 3.7 MB compressed). Only from two weeks before a con until it ends, at most every 6 hours;
+   * files already saved aren't downloaded again (BggDataService.saveDetailsForOffline).
+   */
+  private async saveGameDetailsForOffline(): Promise<void> {
+    if (!inOfflineSaveWindow(currentOrNextConvention()) || !navigator.onLine) return;
+    const KEY = 'bgglibrary.detailsSavedAt';
+    try { if (Date.now() - Number(localStorage.getItem(KEY) || 0) < 6 * 60 * 60_000) return; } catch { /* storage blocked: go on */ }
+    const mine = await firstValueFrom(this.friends.myGames$().pipe(timeout({ first: 10_000, with: () => of([]) }))).catch(() => []);
+    const ids = mine.map(g => Number(g.bgg_id) || 0);
+    for (const g of this.localSearch.all()) if (g.bggId && isHotGame(g.name)) ids.push(g.bggId);
+    if (!ids.length) return;
+    await this.bggData.saveDetailsForOffline(ids);
+    try { localStorage.setItem(KEY, String(Date.now())); } catch { /* fine */ }
   }
 
   /**

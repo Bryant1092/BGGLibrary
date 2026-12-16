@@ -6,7 +6,8 @@ import { ToastService } from './toast.service';
  * 'ready'   = all of them are on the phone (search, maps, the app itself).
  * 'unknown' = can't tell (no service worker, dev build, or nothing is moving): show nothing.
  */
-export type OfflineState = 'unknown' | 'saving' | 'ready';
+/** missing: offline, and the saved files are gone (checkKeyFilesOffline). */
+export type OfflineState = 'unknown' | 'saving' | 'ready' | 'missing';
 
 const READY_KEY = 'bgglibrary.offlineReady';
 /** Every second while saving: "Ready" appears as soon as it's true (~90 cache lookups, cheap). */
@@ -71,8 +72,11 @@ export class OfflineReadyService {
         .filter(u => !/-[A-Z0-9]{8}\.(js|css)$/.test(u))
         .map(u => new URL(u, location.origin).href);
     } catch {
-      // Offline (or the server is down): keep the last answer; it was right when last online.
-      if (!this.urls.length) return;
+      // Offline (or the server is down): the file list can't be fetched. Before, the remembered
+      // "ready" was kept as is, so if iPhone had cleared the saved files (a Safari tab unused for
+      // 7 days) Account still said "Ready offline" (offline audit, 2026-12-16). Now the files that
+      // matter most are looked up on the phone itself.
+      if (!this.urls.length) { await this.checkKeyFilesOffline(); return; }
     }
     this.lastProgressAt = Date.now();
     this.count();
@@ -104,6 +108,22 @@ export class OfflineReadyService {
   }
 
   /**
+   * Without the server: are the start page, the search list and the BGG ratings still saved?
+   * (Cache Storage is on the phone, so this works offline.) If not, forget "ready" so Account
+   * doesn't claim it; the next visit with a signal saves them again.
+   */
+  private async checkKeyFilesOffline(): Promise<void> {
+    const keys = ['index.html', 'shelves/search.json', 'bgg/ratings.json'].map(u => new URL(u, document.baseURI).href);
+    const found = await Promise.all(keys.map(u => caches.match(u).then(r => !!r).catch(() => false)));
+    if (found.every(Boolean)) {
+      if (this.readFlag()) this.state.set('ready');
+      return;
+    }
+    try { localStorage.removeItem(READY_KEY); } catch { /* fine */ }
+    this.state.set('missing');
+  }
+
+  /**
    * The one-time "Saved for offline use" message, but never on top of another message:
    * it replaced "No account uses that email…" in testing (2026-11-16), and that one
    * matters more. It waits until the message bar is free (checks every 2 s, gives up
@@ -114,7 +134,7 @@ export class OfflineReadyService {
       if (tries < 30) setTimeout(() => this.announceReady(tries + 1), 2000);
       return;
     }
-    this.toast.show({ text: 'Saved for offline use. Search and maps now work without a signal.' }, 6000);
+    this.toast.show({ text: 'Saved for offline use. Search, shelves and maps now work without a signal.' }, 6000);
   }
 
   // localStorage can throw (private mode, blocked storage); the status still works without it.

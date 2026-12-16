@@ -161,6 +161,16 @@ import { currentOrNextConvention } from '../util/library-time';
                 <small>Search, shelves, maps and Top 100 work without a signal.</small></span>
             </div>
           </div>
+        } @else if (offline.state() === 'missing') {
+          <!-- Offline and the saved files are gone (iPhone can clear a Safari tab's files after 7 days
+               unused): say so instead of a "Ready offline" that isn't true (offline audit, 2026-12-16). -->
+          <div class="card offline" role="status">
+            <div class="offline-head">
+              <bl-icon name="close" [size]="20" />
+              <span><strong>Not saved for offline</strong>
+                <small>This phone no longer has the saved search and maps. Open the app once with a signal to save them again. Adding it to your Home Screen keeps them.</small></span>
+            </div>
+          </div>
         }
 
         @if (signedIn()) {

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injectable, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap, timeout } from 'rxjs';
+import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap, take, filter, timeout } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
 import { UserGameListRef } from '../model/user-gamelist-ref.model';
 import { BggService, LibrarySearch, LibrarySort, PlayTimeFilter } from '../service/bgg.service';
@@ -38,6 +38,7 @@ import { parseTteDate } from '../util/time-ago';
 import { checkoutsText } from './checkouts-text';
 import { BggDataService, bggSortWhy, MIN_RATINGS, WEIGHT_LABELS, WeightBand } from '../service/bgg-data.service';
 import { RowFactsComponent } from '../shared/row-facts.component';
+import { GameDetailsCache } from '../service/game-details-cache';
 import { ConTopService, conDatesText } from '../service/con-top.service';
 import { TYPE_GROUPS, typeLabel } from './bgg-types';
 
@@ -287,6 +288,8 @@ export class LibraryComponent implements OnInit, OnDestroy {
    * and only when the saved list has matches (otherwise the library search runs).
    */
   private localSearch = inject(LocalSearchService);
+  private localReady$ = toObservable(this.localSearch.ready);
+  private detailsCache = inject(GameDetailsCache);
   localMatches = computed(() => {
     const f = this.filters();
     if (f.query && !f.shelf) return this.localSearch.search(f.query);
@@ -666,9 +669,11 @@ export class LibraryComponent implements OnInit, OnDestroy {
       const id = params.get('game');
       if (!id) return;
       this.router.navigate([], { queryParams: { game: null }, queryParamsHandling: 'merge', replaceUrl: true });
-      this.bggService.getBggGameInfo(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: response => { if (response?.result?.id) this.openDetails(response.result); },
-        error: () => this.toast.error("Couldn't open that game. Check your connection."),
+      this.bggService.getBggGameInfo(id).pipe(timeout(9000), takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: response => { if (response?.result?.id) this.openDetails(response.result); else this.openFromSaved(id); },
+        // Offline or Tabletop.Events down: open it from what the phone has (offline audit, 2026-12-16).
+        // Before, a "game is back" notification tapped without signal only said "Couldn't open that game".
+        error: () => this.openFromSaved(id),
       });
     });
   }
@@ -827,6 +832,22 @@ export class LibraryComponent implements OnInit, OnDestroy {
       next: r => { this.setBusy(item.id, false); then(r?.result?.id ? r.result : item); },
       error: () => { this.setBusy(item.id, false); then(item); },
     });
+  }
+
+  /**
+   * A game opened from a link or notification without a live answer: the last details this phone
+   * saw (GameDetailsCache; its status turns grey offline), else the saved search list
+   * ("Status unknown"), once that list has loaded.
+   */
+  private openFromSaved(id: string): void {
+    const seen = this.detailsCache.items().get(id);
+    if (seen) { this.openDetails(seen); return; }
+    this.localReady$.pipe(filter(Boolean), take(1), timeout({ first: 10_000, with: () => of(false) }), takeUntilDestroyed(this.destroyRef))
+      .subscribe(ready => {
+        const g = ready ? this.localSearch.all().find(x => x.id === id) : undefined;
+        if (g) this.openDetails(itemFromSaved(g));
+        else this.toast.error("Couldn't open that game. It opens once you have a signal again.");
+      });
   }
 
   isInList(item: BggItem): boolean {

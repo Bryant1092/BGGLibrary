@@ -159,6 +159,25 @@ export class BggDataService {
   }
 
   /**
+   * Saves the "About" details files for these games on the phone, for the game pop-up offline
+   * (offline audit, 2026-12-16). Each file holds 1/32 of all games (~117 KB compressed), so this
+   * asks only for files not already saved (the service worker keeps them, ngsw-config
+   * "bgg-details"), one at a time, without reading them into memory. Returns how many it fetched.
+   */
+  async saveDetailsForOffline(bggIds: number[]): Promise<number> {
+    if (typeof caches === 'undefined') return 0;
+    const files = [...new Set(bggIds.filter(id => id > 0).map(id => id % CHUNKS))]
+      .map(n => new URL(`bgg/details/${n}.json`, document.baseURI).href);
+    let fetched = 0;
+    for (const url of files) {
+      if (!navigator.onLine) break;
+      if (await caches.match(url).catch(() => undefined)) continue;
+      try { const r = await fetch(url); await r.arrayBuffer(); if (r.ok) fetched++; } catch { break; }
+    }
+    return fetched;
+  }
+
+  /**
    * A game's full-size cover link from the small cover-link files, for "More like this" (2026-12-16):
    * the details files would cost ~290 KB each for one link. Null if unknown or offline.
    */

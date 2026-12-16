@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { deskManual } from '../util/desk-state';
-import { Observable, retry, tap, throwError, timeout, timer } from 'rxjs';
+import { defer, Observable, retry, tap, throwError, timeout, timer } from 'rxjs';
 import { DeskActivity } from './desk-activity.service';
 
 /**
@@ -21,6 +21,13 @@ const FAST_FAIL_MS = 9_000;
 const BACKOFF_MS = [1_500, 4_000];
 /** Longest Retry-After we'll honor; longer than this and the user is better off with saved data. */
 const MAX_RETRY_AFTER_MS = 30_000;
+/**
+ * An answer that took this long most likely came from the service worker's saved copy: it waits
+ * 8 s for Tabletop.Events (ngsw-config.json dataGroup "timeout": "8s"), then answers with what it
+ * saved, up to 7 days old, and the app can't otherwise tell (offline audit, 2026-12-16). A real
+ * answer that slow is rare; counting it as saved only greys statuses until a quick answer.
+ */
+const SAVED_ANSWER_MS = 7_500;
 /** Failed requests in a row (after retries) before the "Wi-Fi is struggling" bar shows. */
 const STRUGGLING_AFTER = 2;
 
@@ -40,7 +47,9 @@ export class NetworkHealth {
    * While true, AppComponent puts .bl-stale on <html> and every status pill turns grey
    * (styles.css), so an old "Available" can't pass for a live one (offline audit, 2026-12-16).
    */
-  readonly statusesStale = computed(() => !this.online() || this.struggling());
+  readonly statusesStale = computed(() => !this.online() || this.struggling() || this.answeredFromSaved());
+  /** The last Tabletop.Events answer took ~8 s, so it was probably a saved copy (SAVED_ANSWER_MS). */
+  readonly answeredFromSaved = signal(false);
   private failuresInARow = 0;
 
   constructor() {
@@ -53,6 +62,14 @@ export class NetworkHealth {
   ok(): void {
     this.failuresInARow = 0;
     if (this.struggling()) this.struggling.set(false);
+    if (this.answeredFromSaved()) this.answeredFromSaved.set(false);
+  }
+
+  /** An answer came, but slowly enough to be the service worker's saved copy (SAVED_ANSWER_MS). */
+  slowAnswer(): void {
+    this.failuresInARow = 0;
+    if (this.struggling()) this.struggling.set(false);
+    if (!this.answeredFromSaved()) this.answeredFromSaved.set(true);
   }
 
   failed(): void {
@@ -97,15 +114,20 @@ export function tteResilience(req: HttpRequest<unknown>, next: HttpHandlerFn): O
   // Phone offline too (offline audit, 2026-12-16): retries can't help, and 3 tries with backoff kept
   // screens loading for several seconds before showing saved data or the "not saved" message.
   const down = deskManual() || health.struggling() || !health.online();
-  return next(req).pipe(
+  // Each try is timed on its own (defer), so a quick answer after a retry still counts as live.
+  return defer(() => {
+    const started = Date.now();
+    return next(req).pipe(tap(event => {
+      if (!(event instanceof HttpResponse)) return;
+      if (Date.now() - started >= SAVED_ANSWER_MS) health.slowAnswer(); else health.ok();
+      desk.note(event.body);
+    }));
+  }).pipe(
     timeout(down ? FAST_FAIL_MS : ATTEMPT_TIMEOUT_MS),
     retry({
       count: down ? 0 : RETRIES,
       delay: (err, attempt) => retryable(err) ? timer(retryDelay(err, attempt)) : throwError(() => err),
     }),
-    tap({
-      next: event => { if (event instanceof HttpResponse) { health.ok(); desk.note(event.body); } },
-      error: err => { if (retryable(err)) health.failed(); },
-    }),
+    tap({ error: err => { if (retryable(err)) health.failed(); } }),
   );
 }

@@ -56,7 +56,9 @@ import { formatLibraryTime } from '../util/library-time';
         <!-- Grey statuses: .bl-stale (NetworkHealth.statusesStale), so old ones can't pass for live ones. -->
         <span><strong>You're offline.</strong> {{ offlineNote() }}</span>
       </div>
-    } @else if (health.struggling() && !desk.manual()) {
+    } @else if ((health.struggling() || health.answeredFromSaved()) && !desk.manual()) {
+      <!-- answeredFromSaved: Tabletop.Events answered only from the saved copy (~8 s), so statuses are
+           grey; say why (offline audit, 2026-12-16). -->
       <!-- Not while the desk-down switch is on: then requests fail because Tabletop.Events is
            down, not the phone's Wi-Fi (Nov 21 outage), and the desk bar below says so. -->
       <div class="bar" role="status">

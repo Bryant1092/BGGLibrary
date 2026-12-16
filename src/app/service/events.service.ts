@@ -254,8 +254,7 @@ export class EventsService {
   saveForOffline(convention: Convention | undefined, now = Date.now()): void {
     const id = convention?.tteConventionId;
     if (!convention || !id || !navigator.onLine) return;
-    const start = Date.parse(convention.days[0]?.date + 'T00:00:00-06:00');
-    if (!(start - now < PRESAVE_BEFORE_MS)) return;
+    if (!inOfflineSaveWindow(convention, now)) return;
     if (now - (readSaved(SAVED_PREFIX + id)?.at ?? 0) > PRESAVE_EVERY_MS) this.load(convention);
     if (now - (readSaved(EXHIBITORS_PREFIX + id)?.at ?? 0) > PRESAVE_EVERY_MS) this.loadExhibitors(convention);
   }
@@ -394,4 +393,13 @@ function writeSaved<T>(prefix: string, id: string, items: T[]): void {
     Object.keys(localStorage).filter(k => k.startsWith(prefix) && k !== prefix + id).forEach(k => localStorage.removeItem(k));
     localStorage.setItem(prefix + id, JSON.stringify({ at: Date.now(), items }));
   } catch { /* storage full or blocked: it loads live next time */ }
+}
+
+/**
+ * From two weeks before a convention until it ends (currentOrNextConvention never returns an
+ * ended one): when the app saves extra things for offline use (schedule, exhibitors, game details).
+ */
+export function inOfflineSaveWindow(convention: Convention | undefined, now = Date.now()): boolean {
+  const first = convention?.days[0]?.date;
+  return !!first && Date.parse(first + 'T00:00:00-06:00') - now < PRESAVE_BEFORE_MS;
 }
