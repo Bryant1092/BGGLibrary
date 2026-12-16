@@ -187,7 +187,7 @@ export function libraryOpenSince(now: number = Date.now()): number | null {
   return now >= opens && now < dayInstant(today, today.close) ? opens : null;
 }
 
-/** Library status badge for the header, or null when no convention is within 30 days. */
+/** Library status badge for the header, or null when no convention is known. */
 export function libraryStatus(now: number = Date.now()): LibraryStatus | null {
   // A convention day wins even after its final close, so the last afternoon
   // says "Closed for BGG.CON 2026" instead of jumping to the next convention.
@@ -199,12 +199,15 @@ export function libraryStatus(now: number = Date.now()): LibraryStatus | null {
   if (!today) {
     const first = convention.days[0];
     const days = daysBetween(todayKey, first.date);
-    // Far-off conventions aren't useful in the header.
-    if (days > 30) return null;
     const last = convention.days[convention.days.length - 1];
     const lastDay = monthDayFormatter.format(new Date(dayInstant(last, '12:00'))).split(' ')[1];
     const range = `${monthDayFormatter.format(new Date(dayInstant(first, '12:00')))}–${lastDay}`;
-    return { tone: 'upcoming', title: `${convention.name} · ${range}`, detail: days === 1 ? 'Starts tomorrow' : `Starts in ${days} days` };
+    // The next con's dates always show between cons; the countdown is added 30 days out (owner,
+    // 2026-12-16). Until then the badge was hidden, which read as broken after BGG.CON ended:
+    // "Starts in 162 days" is noise, but knowing the next dates is useful. Name on the first line,
+    // dates on the second: "BGG.Spring 2027 · May 27–31" on one line was cut off on phones.
+    const detail = days > 30 ? range : days === 1 ? `${range} · tomorrow` : `${range} · in ${days} days`;
+    return { tone: 'upcoming', title: convention.name, detail };
   }
 
   const opens = dayInstant(today, today.open);

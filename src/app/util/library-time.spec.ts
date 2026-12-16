@@ -111,7 +111,14 @@ describe('libraryStatus', () => {
   it('upcoming before the con', () => {
     const s = libraryStatus(dallas(2026, 11, 10, 12))!;
     expect(s.tone).toBe('upcoming');
-    expect(s.detail).toBe('Starts in 8 days');
+    expect(s.detail).toContain('in 8 days');
+  });
+
+  it('shows the next con dates without a countdown when it is more than 30 days away', () => {
+    const s = libraryStatus(dallas(2026, 9, 1, 12))!;
+    expect(s.tone).toBe('upcoming');
+    expect(s.title).toBe('BGG.CON 2026');
+    expect(s.detail).not.toContain('days');
   });
 });
 
