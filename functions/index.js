@@ -40,6 +40,7 @@ const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 const webpush = require('web-push');
 const { copyKey, matchCheckins, sameGameCopies } = require('./copies');
+const { publicPlayTimes, addPlayTime } = require('./play-bands');
 
 admin.initializeApp();
 
@@ -881,8 +882,7 @@ async function trackPlayTimes(db, con, base, recentCheckouts) {
   let changed = false;
   const add = (g, field, ms) => {
     const k = playKey(g);
-    const s = state.sums[k] || (state.sums[k] = { o: 0, on: 0, s: 0, sn: 0 });
-    s[field] += ms; s[field + 'n'] += 1;
+    addPlayTime(state.sums[k] || (state.sums[k] = { o: 0, on: 0, s: 0, sn: 0 }), field, ms);
     changed = true;
   };
 
@@ -957,11 +957,12 @@ async function trackPlayTimes(db, con, base, recentCheckouts) {
     return;
   }
 
-  // Public summary, per game: [avg minutes out, plays, avg minutes on the shelf, times].
-  const games = {};
-  for (const [k, s] of Object.entries(state.sums)) {
-    games[k] = [s.on ? Math.round(s.o / s.on / 60000) : 0, s.on, s.sn ? Math.round(s.s / s.sn / 60000) : 0, s.sn];
-  }
+  // Public summary per game (play-bands.js publicPlayTimes): averages, counts and time bands.
+  const games = publicPlayTimes(state.sums);
+  // Firestore refuses documents over 1 MiB. BGG.CON 2026 (2,609 games, no bands) was ~0.2 MB;
+  // bands add ~50 bytes a game. Warn well before the limit so there's time to trim.
+  const size = JSON.stringify(games).length;
+  if (size > 800_000) logger.warn(`play times document is getting large: ~${Math.round(size / 1000)} KB`);
   await db.doc(PLAY_STATE).set(state);
   await db.doc(PLAY_TIMES).set({ conId: con.id, conName: con.name, games, updatedAt: admin.firestore.Timestamp.fromMillis(Date.now()) });
   logger.info(`play times: ${Object.keys(games).length} games`);

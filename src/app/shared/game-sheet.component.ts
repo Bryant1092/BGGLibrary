@@ -10,13 +10,14 @@ import { BggService } from '../service/bgg.service';
 import { parseTteDate } from '../util/time-ago';
 import { ToastService } from '../service/toast.service';
 import { BggItem } from '../model/bgg.model';
-import { dueInfo, formatLibraryDate, formatLibraryTime, shortDuration } from '../util/library-time';
+import { countedBetween, dueInfo, formatLibraryDate, formatLibraryTime, shortDuration } from '../util/library-time';
 import { bggUrl, checkedInText, howToPlayUrl, minutesText, playersText, shelfText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { gameNotice } from '../util/game-notice';
 import { MapService } from '../service/map.service';
 import { DeskActivity } from '../service/desk-activity.service';
-import { ConPlayTimesService, PLAY_MIN_SAMPLES } from '../service/con-play-times.service';
+import { PlayHistoryService } from '../service/play-history.service';
+import { expectedTotal } from '../util/play-estimate';
 import { IconComponent } from './icon.component';
 import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
@@ -119,7 +120,6 @@ const LONG_TITLE = 30;
     .cond small { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--bl-muted); }
     .cond span { font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
     /* Fine print in the This con box (which average "Often back sooner" uses). */
-    .cond .muted-note { font-size: 13px; line-height: 18px; color: var(--bl-muted); }
     /* ---- BoardGameGeek (2026-12-15) ---- */
     .cover-btn { flex: none; padding: 0; border: 0; background: none; border-radius: 14px; cursor: zoom-in; position: relative; }
     /* Sharp cover (2026-12-15): BGG's original laid over the 100 px thumbnail and faded in once loaded. */
@@ -376,27 +376,28 @@ const LONG_TITLE = 30;
       }
 
       <!--
-        This con's real numbers (ConPlayTimesService), with how many plays they come from and
-        when the server last updated them, so it's clear how much to trust them. "Often back
-        sooner" above switches to this con's average at PLAY_MIN_SAMPLES plays.
+        Typical play times (PlayHistoryService, 2026-12-16): this game at past cons of this
+        season plus this con as it happens, steadied by similar games while it has few plays.
+        The line above says how many plays they come from, so it's clear how much to trust them.
+        Only shown when the game has numbers of its own: "similar games take about 1 hr" alone
+        reads as a fact about this game.
       -->
-      @if (conStats(); as s) {
-        <!-- Plain facts, so no box: the bordered and amber boxes stay for things that change your plans. -->
-        <div class="cond quiet" role="note">
-          <bl-icon name="clock" [size]="22" />
-          <div>
-            <small>This con{{ s.updatedAt ? ' · updated ' + time(s.updatedAt) : '' }}</small>
-            @if (s.plays) {
-              <span>Out about <strong>{{ dur(s.outMinutes) }}</strong> per checkout ({{ s.plays }} {{ s.plays === 1 ? 'play' : 'plays' }})</span>
-            }
-            @if (s.shelfTimes) {
-              <span>Back on the shelf about <strong>{{ dur(s.shelfMinutes) }}</strong> before someone takes it ({{ s.shelfTimes }}×)</span>
-            }
-            @if (game().is_checked_out && !usingConAverage()) {
-              <span class="muted-note">"Often back sooner" uses the library's all-time average until this con has {{ minSamples }} plays.</span>
-            }
+      @if (playEstimate(); as p) {
+        @if (p.out?.plays || p.shelf) {
+          <!-- Plain facts, so no box: the bordered and amber boxes stay for things that change your plans. -->
+          <div class="cond quiet" role="note">
+            <bl-icon name="clock" [size]="22" />
+            <div>
+              <small>{{ playSourceText() }}</small>
+              @if (p.out?.plays) {
+                <span>Usually out about <strong>{{ dur(p.out!.minutes) }}</strong> per checkout</span>
+              }
+              @if (p.shelf) {
+                <span>Usually on the shelf about <strong>{{ dur(p.shelf.minutes) }}</strong> before someone takes it</span>
+              }
+            </div>
           </div>
-        </div>
+        }
       }
 
       <!--
@@ -894,21 +895,36 @@ export class GameSheetComponent {
   minutes = computed(() => minutesText(this.game()));
   /** "90–120m" in the narrow tile; "3–6 hr" from 2 hours up (minutesText). */
   tileMinutes = computed(() => this.minutes().replace(' min', 'm'));
-  /** This con's time out / on the shelf for this game (null until it has any). */
-  conStats = computed(() => this.playTimes.statsFor(this.game()));
+  private playHistory = inject(PlayHistoryService);
+  /** Typical time out / on the shelf (null until the history files load). */
+  playEstimate = computed(() => this.playHistory.estimateFor(this.game()));
   /**
-   * "Often back sooner, around …" uses this con's own average once the game has
-   * PLAY_MIN_SAMPLES plays; until then the library's all-time average (owner's request).
+   * For a copy that's out: likely total time out, given how long it's been out already
+   * (util/play-estimate.ts expectedTotal). undefined = no history loaded, so dueInfo falls back
+   * to the library's all-time average; null = out longer than almost every play, no guess.
    */
-  usingConAverage = computed(() => (this.conStats()?.plays ?? 0) >= PLAY_MIN_SAMPLES && this.conStats()!.outMinutes > 0);
-  due = computed(() => dueInfo(
-    this.usingConAverage() ? { ...this.game(), average_seconds_checked_out: this.conStats()!.outMinutes * 60 } : this.game(),
-    this.now()));
-  private playTimes = inject(ConPlayTimesService);
-  readonly minSamples = PLAY_MIN_SAMPLES;
-  /** "1h 20m" / "25 min" for the This con box. */
+  private expectedOutMs = computed(() => {
+    const g = this.game(), est = this.playEstimate()?.out;
+    const out = parseTteDate(g.last_checkout_date)?.getTime();
+    if (!g.is_checked_out || !est || !out) return undefined;
+    const total = expectedTotal(est, countedBetween(out, this.now()) / 60_000);
+    return total == null ? null : total * 60_000;
+  });
+  due = computed(() => dueInfo(this.game(), this.now(), this.expectedOutMs()));
+  /** "From 6 plays this con and 8 at past cons + similar games · updated 3:40 PM". */
+  playSourceText = computed(() => {
+    const p = this.playEstimate();
+    if (!p?.out?.plays) return 'Play times';
+    const plays = (n: number) => `${n} ${n === 1 ? 'play' : 'plays'}`;
+    const parts = [p.playsNow ? `${plays(p.playsNow)} this con` : '', p.playsBefore ? `${plays(p.playsBefore)} at past cons` : ''].filter(Boolean);
+    // Few plays of its own: say the number leans on similar games too.
+    const similar = p.out.basis === 'mixed' ? ' + similar games' : '';
+    return `From ${parts.join(' and ')}${similar}${p.updatedAt ? ' · updated ' + this.time(p.updatedAt) : ''}`;
+  });
+  /** "1h 20m" / "25 min" for the play times box. */
   dur(minutes: number): string {
-    return minutes < 60 ? `${Math.max(1, minutes)} min` : shortDuration(minutes * 60_000);
+    // Estimates from an hour up are rounded to 5 minutes: "3h 16m" suggests a precision they don't have.
+    return minutes < 60 ? `${Math.max(1, minutes)} min` : shortDuration(Math.round(minutes / 5) * 5 * 60_000);
   }
   private bggService = inject(BggService);
   /** All copies of this game (BggService.copiesOf); null while loading or if it failed. */

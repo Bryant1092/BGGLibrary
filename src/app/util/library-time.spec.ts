@@ -1,4 +1,4 @@
-import { countdownText, dueInfo, formatDeadline, libraryStatus, prizePickupDeadline, shortDuration } from './library-time';
+import { countdownText, countedBetween, dueInfo, formatDeadline, libraryStatus, prizePickupDeadline, shortDuration } from './library-time';
 
 /**
  * Library hours, due times and prize deadlines for BGG.CON 2026 (src/app/config/conventions.ts):
@@ -135,5 +135,36 @@ describe('durations', () => {
     expect(countdownText(10_000)).toBe('1 min');
     expect(countdownText(239 * 60_000 + 1)).toBe('4h');
     expect(countdownText(227 * 60_000)).toBe('3h 47m');
+  });
+});
+
+// Play-time history (2026-12-16): how long a game has been out, counted like the server does.
+describe('countedBetween', () => {
+  it('counts plain daytime hours in full', () => {
+    expect(countedBetween(dallas(2026, 11, 19, 13), dallas(2026, 11, 19, 15, 30))).toBe(150 * 60_000);
+  });
+  it('leaves out midnight to 8 AM', () => {
+    // 10 PM -> 9 AM next day: 2 h before midnight + 1 h after 8 AM.
+    expect(countedBetween(dallas(2026, 11, 19, 22), dallas(2026, 11, 20, 9))).toBe(3 * 3600_000);
+  });
+  it('is 0 inside the uncounted hours or for a backwards range', () => {
+    expect(countedBetween(dallas(2026, 11, 20, 1), dallas(2026, 11, 20, 7))).toBe(0);
+    expect(countedBetween(dallas(2026, 11, 20, 9), dallas(2026, 11, 20, 8))).toBe(0);
+  });
+});
+
+describe('dueInfo with a play-time estimate', () => {
+  const game = (out: number) => ({ is_checked_out: 1, last_checkout_date: tte(out), average_seconds_checked_out: 3 * 3600, custom_fields: { Location: 'B' } });
+  it('uses the estimate instead of the all-time average', () => {
+    const out = dallas(2026, 11, 19, 13);
+    expect(dueInfo(game(out), out + 60_000, 50 * 60_000)!.soonerAt).toBe(dallas(2026, 11, 19, 13, 50));
+  });
+  it('skips the overnight hours when adding the estimate', () => {
+    const out = dallas(2026, 11, 19, 23, 30);
+    expect(dueInfo(game(out), out + 60_000, 60 * 60_000)!.soonerAt).toBe(dallas(2026, 11, 20, 8, 30));
+  });
+  it('shows no time when the estimate says there is no honest guess (null)', () => {
+    const out = dallas(2026, 11, 19, 13);
+    expect(dueInfo(game(out), out + 60_000, null)!.soonerAt).toBeUndefined();
   });
 });

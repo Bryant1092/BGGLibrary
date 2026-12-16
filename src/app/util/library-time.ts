@@ -234,7 +234,7 @@ export function libraryStatus(now: number = Date.now()): LibraryStatus | null {
  * Adds checkout time, skipping midnight to 8 AM Dallas time, which the
  * library rules say doesn't count toward the due time.
  */
-function addCountedTime(startMs: number, durationMs: number): number {
+export function addCountedTime(startMs: number, durationMs: number): number {
   let t = startMs;
   let left = durationMs;
   for (let i = 0; i < 30 && left > 0; i++) {
@@ -250,6 +250,29 @@ function addCountedTime(startMs: number, durationMs: number): number {
     t = midnight;
   }
   return t;
+}
+
+/**
+ * Time between two instants without midnight to 8 AM Dallas time (2026-12-16): how long a game
+ * has been out the way the server counts play times (functions/index.js openMs), so it can be
+ * compared with them.
+ */
+export function countedBetween(fromMs: number, toMs: number): number {
+  if (!(toMs > fromMs)) return 0;
+  // Day by day: skip to 8 AM if in the uncounted hours, then count up to midnight (or the end).
+  let counted = 0, t = fromMs;
+  for (let i = 0; i < 60 && t < toMs; i++) {
+    const w = wallClock(t);
+    if (w.h < LIBRARY_RULES.uncountedUntilHour) {
+      t = Math.min(toMs, fromWallClock(w.y, w.m, w.d, LIBRARY_RULES.uncountedUntilHour));
+      continue;
+    }
+    const midnight = fromWallClock(w.y, w.m, w.d + 1);
+    const end = Math.min(toMs, midnight);
+    counted += end - t;
+    t = end;
+  }
+  return counted;
 }
 
 export interface DueInfo {
@@ -284,7 +307,7 @@ export interface DueInput {
  * library's final closing time for the convention. Returns null for games
  * that are available or have no checkout time.
  */
-export function dueInfo(game: DueInput, now: number = Date.now()): DueInfo | null {
+export function dueInfo(game: DueInput, now: number = Date.now(), expectedOutMs?: number | null): DueInfo | null {
   if (!game.is_checked_out) return null;
   const checkedOut = parseTteDate(game.last_checkout_date);
   if (!checkedOut) return null;
@@ -317,7 +340,15 @@ export function dueInfo(game: DueInput, now: number = Date.now()): DueInfo | nul
 
   let soonerAt: number | undefined;
   const averageMs = (game.average_seconds_checked_out || 0) * 1000;
-  if (averageMs > 0) {
+  if (expectedOutMs !== undefined) {
+    // From the play-time history (util/play-estimate.ts, 2026-12-16): open-hours minutes, so
+    // they're added skipping midnight to 8 AM. null = no honest guess (out longer than almost
+    // every play), so no line at all rather than the all-time average.
+    if (expectedOutMs) {
+      const estimate = Math.round(addCountedTime(checkedOutAt, expectedOutMs) / (5 * MINUTE)) * 5 * MINUTE;
+      if (estimate > now && estimate < dueAt) soonerAt = estimate;
+    }
+  } else if (averageMs > 0) {
     // The average includes overnight time, so it's only shown when it lands
     // before the due time and while the library is open.
     const estimate = Math.round((checkedOutAt + averageMs) / (5 * MINUTE)) * 5 * MINUTE;

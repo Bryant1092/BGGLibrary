@@ -34,7 +34,8 @@
           "/icons/icon-72x72.png",
           "/bgg/powered-by-bgg.svg",
           "/bgg/powered-by-bgg-dark.svg",
-          "/con-top/*.json"
+          "/con-top/*.json",
+          "/con-times/*.json"
         ]
       }
     },

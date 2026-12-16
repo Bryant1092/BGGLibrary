@@ -255,8 +255,8 @@ The `checks` job in `deploy-pages.yml` runs first; the deploy only starts if it 
 | Lint (TypeScript + templates, incl. accessibility rules) | `npm run lint` | **Yes**: every rule is an error (0 warnings since Dec 15, 2026). No `any`: loose Tabletop.Events JSON is typed in `src/app/model/tte.model.ts`. |
 | Build (TypeScript `strict`, `strictTemplates`) | `ng build` in the deploy job | Yes |
 | Functions syntax | `node --check functions/index.js` | Yes (and `deploy-firebase.yml` also checks the file loads) |
-| Functions tests | `node --test "functions/test/*.test.js"` | Yes (8 tests for bells on any copy) |
-| Unit tests | `npx ng test --watch=false --browsers=ChromeHeadless` | **Yes** (since Dec 15, 2026): 90 tests, all passing, covering prize parsing and deadlines, library hours and due times, status wording during desk outages, filters, notification titles, `BggService` sharing, row wording, dining hours, BGG helpers and the 404 page |
+| Functions tests | `node --test "functions/test/*.test.js"` | Yes (17 tests: bells on any copy, play-time bands) |
+| Unit tests | `npx ng test --watch=false --browsers=ChromeHeadless` | **Yes** (since Dec 15, 2026): 146 tests, all passing, covering prize parsing and deadlines, library hours and due times, status wording during desk outages, filters, notification titles, `BggService` sharing, row wording, dining hours, BGG helpers and the 404 page |
 | Security audit of dependencies | `npm audit --omit=dev --audit-level=high` (app and `functions/`) | **No, report only**: on 2026-11-20 the app had 25 known issues (2 critical, 9 high) and the server 8 moderate. Dec 15, 2026: 16 (1 critical, 10 high) after the safe fixes and Angular 19.2.25; the rest need Angular 20+ and Firebase 12+ |
 
 **Secrets** are not checked by the deploy: GitHub **secret scanning with push protection** is on
@@ -276,7 +276,7 @@ All in `functions/index.js`; details in [ARCHITECTURE.md](ARCHITECTURE.md#server
 | Function | When | Does |
 |---|---|---|
 | `checkWatchedGames` | every 1 min (was 2 min until Nov 21, 7:55 PM; one run at a time) | "Game is back" push for bells; event reminders. Library part paused 2–7 AM Dallas time. |
-| `checkPrizeDrawings` | every 10 min | Prize-drawing win alerts by badge number; tracks "Most played this con" and this con's average time out / on the shelf per game (`meta/conPlayTimes`). |
+| `checkPrizeDrawings` | every 10 min | Prize-drawing win alerts by badge number; tracks "Most played this con" and this con's average time out / on the shelf per game, plus time bands from Dec 16, 2026 (`meta/conPlayTimes`, `functions/play-bands.js`). Saved after each con with `scripts/save-con-times.mjs`. |
 | `syncWatchIndex` | on each bell change | Keeps the one-document bell summary (`meta/watchIndex`) in step. |
 
 ```bash
@@ -567,7 +567,9 @@ them before building.
       field, dates and checkout total, and "#1 · 82 checkouts" on each row. The live card's "See
       all" opens it on "This con (live)"; the old "This con" sort option is gone. **After each con,
       before the next one's library opens:** `node scripts/save-con-top.mjs` (saves the final top
-      100 from `meta/conCheckouts` to `public/con-top/`), then commit and deploy. BGG.CON 2026 is
+      100 from `meta/conCheckouts` to `public/con-top/`) **and** `node scripts/save-con-times.mjs` (adds
+      the con's play times from `meta/conPlayTimes` to its season in `public/con-times/`, keeping a copy
+      in `data/con-times/`), then commit and deploy. BGG.CON 2026 is
       saved (Dec 16). Original design notes:
       (designed Dec 14–15 2026; the owner likes the direction). Save each
       con's final "Most played this con" top 100 and let people switch between cons.
@@ -662,6 +664,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | **Play times that build up con after con**: the game pop-up's "Usually out about 1h 20m per checkout" and "Usually on the shelf about 25 min" now add this game's numbers from every past con of the same season (BGG.CON = Fall, BGG.Spring = Spring, kept apart; the other season counts half) to this con's as it happens, so a game no longer starts from zero each con. A game with only 1–2 checkouts is steadied by similar games (same BGG play time and weight range), and the line says so ("From 1 play at past cons + similar games"). "Often back sooner, around …" for a copy that's out takes into account how long it's been out already. The server now also counts checkouts in time bands (under 30 min, 30–60, … 10 h+) so from the next con the typical time is the median, which a few games left out for 9 hours can't drag up. History files: `public/con-times/` (saved with `scripts/save-con-times.mjs`, BGG.CON 2026 saved); math in `util/play-estimate.ts` |
 | Dec 16 | Venue map stays sharp zoomed in: the map is only marked “moving” (`will-change: transform`) during a gesture, so ~0.2 s after you stop, Safari redraws labels, numbers, icons and the floor drawing at the new zoom instead of stretching the first picture (labels were blurry and pixelated at max zoom on iPhone) |
 | Dec 16 | Spring map: Wildcatters (Ground) keeps its south-west corner (it was cut along Aviators Hall's wall line past where that wall ends; `trimFrom` in `build-floors-dfw.mjs`); room cards without a description no longer start with “·” |
 | Dec 16 | Spring map: the Stinson Room (Lobby) and Aviators B (Ground) outlines follow their curved walls; they were cut straight across because the PDF converter kept only each curve's end point (fixed in `scripts/venue-maps/pdf2svg.mjs` and `build-floors-dfw.mjs`, so future map builds get curves right) |
