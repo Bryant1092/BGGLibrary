@@ -662,6 +662,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | Spring map: Wildcatters (Ground) keeps its south-west corner (it was cut along Aviators Hall's wall line past where that wall ends; `trimFrom` in `build-floors-dfw.mjs`); room cards without a description no longer start with “·” |
 | Dec 16 | Spring map: the Stinson Room (Lobby) and Aviators B (Ground) outlines follow their curved walls; they were cut straight across because the PDF converter kept only each curve's end point (fixed in `scripts/venue-maps/pdf2svg.mjs` and `build-floors-dfw.mjs`, so future map builds get curves right) |
 | Dec 16 | Venue maps filed by event, not year: “BGG.CON Fall” (Hyatt Regency Dallas) and “BGG.CON Spring” (Hyatt Regency DFW Airport). `config/venues.ts` matches every BGG.CON / BGG.Spring to its map and dining list, so BGG.CON 2027 and later get the Fall map with no renaming |
 | Dec 16 | Venue map: the temporary con switcher is off (`SHOW_MAP_SWITCHER = false`), so only the upcoming con's map shows (BGG.Spring 2027) |

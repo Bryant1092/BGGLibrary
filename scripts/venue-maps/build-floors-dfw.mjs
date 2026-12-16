@@ -178,6 +178,20 @@ add('G', 'developers', 'Quiet games', 'Developers', 'quiet', S(3, 13));
 // side with `ref`. Checked with an overlap test over every pair of rooms on each floor (all zero).
 const trim = (id, line, ref) => { const r = rooms.find(q => q.id === id); r.poly = clip(r.poly, line, ref).map(p => p.map(v => Math.round(v * 10) / 10)); };
 const setPoly = (id, poly) => { rooms.find(q => q.id === id).poly = poly; };
+/**
+ * Like trim, but only where the neighbouring wall is: corners from x = xFrom eastward that cross
+ * the line move onto it (straight up or down); the rest of the room keeps its own shape. trim cuts
+ * along the whole line, which sliced off Wildcatters' south-west corner, where it reaches lower
+ * than Aviators Hall's north wall (owner, 2026-12-16).
+ */
+const trimFrom = (id, [ax, ay, bx, by], ref, xFrom) => {
+  const r = rooms.find(q => q.id === id);
+  const yAt = x => ay + (by - ay) * (x - ax) / (bx - ax);
+  const keepAbove = ref[1] < yAt(ref[0]);
+  r.poly = r.poly.map(([x, y]) => x >= xFrom && (keepAbove ? y > yAt(x) : y < yAt(x)) ? [x, Math.round(yAt(x) * 10) / 10] : [x, y]);
+  // A corner moved onto one already there would repeat: keep one.
+  r.poly = r.poly.filter((p, i) => i === 0 || p[0] !== r.poly[i - 1][0] || p[1] !== r.poly[i - 1][1]);
+};
 // 11th floor: walls between the side-by-side rooms, and the dashed dividers on the east side.
 trim('r1105', V(259.24), [300, 400]);   // wall with 1103
 trim('r1106', V(258.83), [300, 480]);   // wall with 1104
@@ -194,7 +208,8 @@ trim('hobby', V(177.5), [190, 590]);
 trim('ladybird', V(171.5), [185, 632]);
 trim('mckee', V(171.5), [185, 652]);
 // (0.4 units above Aviators' wall line, so rounding can't leave a sliver.)
-trim('wildcatters', [96.6, 510.9, 151.2, 502.0], [80, 500]);
+// Only east of x 96.5: west of there Wildcatters reaches below Aviators' wall line (trimFrom).
+trimFrom('wildcatters', [96.6, 510.9, 151.2, 502.0], [80, 500], 96.5);
 trim('harvesters', [96.6, 510.9, 151.2, 502.0], [125, 490]);
 trim('developers', [131.47, 437.76, 133.58, 460.42], [110, 450]);
 trim('lonestar', V(304), [340, 600]);

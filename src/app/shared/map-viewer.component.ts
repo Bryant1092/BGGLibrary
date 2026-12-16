@@ -867,7 +867,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       const floors = [...new Set(rooms.map(r => r.floor))];
       const sameUse = rooms.every(r => r.name === first.name);
       const title = this.selectionLabel() || (sameUse ? first.name : rooms.map(r => r.sub.split(' · ')[0]).join(', '));
-      const where = [...new Set(rooms.map(r => r.sub.split(' · ')[0]))].join(' · ') + (floors.length === 1 ? ' · ' + floorName(floors[0]) : '');
+      // Empty parts left out (2026-12-16): a room with no description (Wildcatters) read "· Ground level".
+      const where = [...new Set(rooms.map(r => r.sub.split(' · ')[0]))].filter(Boolean)
+        .concat(floors.length === 1 ? [floorName(floors[0])] : []).join(' · ');
       if (first.id === 'hallA' && rooms.length === 1) actions.push({ label: 'See the booths', run: () => this.zoomToHall() });
       if (tte.length && this.service.onEventsHere) actions.push({ label: 'Events here', run: () => { this.service.onEventsHere?.(tte[0]); this.close(); } });
       // One room: "Meet me here" (several selected, e.g. My events, isn't one spot to meet at).
