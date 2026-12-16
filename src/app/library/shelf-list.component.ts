@@ -10,7 +10,7 @@ import { IconComponent } from '../shared/icon.component';
 import { InViewDirective } from '../shared/in-view.directive';
 import { SheetComponent } from '../shared/sheet.component';
 import { ThumbComponent } from '../shared/thumb.component';
-import { playTimeText, statusText } from '../util/game-format';
+import { playTimeText, shelfKey, shelfLetterOf, statusText } from '../util/game-format';
 import { LocalSearchService } from '../service/local-search.service';
 import { RowFactsComponent } from '../shared/row-facts.component';
 import { isHotGame } from '../util/hot-games';
@@ -22,20 +22,8 @@ const MORE_ROWS = 80;
 /** Racks and bins this long get the letter index; letter shelves are already one letter. */
 const INDEX_MIN_GAMES = 100;
 
-/**
- * "A"–"Z", or "#" for digits and anything else, the way the library files games:
- * ignoring leading punctuation ("¡Adiós" → A) and a leading A/An/The ("A Carnivore
- * Did It!" → C). Matches sortKey() in scripts/build-shelf-index.mjs.
- */
-function letterOf(name: string): string {
-  const c = shelfKey(name).charAt(0).toUpperCase();
-  return c >= 'A' && c <= 'Z' ? c : '#';
-}
-
-/** The name as the shelf orders it (see letterOf). */
-function shelfKey(name: string): string {
-  return name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^[^a-z0-9]+/i, '').replace(/^(the|an|a)s+/i, '').toLowerCase();
-}
+/** "A"–"Z" or "#", the way the library files games (util/game-format.ts shelfLetterOf). */
+const letterOf = shelfLetterOf;
 
 const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 

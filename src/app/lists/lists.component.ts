@@ -27,7 +27,7 @@ import { InstallService } from '../service/install.service';
 import { Friend, FriendsService } from '../service/friends.service';
 import { ThumbComponent } from '../shared/thumb.component';
 import { dueInfo, shortDuration } from '../util/library-time';
-import { checkedInText, fitsPlayers, fitsPlayTime, minutesText, PLAY_TIME_CHOICES, PlayTimeChoice, playersFilterText, playersText, shelfText, statusText } from '../util/game-format';
+import { checkedInText, fitsPlayers, fitsPlayTime, minutesText, PLAY_TIME_CHOICES, PlayTimeChoice, playersFilterText, playersText, shelfKey, shelfLetterOf, shelfText, statusText } from '../util/game-format';
 import { PlayFiltersComponent } from '../shared/play-filters.component';
 import { GameDetailsCache } from '../service/game-details-cache';
 import { isHotGame } from '../util/hot-games';
@@ -50,7 +50,10 @@ interface ListRow {
   failed: boolean;
   shelf: string;
   /** Badge text size by length: 'short' (1–2), 'mid' (NEW), 'long' (CARD RACK…). */
-  shelfFit: 'short' | 'mid' | 'long';
+  shelfFit: 'short' | 'mid' | 'long' | 'two';
+  /** Shelves filed A–Z inside (NEW and the card racks): the short shelf name over the game's letter. */
+  badgeTop: string;
+  badgeLetter: string;
   /** The shelf as the badge shows it (shelfBadgeText). */
   badgeShelf: string;
   status: string;
@@ -219,7 +222,8 @@ export class ListsComponent implements OnInit, OnDestroy {
       const item = details.get(game.id!);
       const shelf = item ? shelfText(item) : '';
       return {
-        game, item, failed: failed.has(game.id!), shelf, shelfFit: shelf.length <= 2 ? 'short' : shelf.length === 3 ? 'mid' : 'long', badgeShelf: shelfBadgeText(shelf),
+        game, item, failed: failed.has(game.id!), shelf, shelfFit: LETTERED_SHELVES[shelf.toUpperCase()] ? 'two' : shelf.length <= 2 ? 'short' : shelf.length === 3 ? 'mid' : 'long', badgeShelf: shelfBadgeText(shelf),
+        badgeTop: LETTERED_SHELVES[shelf.toUpperCase()] ?? '', badgeLetter: LETTERED_SHELVES[shelf.toUpperCase()] ? shelfLetterOf(game.name || '') : '',
         liked: reaction.liked ?? null, buy: !!reaction.buy,
         checkedIn: item ? checkedInText(item, now) : '',
         status: item ? statusText(item, now) : '',
@@ -265,7 +269,9 @@ export class ListsComponent implements OnInit, OnDestroy {
     const rows = this.playRows().filter(r => f === 'all' || (f === 'toplay' && !r.game.played) || (f === 'liked' && r.liked === true) || (f === 'buy' && r.buy));
     const splitPlayed = f === 'all';
     const active = splitPlayed ? rows.filter(r => !r.game.played) : rows;
-    const available = active.filter(r => r.item && !r.item.is_checked_out).sort((a, b) => shelfWalkOrder(a.shelf) - shelfWalkOrder(b.shelf) || byName(a, b));
+    const available = active.filter(r => r.item && !r.item.is_checked_out).sort((a, b) => shelfWalkOrder(a.shelf) - shelfWalkOrder(b.shelf)
+      // Within a shelf, the order it's filed in ("The Crew" under C), so the list reads the way you walk it.
+      || shelfKey(a.game.name || '').localeCompare(shelfKey(b.game.name || '')));
     const out = active.filter(r => r.item?.is_checked_out).sort((a, b) => a.dueAt - b.dueAt || byName(a, b));
     const unknown = active.filter(r => !r.item).sort(byName);
     const played = splitPlayed ? this.playedRows() : [];
@@ -285,7 +291,7 @@ export class ListsComponent implements OnInit, OnDestroy {
     const reactions = this.reactions.byGame();
     const removed: ListRow[] = this.playedHistory().filter(h => !ids.has(h.id)).map(h => {
       const reaction = reactions.get(h.id!) || {};
-      return { game: { ...h, played: true }, failed: false, shelf: '', shelfFit: 'short', badgeShelf: '', status: '', hot: false,
+      return { game: { ...h, played: true }, failed: false, shelf: '', shelfFit: 'short', badgeShelf: '', badgeTop: '', badgeLetter: '', status: '', hot: false,
         players: '', minutes: '', dueAt: Infinity, liked: reaction.liked ?? null, buy: !!reaction.buy, checkedIn: '', historyOnly: true };
     });
     const newest = (a: ListRow, b: ListRow) => (when.get(b.game.id) || 0) - (when.get(a.game.id) || 0)
@@ -780,6 +786,14 @@ export class ListsComponent implements OnInit, OnDestroy {
  * the same reason: walk the floor once instead of back and forth.
  */
 const WALK_FIRST = ['NEW', 'CARD RACK NEW', 'CARD RACK', 'OVERSIZED', 'FLUXX BIN', '#'];
+
+/**
+ * Shelves filed A–Z inside (owner, 2026-12-16): NEW (~1,000 games) and the card racks. Their
+ * badge shows the game's letter under a short shelf name, like an aisle and bay, so you go
+ * straight to the right stretch of a long shelf. Short names because "CARD RACK NEW" plus a letter
+ * doesn't fit the 56 pt badge (measured); screen readers get the full name.
+ */
+const LETTERED_SHELVES: Record<string, string> = { 'NEW': 'NEW', 'CARD RACK': 'RACK', 'CARD RACK NEW': 'NEW RACK' };
 export function shelfWalkOrder(shelf: string): number {
   const s = (shelf || '').trim().toUpperCase();
   const first = WALK_FIRST.indexOf(s);

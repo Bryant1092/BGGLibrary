@@ -107,7 +107,13 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   https://claude.ai/artifact/DSwHCP2jZh8FHx4inVQSXf
 - **My Lists "Available now" order: NEW, card racks, then A–Z** (Dec 16, 2026): NEW, CARD RACK
   NEW, CARD RACK, OVERSIZED, FLUXX BIN, #, A–Z. New games are played first, and the small groups
-  would get lost below a long A–Z list (`shelfWalkOrder` in `lists.component.ts`).
+  would get lost below a long A–Z list (`shelfWalkOrder` in `lists.component.ts`). Within a shelf,
+  games are in filing order ("The Crew" under C).
+- **Lettered shelf badges on My Lists** (Dec 16, 2026): NEW and both card racks are filed A–Z
+  inside, so their badge shows a short shelf name over the game's letter, like aisle and bay:
+  NEW · F, RACK · M (CARD RACK), NEW RACK · W (CARD RACK NEW). Short names because the full
+  "CARD RACK NEW" plus a letter doesn't fit the 56 pt badge (measured). Screen readers hear the
+  full name and the letter.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started

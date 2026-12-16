@@ -48,6 +48,25 @@ export function fitsPlayTime(game: Pick<BggItem, 'max_play_time'>, choice: PlayT
 }
 
 /** "30–45" minutes (or "30"). */
+/**
+ * The name as the library files it on a shelf: accents, leading punctuation and a leading
+ * "The", "A" or "An" ignored ("¡Adiós Calavera!" and "The Crew" file under A and C). Must
+ * match sortKey() in scripts/build-shelf-index.mjs.
+ *
+ * Moved here 2026-12-16 from shelf-list.component.ts, whose copy had lost a backslash
+ * (`s+` for `\s+`), so it never skipped "The": the Browse a shelf letters put "The Crew"
+ * under T while the shelf files it under C.
+ */
+export function shelfKey(name: string): string {
+  return name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^[^a-z0-9]+/i, '').replace(/^(the|an|a)\s+/i, '').toLowerCase();
+}
+
+/** The letter a game is filed under on an A–Z shelf ("#" for numbers and other characters). */
+export function shelfLetterOf(name: string): string {
+  const c = shelfKey(name).charAt(0).toUpperCase();
+  return c >= 'A' && c <= 'Z' ? c : '#';
+}
+
 /** Play time with its unit: "30–45 min", or "3–6 hr" from 2 hours up (playTimeText). */
 export function minutesText(game: Pick<BggItem, 'min_play_time' | 'max_play_time'>): string {
   return playTimeText(Number(game.min_play_time) || 0, Number(game.max_play_time) || 0);

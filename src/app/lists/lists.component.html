@@ -196,8 +196,14 @@
             @if (row.historyOnly) {
               <!-- History only: no copy on the list to find on a shelf. -->
             } @else if (row.item) {
-              <span class="bl-shelf-badge" [class.out]="e.out" [class.mid]="row.shelfFit === 'mid'" [class.long]="row.shelfFit === 'long'">
-                <span class="visually-hidden">Shelf</span><strong [attr.aria-label]="row.shelf">{{ row.badgeShelf }}</strong>
+              <span class="bl-shelf-badge" [class.out]="e.out" [class.mid]="row.shelfFit === 'mid'" [class.long]="row.shelfFit === 'long'" [class.two]="row.shelfFit === 'two'">
+                @if (row.badgeTop) {
+                  <!-- NEW and the card racks are filed A–Z: short shelf name over the game's letter. -->
+                  <span class="visually-hidden">Shelf {{ row.shelf }}, letter {{ row.badgeLetter }}</span>
+                  <small aria-hidden="true">{{ row.badgeTop }}</small><strong aria-hidden="true">{{ row.badgeLetter }}</strong>
+                } @else {
+                  <span class="visually-hidden">Shelf</span><strong [attr.aria-label]="row.shelf">{{ row.badgeShelf }}</strong>
+                }
               </span>
             } @else {
               <span class="bl-shelf-badge" [class.bl-skel]="!row.failed"><span class="visually-hidden">Shelf</span><strong>?</strong></span>

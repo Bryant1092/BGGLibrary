@@ -398,6 +398,10 @@ body {
    No pin inside since 2026-12-16 (the column is labeled "Shelf" in the section header), so the
    letters are bigger and the badge is square again. */
 .bl-shelf-badge.mid strong { font-size: 18px; line-height: 20px; letter-spacing: .02em; }
+/* NEW / RACK / NEW RACK over the game's letter (measured to fit with room, 2026-12-16). */
+.bl-shelf-badge.two { padding: 4px 2px; box-sizing: border-box; }
+.bl-shelf-badge.two small { font-size: 10px; font-weight: 800; line-height: 11px; letter-spacing: .02em; text-transform: none; }
+.bl-shelf-badge.two strong { font-size: 22px; line-height: 23px; }
 .bl-shelf-badge.long strong { font-size: 12px; line-height: 13px; padding: 0 3px; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }
 
 /* "Notify me when it's back" bell on checked-out games: orange when on, grey when off. */
