@@ -15,6 +15,8 @@ import { LocalSearchService } from '../service/local-search.service';
 import { RowFactsComponent } from '../shared/row-facts.component';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
+import { NetworkHealth } from '../service/network-health';
+import { deskManual } from '../util/desk-state';
 
 /** Rows drawn at first; more are added as you scroll (a shelf can hold 900+ games). */
 const FIRST_ROWS = 60;
@@ -86,6 +88,10 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
               <span class="bl-status-line">
                 @if (row.status) {
                   <span class="bl-pill" [class.out]="row.out">{{ row.status }}</span>
+                } @else if (down()) {
+                  <!-- Offline or Tabletop.Events down: say so instead of "Checking…" forever (README to-do from the
+                       Nov 21 outage; offline test 2026-12-16). Same as the search results (LocalResultsComponent). -->
+                  <span class="bl-pill checking">Status unknown</span>
                 } @else {
                   <span class="bl-pill checking">Checking…</span>
                 }
@@ -157,6 +163,9 @@ export class ShelfListComponent {
 
   info = input.required<ShelfInfo>();
   private localSearch = inject(LocalSearchService);
+  private health = inject(NetworkHealth);
+  /** No signal, Tabletop.Events not answering, or the desk-down switch on: live status won't come. */
+  readonly down = computed(() => deskManual() || this.health.struggling());
   thumbHost = input('');
   query = input('');
   players = input<number | null>(null);

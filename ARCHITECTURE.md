@@ -221,9 +221,19 @@ on return from background, every 15 min) → update bar → `activateUpdate()`, 
 
 ### Offline
 
-- `ngsw-config.json` asset groups: **app** (code, prefetch), **maps** (prefetch), **search**
-  (`search.json`, prefetch), **assets** and **shelves** (lazy). A data group caches Tabletop.Events
-  responses (network first, 8 s timeout, then the saved copy).
+- `ngsw-config.json` asset groups: **app** (code, prefetch), **maps** (prefetch), **offline-extras**
+  (the header logo, the "Powered by BGG" logos and Top 100 files, prefetch; listed before **assets**
+  because a file belongs to the first group that matches it), **search** (`search.json` and
+  `ratings.json`, prefetch), **assets**, **shelves** and **bgg-details** (lazy). A data group caches
+  Tabletop.Events responses (network first, 8 s timeout, then the saved copy). Requests made before
+  the service worker takes over (most of the very first visit) aren't in that data group.
+- Offline after one visit (tested Dec 16, 2026 with the service worker's own requests cut too):
+  shelves are rebuilt from `search.json` when their files were never saved (`ShelfService`,
+  identical by construction); the schedule, exhibitors and Playtest are saved in `localStorage`, and
+  `EventsService.saveForOffline` saves the schedule and exhibitors in the background from two weeks
+  before a con (if the copy is over 6 h old); empty states say "not saved on this phone yet" offline.
+  Not saved until viewed: a game's "About" details (`bgg/details`, 9 MB in all) and covers never
+  seen (the letter tile shows instead).
 - The service worker refuses to serve files whose hash doesn't match `ngsw.json` and silently drops
   to a degraded mode, so deploys must keep files byte-for-byte (the `.gitattributes` step).
   Check `/BGGLibrary/ngsw/state` (`Driver state: NORMAL`).

@@ -202,6 +202,10 @@
             <span class="bl-status-line">
               @if (r.checking) {
                 <span class="bl-pill checking">Checking…</span>
+              } @else if (r.stale) {
+                <!-- Couldn't re-check (offline): the last known status in the grey "not confirmed" pill
+                     instead of "Checking…" forever (offline test, 2026-12-16). -->
+                <span class="bl-pill checking">{{ r.status }}<span class="visually-hidden"> (last known)</span></span>
               } @else {
                 <span class="bl-pill" [class.out]="r.out">{{ r.status }}</span>
               }

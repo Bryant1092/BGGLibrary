@@ -353,6 +353,12 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadForView();
   }
 
+  /** The phone says it has no connection (the empty states then say why, not just "failed"). */
+  isOffline(): boolean { return typeof navigator !== 'undefined' && !navigator.onLine; }
+
+  /** "Try again" on the Exhibitors / Playtest empty state. */
+  retryView(): void { this.loadForView(); }
+
   /** Exhibitors, prototypes and the guide load only when their view is opened. */
   private loadForView(): void {
     const convention = this.convention();

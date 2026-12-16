@@ -125,8 +125,14 @@
         }
       } @else if (service.error() && !service.events()) {
         <div class="bl-empty">
-          <p class="title">Couldn't load the schedule</p>
-          <p class="body">Check your connection and try again.</p>
+          <!-- Offline: say why (offline test, 2026-12-16); it's saved once it loads with a signal. -->
+          @if (isOffline()) {
+            <p class="title">The schedule isn't saved on this phone yet</p>
+            <p class="body">It's saved the first time it loads with a signal (the app also saves it in the background in the two weeks before a con). Try again when you're back online.</p>
+          } @else {
+            <p class="title">Couldn't load the schedule</p>
+            <p class="body">Check your connection and try again.</p>
+          }
           <button type="button" class="bl-btn outline" (click)="refresh()">Try again</button>
         </div>
       } @else if (!convention()?.tteConventionId) {
@@ -224,7 +230,19 @@
             <button type="button" class="bl-btn outline small" (click)="showPlaytestSessions()"><bl-icon name="calendar" [size]="18" /> Scheduled playtests</button>
           </div>
         </div>
-        @if (service.prototypes() === null) {
+        @if (service.prototypes() === null && service.prototypesError()) {
+          <!-- Nothing saved and it couldn't load (offline test, 2026-12-16: placeholder rows used to stay forever). -->
+          <div class="bl-empty">
+            @if (isOffline()) {
+              <p class="title">Prototypes aren't saved on this phone yet</p>
+              <p class="body">They're saved the first time they load with a signal. Try again when you're back online.</p>
+            } @else {
+              <p class="title">Couldn't load prototypes</p>
+              <p class="body">Check your connection and try again.</p>
+            }
+            <button type="button" class="bl-btn outline" (click)="retryView()">Try again</button>
+          </div>
+        } @else if (service.prototypes() === null) {
           @for (n of [1, 2, 3, 4]; track n) {
             <div class="ev-row" aria-hidden="true"><div class="ev-main"><div class="bl-skel" style="height: 17px; width: 55%"></div><div class="bl-skel" style="height: 14px; width: 40%"></div></div></div>
           }
@@ -244,6 +262,18 @@
             <div class="bl-empty"><p class="title">No prototypes match</p></div>
           }
         }
+      } @else if (service.exhibitors() === null && service.exhibitorsError()) {
+          <!-- Nothing saved and it couldn't load (offline test, 2026-12-16: placeholder rows used to stay forever). -->
+          <div class="bl-empty">
+            @if (isOffline()) {
+              <p class="title">Exhibitors aren't saved on this phone yet</p>
+              <p class="body">They're saved the first time they load with a signal. Try again when you're back online.</p>
+            } @else {
+              <p class="title">Couldn't load exhibitors</p>
+              <p class="body">Check your connection and try again.</p>
+            }
+            <button type="button" class="bl-btn outline" (click)="retryView()">Try again</button>
+          </div>
       } @else if (service.exhibitors() === null) {
         @for (n of [1, 2, 3, 4]; track n) {
           <div class="ev-row" aria-hidden="true"><div class="ev-main"><div class="bl-skel" style="height: 17px; width: 60%"></div><div class="bl-skel" style="height: 14px; width: 85%"></div></div></div>

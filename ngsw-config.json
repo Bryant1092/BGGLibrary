@@ -26,6 +26,19 @@
       }
     },
     {
+      "name": "offline-extras",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/icons/icon-72x72.png",
+          "/bgg/powered-by-bgg.svg",
+          "/bgg/powered-by-bgg-dark.svg",
+          "/con-top/*.json"
+        ]
+      }
+    },
+    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",

@@ -7,7 +7,8 @@ import { WatchService } from './service/watch.service';
 import { InstallService } from './service/install.service';
 import { InstallStepsComponent } from './shared/install-steps.component';
 import { PrizeWin } from './util/prize-drawing';
-import { formatDeadline, prizePickupDeadline } from './util/library-time';
+import { currentOrNextConvention, formatDeadline, prizePickupDeadline } from './util/library-time';
+import { EventsService } from './service/events.service';
 import { MapService } from './service/map.service';
 import { ConInfoService } from './service/con-info.service';
 import { FriendsService } from './service/friends.service';
@@ -39,6 +40,7 @@ export class AppComponent implements OnInit {
   private firestoreConnection = inject(FirestoreConnection);
   private eventReminders = inject(EventRemindersService);
   private offlineReady = inject(OfflineReadyService);
+  private events = inject(EventsService);
   private appUpdate = inject(AppUpdateService);
   // Started here so "desk down" labels work on every tab, even before any header bar shows.
   private deskActivity = inject(DeskActivity);
@@ -127,6 +129,11 @@ export class AppComponent implements OnInit {
     this.offlineReady.start(this.destroyRef);
     // Notices new versions (on open, back from the background, every 15 min) for the update bar.
     this.appUpdate.start(this.destroyRef);
+    // In the two weeks before a con and during it: save the schedule and exhibitors on the phone
+    // even if Events is never opened, so they work offline at the con (offline test, 2026-12-16).
+    // 8 s in, after the first screen and its requests (EventsService.saveForOffline).
+    const presave = setTimeout(() => this.events.saveForOffline(currentOrNextConvention()), 8000);
+    this.destroyRef.onDestroy(() => clearTimeout(presave));
   }
 
   /**

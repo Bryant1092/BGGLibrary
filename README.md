@@ -464,8 +464,8 @@ Library's **New** chip, banner and tab number use it from the phone (no server n
 **To do during the con: offline fixes not built yet** (from the Nov 21 Tabletop.Events outage
 check; 1, 2 and 4 of that list were built first)
 
-- [ ] Shelf rows stuck on "Checking…" forever: show "Status unknown" once Tabletop.Events is
-      down or the desk-down switch is on.
+- [x] ~~Shelf rows stuck on "Checking…" forever~~: "Status unknown" when offline, Tabletop.Events
+      is down or the desk-down switch is on (Dec 16, 2026).
 - [ ] Two banners say the same thing when the switch is on (the `notice.json` message and the
       built-in "writing check-ins by hand" bar): show only one.
 - [ ] Adding a game from search fails while Tabletop.Events is down ("Couldn't add the game"):
@@ -617,6 +617,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | **Offline after one visit** (tested with the service worker’s own requests cut): shelves open offline (rebuilt from the saved search list, identical to the shelf files, no extra download); Top 100, the header logo and the “Powered by BGG” logos are saved on the first visit (were broken images offline); schedule, Exhibitors and Playtest are saved on the phone, and from two weeks before a con the schedule and exhibitors are saved in the background even if Events is never opened; Exhibitors / Playtest no longer show placeholder rows forever, and offline the empty states say “not saved on this phone yet”; Recently viewed and shelf rows stop saying “Checking…” forever. Account: “Search, shelves, maps and Top 100 work without a signal.” |
 | Dec 16 | **Faster launch**: the top of the Library’s first page (6 games, A–Z) shows from the phone’s saved list while Tabletop.Events answers, with a shimmering status pill until Available / Out arrives (same games, same order, nothing moves at the swap; covers start ~1.4 s sooner on good Wi-Fi; drawn in its own step so a slow phone isn’t blocked, checked with an A/B Lighthouse test: first paint 5.1–6.0 → 4.6 s, largest content 13.3 → 12.3 s). Google’s sign-in helper (~130 KB from three Google servers) now loads only when someone taps Continue with Google, not at every launch |
 | Dec 15 | **App audit**: lint 137 warnings → 0 and now blocking (Tabletop.Events and Firestore data typed, outputs renamed `listToggle`); unit tests 70 → 90 and now blocking; Angular 19.2.5 → 19.2.25 and safe dependency security fixes; unused packages removed (ng-bootstrap, Popper, Bootstrap Icons, Angular Localize) and the unused auth performance trace, ~45 KB less at launch; realistic size budgets; 404 page gets a way back to the Library (the nav is hidden there); Events filter bars are a screen-reader landmark; Events no longer scrolls sideways on 320 pt screens (the header row didn’t fit; the logo hides there); VoiceOver reads the game pop-up’s Categories / Mechanics chips as buttons again. Smoke-tested every tab in WebKit at 375 and 320 pt, light and dark, with axe-core |
 | Dec 16 | "More like this" cards sharp: BGG's original cover fades in over the 150 px one for cards on screen only (cover links in small files, public/bgg/images, built by bgg-ratings.mjs or scripts/bgg-image-index.mjs); pin icon instead of "Shelf" in the pop-up's lists |

@@ -93,6 +93,16 @@ const STAR_KEY = 'bgglibrary.starredEvents';
  */
 const SAVED_PREFIX = 'bgglibrary.events.';
 /**
+ * Exhibitors and Playtest, saved like the schedule (offline test, 2026-12-16): offline they
+ * showed grey placeholder rows forever. One convention's copy at a time.
+ */
+const EXHIBITORS_PREFIX = 'bgglibrary.exhibitors.';
+const PROTOTYPES_PREFIX = 'bgglibrary.prototypes.';
+/** saveForOffline refreshes saved copies older than this (a few requests, not every launch). */
+const PRESAVE_EVERY_MS = 6 * 60 * 60_000;
+/** saveForOffline runs from this long before a convention until it ends. */
+const PRESAVE_BEFORE_MS = 14 * 24 * 60 * 60_000;
+/**
  * Tabletop.Events has no "ticket optional" setting, so organizers write it in
  * the description instead (Nov 2026: Board Game Bazaar and Virtual Flea Market,
  * "BUYERS **DO NOT** need a ticket to enter this event. Tickets are available
@@ -122,6 +132,9 @@ export class EventsService {
   readonly starred = signal<Set<string>>(this.readStars());
   readonly exhibitors = signal<Exhibitor[] | null>(null);
   readonly prototypes = signal<Prototype[] | null>(null);
+  /** Exhibitors / Playtest couldn't load and none are saved (shown instead of placeholder rows). */
+  readonly exhibitorsError = signal(false);
+  readonly prototypesError = signal(false);
   private prototypesFor = '';
   private exhibitorsFor = '';
   private loadedFor = '';
@@ -171,6 +184,8 @@ export class EventsService {
     const id = convention.tteConventionId;
     if (!id || this.exhibitorsFor === id) return;
     this.exhibitorsFor = id;
+    this.exhibitorsError.set(false);
+    if (!this.exhibitors()) this.exhibitors.set(readSaved<Exhibitor>(EXHIBITORS_PREFIX + id)?.items ?? null);
     // Same paging as events: 100 per page is Tabletop.Events' maximum (asking for
     // more silently returns its default of 25).
     this.fetchAllPages(`${API}/convention/${id}/exhibitors`, new HttpParams()).pipe(
@@ -187,9 +202,10 @@ export class EventsService {
       catchError(err => {
         console.error('Failed to load exhibitors', err);
         this.exhibitorsFor = ''; // allow a retry next time
+        if (!this.exhibitors()) this.exhibitorsError.set(true);
         return of(null);
       })
-    ).subscribe(list => { if (list) this.exhibitors.set(list); });
+    ).subscribe(list => { if (list) { this.exhibitors.set(list); writeSaved(EXHIBITORS_PREFIX, id, list); } });
   }
 
   /**
@@ -201,6 +217,8 @@ export class EventsService {
     const id = convention.tteConventionId;
     if (!id || this.prototypesFor === id) return;
     this.prototypesFor = id;
+    this.prototypesError.set(false);
+    if (!this.prototypes()) this.prototypes.set(readSaved<Prototype>(PROTOTYPES_PREFIX + id)?.items ?? null);
     this.fetchAllPages(`${API}/convention/${id}/prototypes`, new HttpParams()).pipe(
       map(items => items.map((p: TteRecord): Prototype => ({
         id: p.id,
@@ -220,9 +238,26 @@ export class EventsService {
       catchError(err => {
         console.error('Failed to load prototypes', err);
         this.prototypesFor = ''; // allow a retry next time
+        if (!this.prototypes()) this.prototypesError.set(true);
         return of(null);
       })
-    ).subscribe(list => { if (list) this.prototypes.set(list); });
+    ).subscribe(list => { if (list) { this.prototypes.set(list); writeSaved(PROTOTYPES_PREFIX, id, list); } });
+  }
+
+  /**
+   * Saves the schedule and exhibitors on the phone in the background, from two weeks before a
+   * convention until it ends, even if the Events tab is never opened (offline test, 2026-12-16:
+   * someone who only opened the Library at home had no schedule at the con without signal).
+   * Only when the saved copy is over 6 hours old, so it's a few requests a day, not every launch.
+   * Called from AppComponent once the first screen has loaded.
+   */
+  saveForOffline(convention: Convention | undefined, now = Date.now()): void {
+    const id = convention?.tteConventionId;
+    if (!convention || !id || !navigator.onLine) return;
+    const start = Date.parse(convention.days[0]?.date + 'T00:00:00-06:00');
+    if (!(start - now < PRESAVE_BEFORE_MS)) return;
+    if (now - (readSaved(SAVED_PREFIX + id)?.at ?? 0) > PRESAVE_EVERY_MS) this.load(convention);
+    if (now - (readSaved(EXHIBITORS_PREFIX + id)?.at ?? 0) > PRESAVE_EVERY_MS) this.loadExhibitors(convention);
   }
 
   isStarred(id: string): boolean {
@@ -341,4 +376,22 @@ export class EventsService {
       return new Set();
     }
   }
+}
+
+/** A saved copy ({ at, items } under key), or null. */
+function readSaved<T>(key: string): { at: number; items: T[] } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    // The schedule's copy names its list "events"; the others "items".
+    const items = saved?.items ?? saved?.events;
+    return Array.isArray(items) && saved.at ? { at: saved.at, items } : null;
+  } catch { return null; }
+}
+
+/** Saves one convention's copy, dropping other conventions' copies of the same kind. */
+function writeSaved<T>(prefix: string, id: string, items: T[]): void {
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith(prefix) && k !== prefix + id).forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(prefix + id, JSON.stringify({ at: Date.now(), items }));
+  } catch { /* storage full or blocked: it loads live next time */ }
 }

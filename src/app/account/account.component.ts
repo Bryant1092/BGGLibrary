@@ -153,7 +153,8 @@ import { currentOrNextConvention } from '../util/library-time';
             <div class="offline-head">
               <bl-icon name="check" [size]="20" class="ok" />
               <span><strong>Ready offline</strong>
-                <small>Search and maps work without a signal.</small></span>
+                <!-- Lists what really works offline after one visit (offline test, 2026-12-16). -->
+                <small>Search, shelves, maps and Top 100 work without a signal.</small></span>
             </div>
           </div>
         }

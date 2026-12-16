@@ -148,6 +148,8 @@ export class LibraryComponent implements OnInit, OnDestroy {
   shelfIndex = signal<ShelfIndex | null>(null);
   /** Recent games whose status was re-checked since the page opened; the rest show "Checking…". */
   private recentChecked = signal<Set<string>>(new Set());
+  /** Recent games whose re-check failed (offline): shown with their last known status, unconfirmed. */
+  private recentStale = signal<Set<string>>(new Set());
   private recentCheckedAt = 0;
 
   readonly playerOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -513,11 +515,13 @@ export class LibraryComponent implements OnInit, OnDestroy {
     if (this.filters().query) return [];
     const now = this.now();
     const checked = this.recentChecked();
+    const stale = this.recentStale();
     return this.recent.games().map(({ item, viewedAt }) => {
       const ago = now - viewedAt;
       return {
         item,
-        checking: !checked.has(item.id),
+        checking: !checked.has(item.id) && !stale.has(item.id),
+        stale: !checked.has(item.id) && stale.has(item.id),
         status: statusText(item, now),
         out: !!item.is_checked_out,
         hot: isHotGame(item.name, now),
@@ -622,13 +626,19 @@ export class LibraryComponent implements OnInit, OnDestroy {
     if (!games.length || Date.now() - this.recentCheckedAt < 60_000) return;
     this.recentCheckedAt = Date.now();
     from(games.map(g => g.item.id)).pipe(
-      mergeMap(id => this.bggService.getBggGameInfo(id).pipe(catchError(() => of(null))), 4),
+      mergeMap(id => this.bggService.getBggGameInfo(id).pipe(
+        map(response => ({ id, response })), catchError(() => of({ id, response: null }))), 4),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(response => {
+    ).subscribe(({ id, response }) => {
       const item = response?.result as BggItem | undefined;
       if (item?.id) {
         this.recent.refresh(item);
         this.recentChecked.update(ids => new Set(ids).add(item.id));
+        this.recentStale.update(ids => { const next = new Set(ids); next.delete(item.id); return next; });
+      } else {
+        // Offline or failed: stop saying "Checking…"; the row shows its last known status, marked
+        // as not confirmed (offline test, 2026-12-16). The next check (a minute later) retries.
+        this.recentStale.update(ids => new Set(ids).add(id));
       }
     });
   }
