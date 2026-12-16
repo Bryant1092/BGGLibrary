@@ -1,7 +1,7 @@
+import { GameLookup } from '../service/game-lookup.service';
 import { checkoutsText } from './checkouts-text';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { NetworkHealth } from '../service/network-health';
-import { timeout } from 'rxjs';
 import { deskManual } from '../util/desk-state';
 import { GameDetailsCache } from '../service/game-details-cache';
 import { BggItem } from '../model/bgg.model';
@@ -108,6 +108,7 @@ export class LocalResultsComponent {
   private bgg = inject(BggService);
   private toast = inject(ToastService);
   readonly details = inject(GameDetailsCache);
+  private lookup = inject(GameLookup);
   private health = inject(NetworkHealth);
   /** Tabletop.Events known to be down: rows stop waiting for a live status. */
   // statusesStale includes "phone offline" (offline audit, 2026-12-16): before, rows said "Checking…"
@@ -237,11 +238,8 @@ export class LocalResultsComponent {
     if (item) { this.open.emit(item); return; }
     // Tabletop.Events down (switch on) or no connection: open right away from what the phone
     // has. Before 2026-11-21 the tap fetched first and did nothing when that failed.
-    if (deskManual() || !navigator.onLine) { this.open.emit(this.offlineItem(g)); return; }
-    this.bgg.getBggGameInfo(g.id).pipe(timeout(3000)).subscribe({
-      next: r => this.open.emit(r?.result?.id ? r.result : this.offlineItem(g)),
-      error: () => this.open.emit(this.offlineItem(g)),
-    });
+    // GameLookup (outage tests, 2026-12-16): live within 4 s, else what the phone has.
+    this.lookup.get(g.id).subscribe(found => this.open.emit(found ?? this.offlineItem(g)));
   }
 
   /** The last saved details for this game, or one built from the on-phone search list. */
@@ -270,10 +268,9 @@ export class LocalResultsComponent {
     if (item) { this.listToggle.emit(item); return; }
     const mark = (on: boolean) => this.fetching.update(s => { const n = new Set(s); if (on) n.add(g.id); else n.delete(g.id); return n; });
     mark(true);
-    this.bgg.getBggGameInfo(g.id).subscribe({
-      next: r => { mark(false); if (r?.result?.id) this.listToggle.emit(r.result); },
-      error: () => { mark(false); this.toast.error("Couldn't add the game. Check your connection."); },
-    });
+    // Adds from what the phone has when Tabletop.Events is down (README to-do from the Nov 21
+    // outage, fixed in the outage tests 2026-12-16): the list only needs id, name, picture, BGG id.
+    this.lookup.get(g.id).subscribe(found => { mark(false); this.listToggle.emit(found ?? this.offlineItem(g)); });
   }
 
   status(item: BggItem): string { return statusText(item, this.now()); }

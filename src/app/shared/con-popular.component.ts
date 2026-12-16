@@ -1,3 +1,5 @@
+import { ToastService } from '../service/toast.service';
+import { GameLookup } from '../service/game-lookup.service';
 import { NetworkHealth } from '../service/network-health';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -165,6 +167,8 @@ export class ConPopularComponent {
   private bgg = inject(BggService);
   private cache = inject(GameDetailsCache);
   private destroyRef = inject(DestroyRef);
+  private lookup = inject(GameLookup);
+  private toast = inject(ToastService);
 
   mode = input<'card' | 'list'>('card');
   /** List mode: the Library's search and filters. */
@@ -290,7 +294,10 @@ export class ConPopularComponent {
   openGame(g: ConGame): void {
     const item = this.best(g);
     if (item) { this.open.emit(item); return; }
-    this.bgg.getBggGameInfo(g.ids[0]).subscribe({ next: r => { if (r?.result?.id) this.open.emit(r.result); }, error: () => { /* offline: nothing to show */ } });
+    // Before (outage tests, 2026-12-16) a tap did nothing at all while Tabletop.Events was down.
+    this.lookup.get(g.ids[0]).subscribe(found => {
+      if (found) this.open.emit(found); else this.toast.error("Couldn't open this game. Check your connection.");
+    });
   }
 
   toggleCollapsed(): void {
@@ -309,9 +316,9 @@ export class ConPopularComponent {
     if (item) { this.listToggle.emit(item); return; }
     const mark = (on: boolean) => this.fetching.update(s => { const n = new Set(s); if (on) n.add(game.name); else n.delete(game.name); return n; });
     mark(true);
-    this.bgg.getBggGameInfo(game.ids[0]).subscribe({
-      next: r => { mark(false); if (r?.result?.id) this.listToggle.emit(r.result); },
-      error: () => mark(false),
+    this.lookup.get(game.ids[0]).subscribe(found => {
+      mark(false);
+      if (found) this.listToggle.emit(found); else this.toast.error("Couldn't add the game. Check your connection.");
     });
   }
   /**

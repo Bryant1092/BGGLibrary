@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injectable, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap, take, filter, timeout } from 'rxjs';
+import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
 import { UserGameListRef } from '../model/user-gamelist-ref.model';
 import { BggService, LibrarySearch, LibrarySort, PlayTimeFilter } from '../service/bgg.service';
@@ -38,7 +38,8 @@ import { parseTteDate } from '../util/time-ago';
 import { checkoutsText } from './checkouts-text';
 import { BggDataService, bggSortWhy, MIN_RATINGS, WEIGHT_LABELS, WeightBand } from '../service/bgg-data.service';
 import { RowFactsComponent } from '../shared/row-facts.component';
-import { GameDetailsCache } from '../service/game-details-cache';
+import { GameLookup } from '../service/game-lookup.service';
+import { itemFromSaved } from '../util/saved-game';
 import { ConTopService, conDatesText } from '../service/con-top.service';
 import { TYPE_GROUPS, typeLabel } from './bgg-types';
 
@@ -288,8 +289,8 @@ export class LibraryComponent implements OnInit, OnDestroy {
    * and only when the saved list has matches (otherwise the library search runs).
    */
   private localSearch = inject(LocalSearchService);
-  private localReady$ = toObservable(this.localSearch.ready);
-  private detailsCache = inject(GameDetailsCache);
+  /** Opening / adding a game whatever the network is doing (outage tests, 2026-12-16). */
+  private lookup = inject(GameLookup);
   localMatches = computed(() => {
     const f = this.filters();
     if (f.query && !f.shelf) return this.localSearch.search(f.query);
@@ -669,11 +670,12 @@ export class LibraryComponent implements OnInit, OnDestroy {
       const id = params.get('game');
       if (!id) return;
       this.router.navigate([], { queryParams: { game: null }, queryParamsHandling: 'merge', replaceUrl: true });
-      this.bggService.getBggGameInfo(id).pipe(timeout(9000), takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: response => { if (response?.result?.id) this.openDetails(response.result); else this.openFromSaved(id); },
-        // Offline or Tabletop.Events down: open it from what the phone has (offline audit, 2026-12-16).
-        // Before, a "game is back" notification tapped without signal only said "Couldn't open that game".
-        error: () => this.openFromSaved(id),
+      // Offline or Tabletop.Events down: opens from what the phone has (GameLookup; offline audit and
+      // outage tests, 2026-12-16). Before, a "game is back" notification tapped without signal only
+      // said "Couldn't open that game".
+      this.lookup.get(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(found => {
+        if (found) this.openDetails(found);
+        else this.toast.error("Couldn't open that game. It opens once you have a signal again.");
       });
     });
   }
@@ -820,34 +822,18 @@ export class LibraryComponent implements OnInit, OnDestroy {
 
   /**
    * A tap on a preview row (previewRows) before the live page arrives: opens or adds the game
-   * with its live record (one quick request), so the pop-up shows the real status. Falls back to
-   * the saved details after 3 s (marked status unknown), like the on-phone search results.
+   * with its live record (GameLookup: live within 4 s, else what the phone has), so the pop-up
+   * shows the real status when it can.
    */
   openPreview(item: BggItem): void { this.withLive(item, live => this.openDetails(live)); }
   togglePreview(item: BggItem): void { this.withLive(item, live => this.toggleGame(live)); }
 
   private withLive(item: BggItem, then: (live: BggItem) => void): void {
     this.setBusy(item.id, true);
-    this.bggService.getBggGameInfo(item.id).pipe(timeout(3000), takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => { this.setBusy(item.id, false); then(r?.result?.id ? r.result : item); },
-      error: () => { this.setBusy(item.id, false); then(item); },
+    this.lookup.get(item.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(found => {
+      this.setBusy(item.id, false);
+      then(found ?? item);
     });
-  }
-
-  /**
-   * A game opened from a link or notification without a live answer: the last details this phone
-   * saw (GameDetailsCache; its status turns grey offline), else the saved search list
-   * ("Status unknown"), once that list has loaded.
-   */
-  private openFromSaved(id: string): void {
-    const seen = this.detailsCache.items().get(id);
-    if (seen) { this.openDetails(seen); return; }
-    this.localReady$.pipe(filter(Boolean), take(1), timeout({ first: 10_000, with: () => of(false) }), takeUntilDestroyed(this.destroyRef))
-      .subscribe(ready => {
-        const g = ready ? this.localSearch.all().find(x => x.id === id) : undefined;
-        if (g) this.openDetails(itemFromSaved(g));
-        else this.toast.error("Couldn't open that game. It opens once you have a signal again.");
-      });
   }
 
   isInList(item: BggItem): boolean {
@@ -997,20 +983,6 @@ export function firstInTteOrder(games: SearchGame[], count: number): SearchGame[
     if (top.length > count) top.pop();
   }
   return top;
-}
-
-/**
- * A game record built from the phone's saved list (previewRows), until the live one arrives.
- * status_unknown: the saved list has no Available / Out, so nothing may claim either.
- */
-export function itemFromSaved(g: SearchGame): BggItem {
-  return {
-    id: g.id, name: g.name, bgg_icon_uri: g.thumb, bgg_id: g.bggId,
-    min_players: g.minPlayers, max_players: g.maxPlayers, min_play_time: g.minMinutes, max_play_time: g.maxMinutes,
-    custom_fields: { Location: g.shelf } as BggItem['custom_fields'],
-    checkout_count: g.checkouts, is_checked_out: 0, last_checkout_date: '', last_checkin_date: '',
-    status_unknown: true,
-  } as BggItem;
 }
 
 /** "Added Wed · 2 copies" (this week) or "Added Nov 3". */

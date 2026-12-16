@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { deskManual } from '../util/desk-state';
-import { defer, Observable, retry, tap, throwError, timeout, timer } from 'rxjs';
+import { defer, finalize, Observable, retry, tap, throwError, timeout, timer } from 'rxjs';
 import { DeskActivity } from './desk-activity.service';
 
 /**
@@ -28,6 +28,13 @@ const MAX_RETRY_AFTER_MS = 30_000;
  * answer that slow is rare; counting it as saved only greys statuses until a quick answer.
  */
 const SAVED_ANSWER_MS = 7_500;
+/**
+ * A request still unanswered after this long (no saved copy came at 8 s either): Tabletop.Events
+ * is hanging, as in the Nov 21 outage. Statuses turn grey right away (outage tests, 2026-12-16):
+ * before, a hang only counted after two requests had used all their tries (~50 s each), so
+ * rows said "Checking…" with no explanation for most of a minute.
+ */
+const WAITING_LONG_MS = 9_000;
 /** Failed requests in a row (after retries) before the "Wi-Fi is struggling" bar shows. */
 const STRUGGLING_AFTER = 2;
 
@@ -47,9 +54,11 @@ export class NetworkHealth {
    * While true, AppComponent puts .bl-stale on <html> and every status pill turns grey
    * (styles.css), so an old "Available" can't pass for a live one (offline audit, 2026-12-16).
    */
-  readonly statusesStale = computed(() => !this.online() || this.struggling() || this.answeredFromSaved());
+  readonly statusesStale = computed(() => !this.online() || this.struggling() || this.answeredFromSaved() || this.waitingLong());
   /** The last Tabletop.Events answer took ~8 s, so it was probably a saved copy (SAVED_ANSWER_MS). */
   readonly answeredFromSaved = signal(false);
+  /** A Tabletop.Events request has waited over WAITING_LONG_MS; cleared by the next quick answer. */
+  readonly waitingLong = signal(false);
   private failuresInARow = 0;
 
   constructor() {
@@ -63,6 +72,12 @@ export class NetworkHealth {
     this.failuresInARow = 0;
     if (this.struggling()) this.struggling.set(false);
     if (this.answeredFromSaved()) this.answeredFromSaved.set(false);
+    if (this.waitingLong()) this.waitingLong.set(false);
+  }
+
+  /** A request has been waiting longer than any normal answer (WAITING_LONG_MS). */
+  longWait(): void {
+    if (!this.waitingLong()) this.waitingLong.set(true);
   }
 
   /** An answer came, but slowly enough to be the service worker's saved copy (SAVED_ANSWER_MS). */
@@ -117,7 +132,8 @@ export function tteResilience(req: HttpRequest<unknown>, next: HttpHandlerFn): O
   // Each try is timed on its own (defer), so a quick answer after a retry still counts as live.
   return defer(() => {
     const started = Date.now();
-    return next(req).pipe(tap(event => {
+    const hang = setTimeout(() => health.longWait(), WAITING_LONG_MS);
+    return next(req).pipe(finalize(() => clearTimeout(hang)), tap(event => {
       if (!(event instanceof HttpResponse)) return;
       if (Date.now() - started >= SAVED_ANSWER_MS) health.slowAnswer(); else health.ok();
       desk.note(event.body);

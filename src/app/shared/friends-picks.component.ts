@@ -1,3 +1,4 @@
+import { GameLookup } from '../service/game-lookup.service';
 import { NetworkHealth } from '../service/network-health';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, model, OnInit, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -215,6 +216,7 @@ export class FriendsPicksComponent implements OnInit {
   private bgg = inject(BggService);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
+  private lookup = inject(GameLookup);
   private gameService = inject(GameService);
   private userService = inject(UserService);
   readonly watch = inject(WatchService);
@@ -340,15 +342,12 @@ export class FriendsPicksComponent implements OnInit {
     const shown = this.best(p);
     if (shown) { this.selectedId.set(shown.id); this.sheet.set('details'); return; }
     const id = p.game.id!;
-    this.bgg.getBggGameInfo(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => {
-        const item = r?.result as BggItem | undefined;
-        if (!item?.id) return;
-        this.details.update(m => new Map(m).set(item.id, item));
-        this.selectedId.set(id);
-        this.sheet.set('details');
-      },
-      error: () => this.toast.error("Couldn't load this game. Check your connection."),
+    // GameLookup (outage tests, 2026-12-16): opens from what the phone has when Tabletop.Events is down.
+    this.lookup.get(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(item => {
+      if (!item?.id) { this.toast.error("Couldn't load this game. Check your connection."); return; }
+      this.details.update(m => new Map(m).set(item.id, item));
+      this.selectedId.set(id);
+      this.sheet.set('details');
     });
   }
 

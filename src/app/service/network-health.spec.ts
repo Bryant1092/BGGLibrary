@@ -28,4 +28,10 @@ describe('NetworkHealth.statusesStale', () => {
     health.ok();
     expect(health.statusesStale()).toBeFalse();
   });
+  it('greys statuses while a request has waited too long (a hang), until a quick answer', () => {
+    health.longWait();
+    expect(health.statusesStale()).toBeTrue();
+    health.ok();
+    expect(health.statusesStale()).toBeFalse();
+  });
 });

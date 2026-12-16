@@ -1,3 +1,4 @@
+import { GameLookup } from '../service/game-lookup.service';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, NgZone, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
@@ -163,6 +164,7 @@ export class ShelfListComponent {
 
   info = input.required<ShelfInfo>();
   private localSearch = inject(LocalSearchService);
+  private lookup = inject(GameLookup);
   private health = inject(NetworkHealth);
   /** No signal, Tabletop.Events not answering, or the desk-down switch on: live status won't come. */
   readonly down = computed(() => deskManual() || this.health.statusesStale());
@@ -358,9 +360,9 @@ export class ShelfListComponent {
   private withLive(game: ShelfGame, then: (item: BggItem) => void): void {
     const item = this.shelf.live().get(game.id);
     if (item) return then(item);
-    this.bgg.getBggGameInfo(game.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => r?.result?.id ? then(r.result) : this.toast.error("Couldn't open this game. Check your connection."),
-      error: () => this.toast.error("Couldn't open this game. Check your connection."),
-    });
+    // GameLookup (outage tests, 2026-12-16): before, shelf rows couldn't open or add a game while
+    // Tabletop.Events was down. Now: live within 4 s, else what the phone has.
+    this.lookup.get(game.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(found =>
+      found ? then(found) : this.toast.error("Couldn't open this game. Check your connection."));
   }
 }
