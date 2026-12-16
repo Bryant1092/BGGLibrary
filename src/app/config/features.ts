@@ -18,5 +18,8 @@ export const SHOW_CON_MOST_PLAYED = false;
  * A "Map: BGG.CON 2026 / BGG.Spring 2027" picker on the venue map, to look at every con's map,
  * not only the current/next con's. Temporary (2026-12-15): on while both maps are being polished.
  * Set to false before a con so attendees only see that con's map.
+ * Off since 2026-12-16 (owner): the Fall map is done, so only the upcoming con's map shows
+ * (BGG.Spring 2027 until it ends, then the next con in config/conventions.ts). Turn it back on to
+ * compare or polish maps.
  */
-export const SHOW_MAP_SWITCHER = true;
+export const SHOW_MAP_SWITCHER = false;
