@@ -4,6 +4,7 @@ import { ConventionMaps, FloorId, VENUE_MAPS, VenueMark } from '../config/venue-
 /** A map icon's id in selections and share links ("mark:food-L-250-489"); used by the map viewer too. */
 export const markId = (m: VenueMark) => `${m.kind}-${m.floor}-${Math.round(m.x)}-${Math.round(m.y)}`;
 import { currentOrNextConvention } from '../util/library-time';
+import { venueKey } from '../config/venues';
 
 /**
  * What the venue map should show when it opens.
@@ -60,16 +61,19 @@ export class MapService {
   /** Every con that has a map, for the switcher. */
   readonly mapNames = Object.keys(VENUE_MAPS);
 
-  /** The current/next con's name (what the map shows when nothing else is picked). */
+  /**
+   * The current/next con's venue map ("BGG.CON Fall" / "BGG.CON Spring", config/venues.ts): what the
+   * map shows when nothing else is picked. By event, not year, so next year's con finds its map.
+   */
   currentName(): string | undefined {
-    return currentOrNextConvention()?.name;
+    return venueKey(currentOrNextConvention()?.name);
   }
 
   /** The con whose map is shown: the picked one, else the current/next con. */
   mapName(): string | undefined {
     const o = this.override();
     if (o && VENUE_MAPS[o]) return o;
-    return currentOrNextConvention()?.name;
+    return this.currentName();
   }
 
   /** Maps for the current/next convention (or the one picked in the switcher), or undefined. */
@@ -167,7 +171,8 @@ export class MapService {
    * card. Switches the map to that con if it isn't the one shown.
    */
   markRequest(conName: string, mark: VenueMark, label?: string): MapRequest {
-    if (conName !== this.currentName()) this.override.set(conName);
+    const key = venueKey(conName) ?? conName;
+    if (key !== this.currentName()) this.override.set(key);
     return { floor: mark.floor, select: ['mark:' + markId(mark)], label };
   }
 

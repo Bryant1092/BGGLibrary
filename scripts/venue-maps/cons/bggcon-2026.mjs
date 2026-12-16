@@ -1,6 +1,7 @@
 // BGG.CON 2026 at the Hyatt Regency Dallas (floors from build-floors.mjs, booths from build-hall.mjs).
 export default {
-  name: 'BGG.CON 2026',
+  // Filed under the event, not the year (config/venues.ts, 2026-12-16): every BGG.CON is at this hotel.
+  name: 'BGG.CON Fall',
   floorsFile: 'floors/floors.json',
   boothsFile: 'floors/hall-booths.json',
   srcDir: 'maps/bggcon-2026',

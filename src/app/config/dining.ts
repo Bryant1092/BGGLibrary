@@ -4,7 +4,8 @@
  * (config/venue-maps.ts, food icons with hours, prices and menus; edit them in
  * scripts/venue-maps/cons/<con>.mjs), so the map and the list never disagree.
  *
- * Keyed by convention name (config/conventions.ts). Check each con's entries against the
+ * Keyed by venue (config/venues.ts: "BGG.CON Fall" / "BGG.CON Spring"), so it carries over to next
+ * year's con at the same hotel. Check each con's entries against the
  * hotel's dining page and BGG's con map before the con.
  */
 export interface DiningExtra {
@@ -20,7 +21,7 @@ export interface DiningExtra {
 
 export const DINING_EXTRAS: Record<string, DiningExtra[]> = {
   // From the Hyatt Regency DFW Airport dining page (Dec 2026) and BGG's BGG.Spring 2025 map.
-  'BGG.Spring 2027': [
+  'BGG.CON Spring': [
     { title: 'Digital Dining', detail: 'In-room ordering from the hotel, delivered to your room.', hours: [['11:00', '23:00']], where: 'Order from your room' },
     { title: 'Con Food Court', detail: 'Food vendors run for the convention. Vendors and hours aren’t announced yet; this is from BGG’s 2025 map.',
       hoursNote: 'Not announced yet', where: 'Lonestar Hall (2025)' },

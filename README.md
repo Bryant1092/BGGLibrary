@@ -620,9 +620,11 @@ them before building.
       Needs the script change and one run of the "BGG ratings (manual)" workflow (~40 min, BGG token
       already in GitHub). Check Incan Gold, Arkham Horror, Catan and Star Realms after.
 - [ ] **BGG.Spring 2027 venue map** (May 27–31, 2027, Thu–Mon). It's at the **Hyatt Regency DFW
-      Airport**, not the Hyatt Regency Dallas of BGG.CON 2026, so the BGG.CON map (keyed by con
-      name in `src/app/config/venue-maps.ts`) can't be reused; that's why no map shows between
-      cons. Sources (owner's Downloads, not in the repo):
+      Airport**, not the Hyatt Regency Dallas of BGG.CON 2026. Since Dec 16, 2026 the maps are filed
+      by event, not year: **"BGG.CON Fall"** (Hyatt Regency Dallas) and **"BGG.CON Spring"** (Hyatt
+      Regency DFW Airport) in `src/app/config/venue-maps.ts` and `config/dining.ts`; `config/venues.ts`
+      matches every BGG.CON / BGG.Spring to its map, so next year's con needs no renaming (update
+      the booths and room uses each year with `scripts/venue-maps`). Sources (owner's Downloads, not in the repo):
       `Hyatt-Regency-DFW-International-Airport-Floor-Plan-English.pdf` (vector: Lobby, 11th-floor
       Executive Conference Level, Ground), BGG's 2025 room-use map and the 2025 and 2026 exhibit
       hall maps (PNG, so booths are placed by hand).
@@ -660,6 +662,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | Venue maps filed by event, not year: “BGG.CON Fall” (Hyatt Regency Dallas) and “BGG.CON Spring” (Hyatt Regency DFW Airport). `config/venues.ts` matches every BGG.CON / BGG.Spring to its map and dining list, so BGG.CON 2027 and later get the Fall map with no renaming |
 | Dec 16 | Venue map: the temporary con switcher is off (`SHOW_MAP_SWITCHER = false`), so only the upcoming con's map shows (BGG.Spring 2027) |
 | Dec 16 | Game pop-up: **Back** to the game you came from (“‹ Incan Gold”, up to 10 games, back to where you were scrolled; × or swiping down closes and forgets them; works across tabs, `shared/game-sheet-history.ts`). Long titles (over 30 letters) take the full width under the cover, and the “Check-in/out hasn't updated” warning sits full width under the title (the longest name was 12 lines on a 320 pt iPhone, now 4) |
 | Dec 16 | Game pop-up "series in the library": only real series of the same game (the series name is in the games' names, util/series.ts). BGG also calls publisher product lines "series" (Bookshelf, Small Box Big Game, Dice Tower Essentials, Two-player games…), so Incan Gold listed unrelated games; those no longer show, and their games can appear in "More like this" again |

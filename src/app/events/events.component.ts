@@ -1,3 +1,4 @@
+import { venueKey } from '../config/venues';
 import { AfterViewInit, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -93,7 +94,9 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
     const name = this.convention()?.name;
     if (!name) return [];
     const now = this.now();
-    const maps = VENUE_MAPS[name];
+    // The con's venue map and extras (by event, not year: config/venues.ts).
+    const venue = venueKey(name) ?? name;
+    const maps = VENUE_MAPS[venue];
     const places = (maps?.marks ?? []).filter(m => m.kind === 'food').map(m => ({
       key: m.title || m.text || `${m.x}-${m.y}`,
       title: m.title || m.text || 'Food',
@@ -105,7 +108,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
       where: maps!.floors.find(f => f.id === m.floor)?.name ?? '',
       mark: m,
     }));
-    const extras = (DINING_EXTRAS[name] ?? []).map(x => ({
+    const extras = (DINING_EXTRAS[venue] ?? []).map(x => ({
       key: x.title, title: x.title, detail: x.detail, prices: '', menus: [] as { label: string; url: string }[],
       status: x.hoursNote ? { tag: 'Hours', text: x.hoursNote, live: false } : hoursStatus(x.hours, now),
       hours: x.hoursNote ? '' : hoursText(x.hours), where: x.where, mark: null,

@@ -1,6 +1,7 @@
 // BGG.Spring 2027 at the Hyatt Regency DFW Airport (floors from build-floors-dfw.mjs).
 export default {
-  name: 'BGG.Spring 2027',
+  // Filed under the event, not the year (config/venues.ts, 2026-12-16): every BGG.Spring is at this hotel.
+  name: 'BGG.CON Spring',
   floorsFile: 'floors/floors-dfw.json',
   boothsFile: null, // add when BGG posts the 2027 exhibit hall map
   srcDir: 'maps/bggspring-2027',
