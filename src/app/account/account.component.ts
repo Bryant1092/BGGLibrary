@@ -1,3 +1,4 @@
+import { OfflineBarComponent } from '../shared/offline-bar.component';
 import { scrollToTop } from '../util/scrolled';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,7 +27,7 @@ import { currentOrNextConvention } from '../util/library-time';
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [RouterLink, FriendsCardComponent, InstallStepsComponent, IconComponent, PrizeCardComponent],
+  imports: [RouterLink, FriendsCardComponent, InstallStepsComponent, IconComponent, PrizeCardComponent, OfflineBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .card { margin: 16px; padding: 16px; border-radius: 16px; background: var(--bl-field); display: flex; flex-direction: column; gap: 12px; }
@@ -83,6 +84,9 @@ import { currentOrNextConvention } from '../util/library-time';
           <img src="icons/icon-72x72.png" alt="" width="30" height="30">
           <h1><button type="button" class="bl-tap-top" (click)="toTop()" [attr.aria-label]="'Account, back to top'">Account</button></h1>
         </div>
+        <!-- Same offline / struggling / desk bar as the other tabs (offline audit, 2026-12-16): Account had
+             no sign of being offline, and sign-in, friends and settings need a connection. -->
+        <app-offline-bar offlineNote="Signing in, friends and settings need a connection. Search, shelves and maps still work." />
       </header>
 
       <main>

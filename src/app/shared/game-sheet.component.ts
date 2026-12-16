@@ -20,6 +20,7 @@ import { IconComponent } from './icon.component';
 import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
 import { InViewDirective } from './in-view.directive';
+import { NetworkHealth } from '../service/network-health';
 
 /**
  * Game details, opened by tapping a game. Keeps people inside the app; the
@@ -201,7 +202,7 @@ import { InViewDirective } from './in-view.directive';
             <!-- Opened from offline data: don't guess (Tabletop.Events unreachable, 2026-11-21). -->
             <span class="bl-pill out">Status unknown</span>
           } @else {
-            <span class="bl-pill" [class.out]="game().is_checked_out">{{ game().is_checked_out ? 'Checked out' : 'Available now' }}</span>
+            <span class="bl-pill" [class.out]="game().is_checked_out">{{ game().is_checked_out ? 'Checked out' : stale() ? 'Available' : 'Available now' }}</span>
           }
           <!-- When it came back, so you know it was just returned. -->
           @if (checkedIn()) { <span class="checked-in">{{ checkedIn() }}</span> }
@@ -597,6 +598,8 @@ export class GameSheetComponent {
   // ---------- BoardGameGeek (2026-12-15) ----------
   private bggData = inject(BggDataService);
   private localSearch = inject(LocalSearchService);
+  /** Offline / Tabletop.Events not answering: no "now" on a saved status (the pill is grey then too). */
+  readonly stale = inject(NetworkHealth).statusesStale;
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
   readonly minRatings = MIN_RATINGS;

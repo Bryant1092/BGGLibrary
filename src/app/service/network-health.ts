@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpRequest, HttpResponse } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { deskManual } from '../util/desk-state';
 import { Observable, retry, tap, throwError, timeout, timer } from 'rxjs';
 import { DeskActivity } from './desk-activity.service';
@@ -31,7 +31,24 @@ const STRUGGLING_AFTER = 2;
 @Injectable({ providedIn: 'root' })
 export class NetworkHealth {
   readonly struggling = signal(false);
+  /** The phone says it has a connection (navigator.onLine, kept current by its events). */
+  readonly online = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
+  /**
+   * Statuses can't be refreshed: no connection, or Tabletop.Events requests keep failing. Then
+   * every Available / Out on screen is the last one this phone saw, possibly hours old (the
+   * service worker answers from saved copies up to 7 days old, and they look like fresh ones).
+   * While true, AppComponent puts .bl-stale on <html> and every status pill turns grey
+   * (styles.css), so an old "Available" can't pass for a live one (offline audit, 2026-12-16).
+   */
+  readonly statusesStale = computed(() => !this.online() || this.struggling());
   private failuresInARow = 0;
+
+  constructor() {
+    if (typeof window === 'undefined') return;
+    const update = () => this.online.set(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+  }
 
   ok(): void {
     this.failuresInARow = 0;
@@ -77,7 +94,9 @@ export function tteResilience(req: HttpRequest<unknown>, next: HttpHandlerFn): O
   // Tabletop.Events clearly down (desk-down switch on, or several failures in a row): one try,
   // no retries. Before (Nov 21 outage) every screen spun ~50 s (3 tries x 15 s) before giving
   // up. FAST_FAIL_MS stays above the service worker's 8 s so a saved copy can still answer.
-  const down = deskManual() || health.struggling();
+  // Phone offline too (offline audit, 2026-12-16): retries can't help, and 3 tries with backoff kept
+  // screens loading for several seconds before showing saved data or the "not saved" message.
+  const down = deskManual() || health.struggling() || !health.online();
   return next(req).pipe(
     timeout(down ? FAST_FAIL_MS : ATTEMPT_TIMEOUT_MS),
     retry({

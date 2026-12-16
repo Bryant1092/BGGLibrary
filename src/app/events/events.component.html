@@ -163,7 +163,7 @@
                 <span class="ev-badges">
                   <span class="seats" [class]="row.seatsTone">{{ row.seatsText }}</span>
                   @if (row.event.age) { <span class="seats none">{{ row.event.age }}</span> }
-                  @if (row.overlaps.length) { <span class="seats few">Overlaps a starred event</span> }
+                  @if (row.overlaps.length) { <span class="seats few note">Overlaps a starred event</span> }
                 </span>
               </button>
               <button type="button" class="bl-icon-btn star" [class.on]="row.starred" [attr.aria-pressed]="row.starred"

@@ -165,7 +165,7 @@ export class ShelfListComponent {
   private localSearch = inject(LocalSearchService);
   private health = inject(NetworkHealth);
   /** No signal, Tabletop.Events not answering, or the desk-down switch on: live status won't come. */
-  readonly down = computed(() => deskManual() || this.health.struggling());
+  readonly down = computed(() => deskManual() || this.health.statusesStale());
   thumbHost = input('');
   query = input('');
   players = input<number | null>(null);

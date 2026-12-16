@@ -461,6 +461,23 @@ Library's **New** chip, banner and tab number use it from the phone (no server n
 5. For the next con: run `npm run shelves`, check the convention appears (it's looked up
    automatically), rebuild the venue map if the hall changed, and re-enable the functions.
 
+**Offline audit (Dec 16, 2026): recommended, not built yet** (owner reviews first)
+
+- [ ] Slow Wi-Fi, not offline: when Tabletop.Events takes over 8 s, the service worker answers with
+      its saved copy and the app can't tell, so statuses look live. Treat an answer that took about
+      8 s as saved (grey), in `tteResilience`.
+- [ ] "Ready offline" on Account is remembered, not re-checked while offline: if iPhone ever cleared
+      the saved files (a Safari tab unused for 7 days; the Home Screen app is exempt), it would
+      still say ready. Re-check the saved files without needing the server.
+- [ ] A "game is back" notification or a shared ?game= link tapped offline says "Couldn't open that
+      game": open it from the saved search list ("Status unknown") like search results do.
+- [ ] Optional: save the "About" details (`bgg/details`) for Hot Games and games on your lists, so
+      their pop-ups are complete offline (all of them is 9 MB).
+- [ ] Test on a real iPhone, signed in, in Airplane Mode: My Lists from the saved copy (grey
+      statuses, "Couldn't check availability" group), adding / removing ("You're offline…"
+      message), bells and Liked / Want to buy (saved when back online), Alerts, Account.
+      Automated tests can't sign in to the hosted Firebase project.
+
 **To do during the con: offline fixes not built yet** (from the Nov 21 Tabletop.Events outage
 check; 1, 2 and 4 of that list were built first)
 
@@ -617,6 +634,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | **Offline, round 2**: while offline (or Tabletop.Events isn't answering) every status on every screen turns grey (Available / Out pills, Events seat counts), so a saved "Available" never looks live, and the offline bar says "Grey statuses are the last ones this phone saw"; the game pop-up drops "now" from "Available now". The offline bar is also on Account and the sign-in page, with what needs a connection there. No more "Checking…" forever offline (search results, Top 100, Most played, Friends' picks); offline requests fail fast (one try) instead of retrying for several seconds. |
 | Dec 16 | **Offline after one visit** (tested with the service worker’s own requests cut): shelves open offline (rebuilt from the saved search list, identical to the shelf files, no extra download); Top 100, the header logo and the “Powered by BGG” logos are saved on the first visit (were broken images offline); schedule, Exhibitors and Playtest are saved on the phone, and from two weeks before a con the schedule and exhibitors are saved in the background even if Events is never opened; Exhibitors / Playtest no longer show placeholder rows forever, and offline the empty states say “not saved on this phone yet”; Recently viewed and shelf rows stop saying “Checking…” forever. Account: “Search, shelves, maps and Top 100 work without a signal.” |
 | Dec 16 | **Faster launch**: the top of the Library’s first page (6 games, A–Z) shows from the phone’s saved list while Tabletop.Events answers, with a shimmering status pill until Available / Out arrives (same games, same order, nothing moves at the swap; covers start ~1.4 s sooner on good Wi-Fi; drawn in its own step so a slow phone isn’t blocked, checked with an A/B Lighthouse test: first paint 5.1–6.0 → 4.6 s, largest content 13.3 → 12.3 s). Google’s sign-in helper (~130 KB from three Google servers) now loads only when someone taps Continue with Google, not at every launch |
 | Dec 15 | **App audit**: lint 137 warnings → 0 and now blocking (Tabletop.Events and Firestore data typed, outputs renamed `listToggle`); unit tests 70 → 90 and now blocking; Angular 19.2.5 → 19.2.25 and safe dependency security fixes; unused packages removed (ng-bootstrap, Popper, Bootstrap Icons, Angular Localize) and the unused auth performance trace, ~45 KB less at launch; realistic size budgets; 404 page gets a way back to the Library (the nav is hidden there); Events filter bars are a screen-reader landmark; Events no longer scrolls sideways on 320 pt screens (the header row didn’t fit; the logo hides there); VoiceOver reads the game pop-up’s Categories / Mechanics chips as buttons again. Smoke-tested every tab in WebKit at 375 and 320 pt, light and dark, with axe-core |

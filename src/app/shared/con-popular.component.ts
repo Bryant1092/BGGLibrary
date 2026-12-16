@@ -1,3 +1,4 @@
+import { NetworkHealth } from '../service/network-health';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, mergeMap, of, Subject } from 'rxjs';
@@ -90,7 +91,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                       <span [class.avail]="!item.is_checked_out" [class.out]="item.is_checked_out">{{ item.is_checked_out ? 'Out' : 'Available' }}</span>
                       <span class="bl-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
                     } @else {
-                      <span>Checking…</span>
+                      <span>{{ stale() ? 'Status unknown' : 'Checking…' }}</span>
                     }
                   </span>
                 </span>
@@ -132,7 +133,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                 <span class="bl-status-line"><span class="bl-pill out">Not in the library now</span></span>
                 <span class="bl-row-extra"><span class="bl-row-why">{{ why(r.rank, r.game.count) }}</span></span>
               } @else {
-                <span class="bl-status-line"><span class="bl-pill checking">Checking…</span></span>
+                <span class="bl-status-line"><span class="bl-pill checking">{{ stale() ? 'Status unknown' : 'Checking…' }}</span></span>
                 <span class="bl-row-extra"><span class="bl-row-why">{{ why(r.rank, r.game.count) }}</span></span>
               }
             </span>
@@ -158,6 +159,8 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
   `,
 })
 export class ConPopularComponent {
+  /** Offline / Tabletop.Events not answering: "Status unknown" instead of "Checking…" forever (offline audit, 2026-12-16). */
+  readonly stale = inject(NetworkHealth).statusesStale;
   private con = inject(ConCheckoutsService);
   private bgg = inject(BggService);
   private cache = inject(GameDetailsCache);

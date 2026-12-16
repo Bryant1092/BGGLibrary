@@ -1,3 +1,4 @@
+import { OfflineBarComponent } from '../shared/offline-bar.component';
 import { Component, DestroyRef, inject, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule, FormGroup, FormBuilder, Validators } from '@angular/forms';
@@ -11,7 +12,7 @@ import { getAdditionalUserInfo } from '@angular/fire/auth';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, OfflineBarComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })

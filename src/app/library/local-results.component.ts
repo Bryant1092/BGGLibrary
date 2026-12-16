@@ -110,7 +110,9 @@ export class LocalResultsComponent {
   readonly details = inject(GameDetailsCache);
   private health = inject(NetworkHealth);
   /** Tabletop.Events known to be down: rows stop waiting for a live status. */
-  readonly down = computed(() => deskManual() || this.health.struggling());
+  // statusesStale includes "phone offline" (offline audit, 2026-12-16): before, rows said "Checking…"
+  // until two requests had failed.
+  readonly down = computed(() => deskManual() || this.health.statusesStale());
 
   /** Matches for the search, A–Z (LocalSearchService.search). */
   games = input.required<SearchGame[]>();

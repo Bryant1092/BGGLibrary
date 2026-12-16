@@ -1,5 +1,6 @@
 import { DeskActivity } from './service/desk-activity.service';
-import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, effect, inject, OnInit } from '@angular/core';
+import { NetworkHealth } from './service/network-health';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { HideNavService } from './service/hide-nav.service';
@@ -41,6 +42,15 @@ export class AppComponent implements OnInit {
   private eventReminders = inject(EventRemindersService);
   private offlineReady = inject(OfflineReadyService);
   private events = inject(EventsService);
+  /**
+   * Offline, or Tabletop.Events not answering: .bl-stale on <html> turns every status pill grey
+   * (styles.css), on every screen at once, so a saved "Available" never looks live (offline
+   * audit, 2026-12-16). The offline bar says what grey means.
+   */
+  private health = inject(NetworkHealth);
+  private staleStatuses = effect(() => {
+    document.documentElement.classList.toggle('bl-stale', this.health.statusesStale());
+  });
   private appUpdate = inject(AppUpdateService);
   // Started here so "desk down" labels work on every tab, even before any header bar shows.
   private deskActivity = inject(DeskActivity);

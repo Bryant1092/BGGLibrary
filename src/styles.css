@@ -427,6 +427,13 @@ body {
 @media (prefers-reduced-motion: reduce) { .bl-pill.pending::after { animation: none; display: none; } }
 /* "New arrival" in the Just returned sort: blue, like other informational states. */
 .bl-pill.new { background: var(--bl-due-bg); color: var(--bl-due-fg); box-shadow: inset 0 0 0 1px var(--bl-due-border); }
+/*
+ * Offline, or Tabletop.Events not answering (html.bl-stale, set by AppComponent from
+ * NetworkHealth.statusesStale): every status pill on every screen turns grey, the same "not
+ * confirmed" look as Checking…, keeping its text. A saved "Available" can be hours old and
+ * looked exactly like a live one (offline audit, 2026-12-16). The offline bar says what grey means.
+ */
+html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(--bl-muted); box-shadow: inset 0 0 0 1px var(--bl-control-border); }
 /* Hot Games result card at the top of a matching search. */
 .bl-hot-card { margin: 14px 16px 6px; border-radius: 16px; padding: 14px 16px; background: var(--bl-accent-soft); border: 1.5px solid var(--bl-accent-text); display: flex; gap: 12px; color: var(--bl-text); }
 .bl-hot-card > bl-icon { color: var(--bl-accent-text); margin-top: 2px; }

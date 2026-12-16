@@ -10,6 +10,9 @@
       <img src="icons/icon-72x72.png" alt="" width="30" height="30">
       <h1>{{ isReset ? 'Reset password' : isRegister ? 'Create account' : 'Sign in' }}</h1>
     </div>
+    <!-- Signing in needs a connection: say so before someone types a password (offline audit, 2026-12-16).
+         No library-desk message here ([library]=false): it's about availability, not signing in. -->
+    <app-offline-bar [library]="false" offlineNote="Signing in needs a connection." />
   </header>
 
   <main class="login" *ngIf="!!loginForm">

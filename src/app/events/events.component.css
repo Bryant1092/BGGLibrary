@@ -53,6 +53,10 @@ button.hours-row:active { background: var(--bl-hair); }
 .seats.few { background: var(--bl-late-bg); color: var(--bl-late-fg); box-shadow: inset 0 0 0 1px var(--bl-late-border); }
 .seats.full { background: var(--bl-out-bg); color: var(--bl-out-fg); }
 .seats.none { background: var(--bl-field); color: var(--bl-muted); box-shadow: inset 0 0 0 1px var(--bl-control-border); }
+/* Offline / Tabletop.Events not answering: seat counts are the saved ones ("Updated … ago"), so
+   they turn grey like every status pill (html.bl-stale, styles.css; offline audit 2026-12-16). Not the
+   "Overlaps a starred event" note (.note): that one is still true offline. */
+:host-context(html.bl-stale) .seats.open, :host-context(html.bl-stale) .seats.few:not(.note), :host-context(html.bl-stale) .seats.full { background: var(--bl-field); color: var(--bl-muted); box-shadow: inset 0 0 0 1px var(--bl-control-border); }
 
 .star { color: var(--bl-muted); }
 .star.on { color: var(--bl-accent-text); }

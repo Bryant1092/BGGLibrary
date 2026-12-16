@@ -1,3 +1,4 @@
+import { NetworkHealth } from '../service/network-health';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, model, OnInit, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -134,7 +135,7 @@ type Filter = 'all' | 'most' | 'any';
                   @if (hot(p)) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
                 </span>
               } @else {
-                <span class="bl-status-line"><span class="bl-pill checking">Checking…</span></span>
+                <span class="bl-status-line"><span class="bl-pill checking">{{ stale() ? 'Status unknown' : 'Checking…' }}</span></span>
               }
               <span class="who">
                 <span class="count">{{ p.wantedBy.length }} of {{ data()!.people.length }} want this</span>
@@ -208,6 +209,8 @@ type Filter = 'all' | 'most' | 'any';
   `,
 })
 export class FriendsPicksComponent implements OnInit {
+  /** Offline / Tabletop.Events not answering: "Status unknown" instead of "Checking…" forever (offline audit, 2026-12-16). */
+  readonly stale = inject(NetworkHealth).statusesStale;
   private friends = inject(FriendsService);
   private bgg = inject(BggService);
   private toast = inject(ToastService);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NetworkHealth } from '../service/network-health';
 import { DeskActivity } from '../service/desk-activity.service';
 import { NoticeService } from '../service/notice.service';
@@ -53,7 +53,8 @@ import { formatLibraryTime } from '../util/library-time';
       <div class="bar" role="status">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M9.5 5.3a15 15 0 0 1 12.5 3.5M5 12.6a10 10 0 0 1 3.2-2M12.6 10a10 10 0 0 1 6.4 2.6M8.6 16.4a5 5 0 0 1 6.8 0M12 20h.01M2 2l20 20"/></svg>
-        <span><strong>You're offline.</strong> Availability may be out of date.</span>
+        <!-- Grey statuses: .bl-stale (NetworkHealth.statusesStale), so old ones can't pass for live ones. -->
+        <span><strong>You're offline.</strong> {{ offlineNote() }}</span>
       </div>
     } @else if (health.struggling() && !desk.manual()) {
       <!-- Not while the desk-down switch is on: then requests fail because Tabletop.Events is
@@ -63,7 +64,7 @@ import { formatLibraryTime } from '../util/library-time';
              stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6a10 10 0 0 1 14 0M8.6 16.4a5 5 0 0 1 6.8 0M12 20h.01M2 8.8a15 15 0 0 1 20 0"/></svg>
         <!-- Hotel Wi-Fi often needs a sign-in page first; until then every request fails while
              the phone still shows full Wi-Fi bars (captive portal). -->
-        <span><strong>Wi-Fi is struggling.</strong> Showing saved info where we have it. Just joined the hotel Wi-Fi? Open Safari to finish signing in. Turning off Wi-Fi to use cellular often helps too.</span>
+        <span><strong>Wi-Fi is struggling.</strong> Grey statuses are the last ones this phone saw. Just joined the hotel Wi-Fi? Open Safari to finish signing in. Turning off Wi-Fi to use cellular often helps too.</span>
       </div>
     } @else if (deskSince()) {
       <!-- The desk stopped scanning (DeskActivity): Tabletop.Events still answers, but its
@@ -81,22 +82,16 @@ import { formatLibraryTime } from '../util/library-time';
   `,
 })
 export class OfflineBarComponent {
-  readonly online = signal(navigator.onLine);
   readonly health = inject(NetworkHealth);
+  /** Shared with the grey statuses (NetworkHealth.online), so the bar and the pills always agree. */
+  readonly online = this.health.online;
   readonly desk = inject(DeskActivity);
   readonly notice = inject(NoticeService);
   /** Show the "check-in/out isn't updating" case (off on Events, which shows no availability). */
   readonly library = input(true);
+  /** What being offline means on this page (sign-in and Account show no statuses). */
+  readonly offlineNote = input('Grey statuses are the last ones this phone saw and may be out of date.');
   readonly deskSince = computed(() => this.library() ? this.desk.staleSince() : null);
   readonly sinceText = (ms: number) => formatLibraryTime(ms);
 
-  constructor() {
-    const update = () => this.online.set(navigator.onLine);
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    inject(DestroyRef).onDestroy(() => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    });
-  }
 }
