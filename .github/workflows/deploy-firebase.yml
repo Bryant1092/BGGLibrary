@@ -48,7 +48,10 @@ jobs:
             # After the con (README → After the convention): removes the server functions and
             # their Cloud Scheduler jobs. Firestore data is not touched.
             delete-functions)
-              $FB functions:delete checkWatchedGames checkPrizeDrawings syncWatchIndex --region us-central1 --force
+              # One at a time (2026-12-16), so one that was never deployed (e.g. capBilling) doesn't stop the rest.
+              for f in checkWatchedGames checkPrizeDrawings syncWatchIndex capBilling; do
+                $FB functions:delete "$f" --region us-central1 --force || echo "::warning::$f: not deleted (maybe not deployed)"
+              done
               echo "== Functions left:"; $FB functions:list || true
               exit 0 ;;
           esac

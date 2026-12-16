@@ -154,21 +154,25 @@ All access is checked by `firestore.rules`; every write lists exactly which fiel
 
 `functions/index.js`, Cloud Functions 2nd gen, region `us-central1`, times in `America/Chicago`.
 
-**`checkWatchedGames`, every minute** (every 2 minutes until Nov 21, 2026)
+**`checkWatchedGames`, started every minute** (every 2 minutes until Nov 21, 2026); since Dec 16, 2026
+each run looks every 10 s for ~50 s from 8 AM to midnight during a con (`functions/watcher.js`)
 1. `sendEventReminders`: collection-group query `eventStars where remindAt <= now`; sends a push
    (skipped if the event started more than 5 minutes ago), then clears `remindAt`. Runs at all hours.
 2. Library part, paused **2–7 AM Dallas** (nothing moves at the library): reads **one** document,
    `meta/watchIndex`, listing every bell as `uid__gameId`.
-3. Finds games that came back: one page sorted by `last_checkin_date` since the last run (cursor in
-   memory), plus a direct check of newly added bells. Tabletop.Events requests are free; only
-   Firestore reads cost quota.
+3. Finds games that came back: one small page (25) sorted by `last_checkin_date` since the last look;
+   the place is saved in `meta/watcherState` so a restart resumes from it. Bells added in the last
+   few minutes are matched against recently seen check-ins; names and copies come from the app's
+   `shelves/search.json` (`functions/game-list.js`), not Tabletop.Events. If the list comes back out
+   of order, bells are checked one by one, 3 per look, for 30 minutes.
 4. For each game back: reads only those bells, sends a push to each owner's phones, deletes the
    bell (a bell fires once).
 
 **`syncWatchIndex`, on every write to `users/{uid}/watches/{gameId}`**: adds or removes that bell
 in `meta/watchIndex`. Rebuilt daily from a collection-group read as a safety net.
 
-**`checkPrizeDrawings`, every 10 minutes** (skipped 2–7 AM and while backing off)
+**`checkPrizeDrawings`, started every 2 minutes** (skipped 2–7 AM and while backing off): prize news
+every run 5 PM–midnight, every 30 minutes otherwise; stats every 10 minutes
 - Reads BGG's news posts for prize-winner lists and alerts people whose `prizeBadges` match;
   clears badge numbers 14 days after the con.
 - `trackConCheckouts`: before the library opens, saves each game's all-time checkout count
@@ -176,8 +180,14 @@ in `meta/watchIndex`. Rebuilt daily from a collection-group read as a safety net
   last run, adds up checkouts per game (copies combined by BGG id), and writes the top 100 to
   `meta/conCheckouts` only when it changed.
 
-**Shared helpers**: `tteGet` sends a polite User-Agent, times out, and on HTTP 429/503 starts a
-10-minute cool-down that every job respects.
+**Shared helpers**: `tteGet` (rules in `functions/tte-polite.js`) sends a User-Agent with the app's
+address, times out after 10 s, caps requests at 24 a minute per job, pauses 5 then 15 minutes when
+Tabletop.Events fails or hangs and 10 minutes (or Retry-After) on 429/503.
+
+**`capBilling`, on budget notifications** (Pub/Sub topic `billing-cap`): turns billing off at $0.50
+for the month (`functions/billing-cap.js`).
+
+All jobs run on a sixth of a CPU core (`cpu: 'gcf_gen1'`, one request per instance).
 
 Secrets: `VAPID_PRIVATE_KEY` (Firebase secret). The public half is in `src/app/config/push.ts`.
 

@@ -35,12 +35,17 @@
  */
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onMessagePublished } = require('firebase-functions/v2/pubsub');
+const { GoogleAuth } = require('google-auth-library');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 const webpush = require('web-push');
-const { copyKey, matchCheckins, sameGameCopies } = require('./copies');
 const { publicPlayTimes, addPlayTime, playLogEntry, playLogDay } = require('./play-bands');
+const { CheckinWatcher, newestFirst: newestFirstBy } = require('./watcher');
+const { createGameList } = require('./game-list');
+const { CAP_USD, TOPIC: BILLING_TOPIC, capReached, turnBillingOff } = require('./billing-cap');
+const { MAX_REQUESTS_PER_MIN, createRateLimiter, createBreaker, retryAfterMs, fastPolling, prizeCheckDue, statsDue } = require('./tte-polite');
 
 admin.initializeApp();
 
@@ -51,8 +56,15 @@ const VAPID_PUBLIC_KEY = 'BFXUu1DwgPuypGBfDtIRruPRlR1XGT3b49BUQQp0QWUTWxdGeFS4Jb
 /** Where the app lives; also the push "subject" (a contact URL is allowed instead of an email). */
 const APP_URL = 'https://bryant1092.github.io/BGGLibrary/';
 const TTE_GAME = id => `https://tabletop.events/api/librarygame/${encodeURIComponent(id)}`;
-/** Be gentle with Tabletop.Events: a few requests at a time. */
-const PARALLEL = 4;
+/** Be gentle with Tabletop.Events: at most 2 requests at a time (was 4 until 2026-12-16: bursts). */
+const PARALLEL = 2;
+/**
+ * Every job runs on a sixth of a CPU core (2026-12-16). Google bills function time by the CPU
+ * size even while a job just waits for Tabletop.Events, which is nearly all of their time; at
+ * BGG.CON 2026 the full core (the default) was ~$0.44 of the $0.45 bill before the free
+ * allowance. This size requires one request per instance (concurrency 1).
+ */
+const SMALL_CPU = { cpu: 'gcf_gen1', memory: '256MiB', concurrency: 1 };
 
 /** Summary of every bell: { bells: { "<uid>__<gameId>": true }, rebuiltAt }. Server-only (no client rule). */
 const WATCH_INDEX = 'meta/watchIndex';
@@ -65,7 +77,9 @@ const INDEX_REBUILD_MS = 24 * 60 * 60 * 1000;
  * bell appears, removes it when the bell is deleted. Writes only (no reads), a few
  * hundred runs a day at most (2,000,000 free a month).
  */
-exports.syncWatchIndex = onDocumentWritten({ document: 'users/{uid}/watches/{gameId}', region: 'us-central1' }, async event => {
+// Small CPU like the scheduled jobs (2026-12-16); with one request per instance, a few instances may
+// run at once when many bells change together (at most 10).
+exports.syncWatchIndex = onDocumentWritten({ document: 'users/{uid}/watches/{gameId}', region: 'us-central1', ...SMALL_CPU, maxInstances: 10 }, async event => {
   const key = event.params.uid + KEY_SEP + event.params.gameId;
   const ref = admin.firestore().doc(WATCH_INDEX);
   if (event.data?.after?.exists) {
@@ -209,41 +223,48 @@ async function checkDesk(db, now, manual = null) {
  * Alerts waiting to be confirmed: bell's gameId -> { since: first time seen back, copyId: the
  * copy that came back (the bell's own or, since 2026-11-20, another copy of the same game) }. Used during catch-up,
  * and when several belled games come back in one run (a burst of late entries looks like that).
- * In memory: on a restart the bells are all checked directly again (checkinCursor = 0), so a
- * held game is found again rather than lost.
+ * In memory: after a restart the watcher resumes from its saved place in the check-in list
+ * (meta/watcherState) a minute or so back, so a held game is found again rather than lost.
  */
 const heldBack = new Map();
 /** This many belled games back in one run = probably a backlog being typed in. */
 const BURST = 3;
 
 exports.checkWatchedGames = onSchedule({
-  // Every minute since 2026-11-21 7:55 PM (was every 2 minutes): halves the wait for an
-  // "is back" alert. Measured cost: ~10% of the free function CPU through Sunday.
+  // Started every minute (the scheduler's shortest interval). Since 2026-12-16 each run stays
+  // awake ~50 s and looks every 10 s while the library is open (fastPolling), so an alert
+  // reaches the phone ~5-15 s after the desk scans the game (was ~41 s typical with one look a
+  // minute). Cheap because of the small CPU (see SMALL_CPU): ~37,500 vCPU-s a con, ~21% of the
+  // monthly free allowance. Slower (every 30 s) while Tabletop.Events answers slowly, paused
+  // when it fails (tte-polite.js).
   schedule: 'every 1 minutes',
   timeZone: 'America/Chicago',
   region: 'us-central1',
   secrets: [VAPID_PRIVATE_KEY],
-  memory: '256MiB',
+  ...SMALL_CPU,
   timeoutSeconds: 90,
   // One run at a time, so two overlapping runs can't send the same alert twice. Both are
   // needed: maxInstances alone still lets a second request into the same instance
   // (concurrency defaults to 80), and with runs a minute apart a slow run during a
   // Tabletop.Events outage could overlap the next. The overlapping run is just skipped.
   maxInstances: 1,
-  concurrency: 1,
   retryCount: 0,
 }, async () => {
   const db = admin.firestore();
-  const now = Date.now();
+  const started = Date.now();
   webpush.setVapidDetails(APP_URL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.value());
 
-  // Starred-event reminders: every run, day and night (late-night events exist).
-  await sendEventReminders(db, now).catch(err => logger.error('event reminders failed', err));
+  // Starred-event reminders: every run, day and night (late-night events exist). Firestore only.
+  await sendEventReminders(db, started).catch(err => logger.error('event reminders failed', err));
 
-  if (libraryQuietHours(now) || tteCoolingDown()) return;
-  const manual = await manualDeskDown(now);
-  const { catchingUp } = await checkDesk(db, now, manual).catch(err => { logger.error('desk check failed', err); return { catchingUp: !!manual }; });
-  const keys = await loadBellKeys(db, now);
+  if (libraryQuietHours(started) || tteCoolingDown()) return;
+  // Between conventions there's nothing to watch (2026-12-16): if the jobs are ever left
+  // deployed after a con, this stops them calling Tabletop.Events every minute. The bells stay.
+  const { active: con } = await currentConvention();
+  if (!con) return;
+  const manual = await manualDeskDown(started);
+  const { catchingUp } = await checkDesk(db, started, manual).catch(err => { logger.error('desk check failed', err); return { catchingUp: !!manual }; });
+  const keys = await loadBellKeys(db, started);
   if (!keys.length) return;
 
   // gameId -> uids with a bell on it (several people can watch the same game).
@@ -255,15 +276,89 @@ exports.checkWatchedGames = onSchedule({
     byGame.set(gameId, [...(byGame.get(gameId) || []), uid]);
   }
 
-  if (tteCoolingDown()) return;
-  const found = await gamesBack(byGame, now);
+  await gameList.refresh();
+  await restoreWatcher(db);
+  const bells = await watcher.keysFor([...byGame.keys()], gameList.keyOf);
+  const fast = fastPolling(started);
+  for (;;) {
+    if (tteCoolingDown()) break;
+    const now = Date.now();
+    const { back: found, ok } = await watcher.poll(bells, now, started + POLL_DEADLINE_MS);
+    await deliver(db, byGame, found, catchingUp, now);
+    if (ok) await saveWatcher(db, now);
+    const every = watcher.isSlow(now) ? SLOW_POLL_MS : FAST_POLL_MS;
+    if (!fast || Date.now() - started + every > POLL_UNTIL_MS) break;
+    await sleep(Math.max(0, now + every - Date.now()));
+  }
+});
+
+/** Every 10 s while the library is open; every 30 s while Tabletop.Events answers slowly. */
+const FAST_POLL_MS = 10 * 1000;
+const SLOW_POLL_MS = 30 * 1000;
+/** Stop looking ~50 s into a run, so it ends before the next one starts (and before the 90 s limit). */
+const POLL_UNTIL_MS = 52 * 1000;
+/** A long catch-up (many pages) stops asking for more pages after this, well inside the 90 s limit. */
+const POLL_DEADLINE_MS = 70 * 1000;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/**
+ * The check-in watcher (watcher.js) and the game list it gets names and copies from
+ * (game-list.js: the app's published shelves/search.json, not Tabletop.Events).
+ */
+const gameList = createGameList({
+  url: `${APP_URL}shelves/search.json`,
+  fetchJson: async url => (await fetch(url, { signal: AbortSignal.timeout(15000) })).json(),
+});
+const watcher = new CheckinWatcher({
+  listPage: (page, size) => tteJson(`${LIBRARY_GAMES}?_items_per_page=${size}&_page_number=${page}&_order_by=last_checkin_date&_sort_order=desc`, 8000)
+    .then(r => r?.items ?? null),
+  fetchGame: id => fetchGame(id),
+  tteTime: v => tteTime(v),
+  log: msg => logger.warn(msg),
+});
+
+/**
+ * Where the watcher is in the check-in list, saved so a restarted server resumes from it instead
+ * of asking about every bell (meta/watcherState, server-only). Written at most every 5 minutes
+ * (~290 writes a day, 20,000 free); read once per server start.
+ */
+const WATCHER_STATE = 'meta/watcherState';
+const WATCHER_SAVE_EVERY_MS = 5 * 60 * 1000;
+let watcherSavedAt = 0;
+async function restoreWatcher(db) {
+  if (watcher.cursor !== null) return;
+  const saved = (await db.doc(WATCHER_STATE).get().catch(() => null))?.data();
+  watcher.cursor = Number(saved?.cursor) || 0;
+}
+async function saveWatcher(db, now) {
+  if (now - watcherSavedAt < WATCHER_SAVE_EVERY_MS) return;
+  watcherSavedAt = now;
+  await db.doc(WATCHER_STATE).set({ cursor: watcher.cursor, savedAt: now }).catch(err => logger.warn('could not save watcher place', err.message));
+}
+
+/**
+ * Check-ins already handled ("gameId|copyId|checkin time" -> when): a poll re-reads the last minute
+ * of the list (clocks differ), so the same return is seen by several polls; it's sent once.
+ */
+const handled = new Map();
+const HANDLED_KEEP_MS = 15 * 60 * 1000;
+
+/** Sends (or holds) the alerts for games found back in one poll. */
+async function deliver(db, byGame, found, catchingUp, now) {
+  for (const [k, at] of handled) if (now - at > HANDLED_KEEP_MS) handled.delete(k);
+  const fresh = new Map();
+  for (const [id, game] of found) {
+    const k = `${id}|${game.id}|${game.last_checkin_date}`;
+    if (!byGame.has(id) || handled.has(k)) continue;
+    handled.set(k, now);
+    fresh.set(id, game);
+  }
 
   // Hold instead of sending when the check-ins may be late entries; send held games once
   // they've stayed on the shelf ALERT_HOLD_MS (re-checked directly), drop them if out again.
   const back = new Map();
-  const hold = catchingUp || found.size >= BURST;
-  for (const [id, game] of found) {
-    if (!byGame.has(id)) continue;
+  const hold = catchingUp || fresh.size >= BURST;
+  for (const [id, game] of fresh) {
     if (hold || heldBack.has(id)) { if (!heldBack.has(id)) heldBack.set(id, { since: now, copyId: game.id }); }
     else back.set(id, game);
   }
@@ -273,144 +368,43 @@ exports.checkWatchedGames = onSchedule({
     // Re-check the copy that came back (it may not be the bell's own).
     const { status, result: game } = await fetchGame(copyId);
     if (status === 404 || (game && Number(game.is_checked_out) !== 0)) { heldBack.delete(id); continue; }
-    if (!game) continue; // couldn't reach Tabletop.Events: try again next run
+    if (!game) continue; // couldn't reach Tabletop.Events: try again next poll
     heldBack.delete(id);
     back.set(id, { ...game, _late: true });
   }
-  if (found.size && hold) logger.info(`holding ${found.size} alerts for ${ALERT_HOLD_MS / 60000} min (${catchingUp ? 'desk catching up' : 'burst'})`);
+  if (fresh.size && hold) logger.info(`holding ${fresh.size} alerts for ${ALERT_HOLD_MS / 60000} min (${catchingUp ? 'desk catching up' : 'burst'})`);
 
   let sent = 0;
   for (const [gameId, game] of back) {
-    {
-      for (const uid of byGame.get(gameId)) {
-        // Only now are the bells themselves read: one read per person to notify.
-        const bell = await db.doc(`users/${uid}/watches/${gameId}`).get();
-        if (!bell.exists) {
-          // Already gone (removed in the app): drop the stale summary entry.
-          await db.doc(WATCH_INDEX).update(new admin.firestore.FieldPath('bells', uid + KEY_SEP + gameId), admin.firestore.FieldValue.delete()).catch(() => {});
-          continue;
-        }
-        await saveAlert(db, bell, game);
-        const n = await notifyOwner(db, bell, game);
-        sent += n;
-        if (n === 0) {
-          // No phone could be reached (e.g. the Home Screen app was re-added and has no push address
-          // yet; 2026-11-17 this silently ate an alert). Keep the bell: the app shows the alert and
-          // clears it when it's next opened. The checkin cursor stops it from being sent again here.
-          logger.info('no push address, bell kept for the app', { uid: bell.ref.parent.parent.id, gameId: game.id });
-          continue;
-        }
-        // Bell done: it fires once. The app sees the bell disappear and updates;
-        // syncWatchIndex removes it from the summary.
-        await bell.ref.delete().catch(err => logger.warn('could not remove bell', err.message));
+    for (const uid of byGame.get(gameId)) {
+      // Only now are the bells themselves read: one read per person to notify.
+      const bell = await db.doc(`users/${uid}/watches/${gameId}`).get();
+      if (!bell.exists) {
+        // Already gone (removed in the app): drop the stale summary entry.
+        await db.doc(WATCH_INDEX).update(new admin.firestore.FieldPath('bells', uid + KEY_SEP + gameId), admin.firestore.FieldValue.delete()).catch(() => {});
+        continue;
       }
+      await saveAlert(db, bell, game);
+      const n = await notifyOwner(db, bell, game);
+      sent += n;
+      if (n === 0) {
+        // No phone could be reached (e.g. the Home Screen app was re-added and has no push address
+        // yet; 2026-11-17 this silently ate an alert). Keep the bell: the app shows the alert and
+        // clears it when it's next opened. `handled` stops it being sent again here.
+        logger.info('no push address, bell kept for the app', { uid: bell.ref.parent.parent.id, gameId: game.id });
+        continue;
+      }
+      // Bell done: it fires once. The app sees the bell disappear and updates;
+      // syncWatchIndex removes it from the summary.
+      await bell.ref.delete().catch(err => logger.warn('could not remove bell', err.message));
     }
   }
   if (sent) logger.info(`${byGame.size} belled games, ${back.size} back, sent ${sent} notifications`);
-});
-
-/**
- * Which belled games are available again: Map gameId -> game.
- *
- * Asking Tabletop.Events about every belled game each run was ~1,200 requests an hour
- * from one address for 10 people (2026-11-16). Tabletop.Events publishes no limit but
- * blocks "abuse" (tabletop.events/developer), so instead each run asks for the games
- * checked in since the previous run, newest first (usually one page), and keeps the
- * belled ones that are on the shelf. Same 1-minute timing, so alerts are just as quick.
- *
- * Asked about directly, one by one (the old way), only when the list can't be trusted:
- * - a bell added since the last run (its game may have come back just before), and
- * - the first run after the server starts (no "previous run" to go from) or after a
- *   failed request, so nothing returned in the meantime is missed.
- */
-let checkinCursor = 0;
-/**
- * Bell's gameId -> copies key of its name (copies.js), learned when the bell's own record is
- * fetched or seen. Every bell is fetched directly once (new bells and the first run after a
- * restart), so its name is known before the check-in list is used for it.
- */
-const bellNames = new Map();
-const knownBells = new Set();
-/** Bells whose game has only one copy (learned from a copies lookup), so direct checks skip it. */
-const singleCopy = new Set();
-/** When the last fully successful run was (survives a failed run, unlike checkinCursor). */
-let lastGoodRun = 0;
-let sortBrokenUntil = 0, lastFullCheck = 0;
-const SORT_DISTRUST_MS = 30 * 60 * 1000;
-const SORT_FALLBACK_EVERY_MS = 6 * 60 * 1000;
-
-/** True when items are newest first by that date field (a few seconds' slack for ties). */
-function newestFirst(items, field) {
-  for (let i = 1; i < items.length; i++) {
-    if (tteTime(items[i][field]) > tteTime(items[i - 1][field]) + 5000) return false;
-  }
-  return true;
 }
 
-async function gamesBack(byGame, now) {
-  const back = new Map();
-  // Sorted list known to be unreliable: check every bell directly, but only every
-  // SORT_FALLBACK_EVERY_MS (not every minute), to stay gentle with Tabletop.Events.
-  if (now < sortBrokenUntil) {
-    if (now - lastFullCheck < SORT_FALLBACK_EVERY_MS) return new Map();
-    checkinCursor = 0;
-  }
-  const direct = checkinCursor ? [...byGame.keys()].filter(id => !knownBells.has(id)) : [...byGame.keys()];
-  if (!checkinCursor) lastFullCheck = now;
-  let ok = true;
-
-  if (checkinCursor) {
-    // A little overlap with the previous run, in case of clock differences.
-    const since = checkinCursor - 3 * 60 * 1000;
-    for (let page = 1; page <= 20; page++) {
-      const r = await tteJson(`${LIBRARY_GAMES}?_items_per_page=100&_page_number=${page}&_order_by=last_checkin_date&_sort_order=desc`);
-      if (!r?.items) { ok = false; break; }
-      if (!newestFirst(r.items, 'last_checkin_date')) {
-        // 2026-11-19: Tabletop.Events returned this list out of order. Read as sorted, the first
-        // old game ended the scan and alerts silently stopped. Distrust it for a while instead.
-        sortBrokenUntil = now + SORT_DISTRUST_MS;
-        logger.warn(`check-in list out of order: checking bells directly every ${SORT_FALLBACK_EVERY_MS / 60000} min for ${SORT_DISTRUST_MS / 60000} min`);
-        ok = false; break;
-      }
-      // Any copy of a belled game counts, not just the bell's own record (copies.js).
-      const bells = new Map([...byGame.keys()].map(id => [id, bellNames.get(id) || '']));
-      const match = matchCheckins(r.items, bells, since, tteTime);
-      for (const [id, g] of match.back) if (!back.has(id)) back.set(id, g);
-      for (const g of r.items) if (byGame.has(g.id)) bellNames.set(g.id, copyKey(g.name));
-      if (match.older || r.items.length < 100) break;
-    }
-  }
-
-  // Direct checks (first run after a restart, new bells, untrusted check-in list) look at the
-  // bell's own copy AND its other copies (2026-11-21). Before, other copies were left to the
-  // check-in list, which only sees check-ins after this run: a copy that came back while the
-  // list was distrusted (it was for 30 min on Nov 19) or just before a restart was missed.
-  // Other copies count only if checked in since the last good run (a few minutes' overlap),
-  // the same rule as the list, so a copy that's been sitting on the shelf for hours doesn't
-  // send "is back". One extra request per game, skipped for games known to have one copy.
-  const directSince = (lastGoodRun || now - 5 * 60 * 1000) - 3 * 60 * 1000;
-  for (let i = 0; i < direct.length; i += PARALLEL) {
-    await Promise.all(direct.slice(i, i + PARALLEL).map(async id => {
-      const { status, result: game } = await fetchGame(id);
-      if (status === 404) return; // gone from the library: nothing to wait for
-      if (!game) { ok = false; return; }
-      const key = copyKey(game.name);
-      bellNames.set(id, key);
-      if (Number(game.is_checked_out) === 0) { back.set(id, game); return; }
-      if (!key || singleCopy.has(id)) return;
-      const r = await tteJson(`${LIBRARY_GAMES}?query=${encodeURIComponent(game.name.trim())}&is_in_circulation=1&_items_per_page=50`);
-      if (!r?.items) { ok = false; return; }
-      const copies = sameGameCopies(r.items, key);
-      if (copies.length <= 1) { singleCopy.add(id); return; }
-      const match = matchCheckins(copies, new Map([[id, key]]), directSince, tteTime);
-      if (match.back.has(id)) back.set(id, match.back.get(id));
-    }));
-  }
-
-  // Only move on when everything was checked; otherwise the next run checks every bell again.
-  if (ok) { checkinCursor = lastGoodRun = now; byGame.forEach((_, id) => knownBells.add(id)); }
-  else checkinCursor = 0;
-  return back;
+/** True when items are newest first by that date field (watcher.js; used by the desk and stats too). */
+function newestFirst(items, field) {
+  return newestFirstBy(items, field, tteTime);
 }
 
 /**
@@ -475,41 +469,56 @@ async function remindOwner(db, star, start, now) {
   return sent;
 }
 
-/** The game from Tabletop.Events, or null if the request failed (tried again next run). */
 /**
- * Every server request to Tabletop.Events goes through here.
- * - Names the app in the User-Agent (no personal details), so if Tabletop.Events looks
- *   at its traffic it can see what this is.
- * - Backs off: if Tabletop.Events answers 429 (too many requests) or 503 (overloaded),
- *   all requests from this server pause for 10 minutes instead of retrying.
- * Returns { status, result } (result null when the request failed).
+ * Every server request to Tabletop.Events goes through here (tte-polite.js has the rules).
+ * - Names the app and its public address in the User-Agent (no personal details), so if
+ *   Tabletop.Events looks at its traffic it can see what this is and where to find us.
+ * - A hard cap on our requests per minute, so a bug can never flood them (waits for a slot).
+ * - Backs off: 429 (too many requests) / 503 (overloaded) pause all requests from this server
+ *   10 minutes, or longer if they send Retry-After; since 2026-12-16 also time-outs, network
+ *   errors and server errors (2 in a row: 5 min, again soon after: 15 min). Before, a hanging
+ *   Tabletop.Events was asked again every minute (Nov 21 outage: ~7x the normal function cost).
+ * - Shorter waits (10 s, was 20): a healthy answer takes well under a second.
+ * Returns { status, result } (result null when the request failed; status -1 = our own cap).
  */
-const TTE_HEADERS = { 'User-Agent': 'BGGLibraryFanApp/1.0 (convention library helper)' };
-const TTE_COOLDOWN_MS = 10 * 60 * 1000;
-let tteCooldownUntil = 0;
+const TTE_HEADERS = { 'User-Agent': `BGGLibraryFanApp/1.1 (+${APP_URL}; convention library helper)` };
+const tteLimiter = createRateLimiter({ perMinute: MAX_REQUESTS_PER_MIN });
+const tteBreaker = createBreaker();
 
 function tteCoolingDown() {
-  return Date.now() < tteCooldownUntil;
+  return tteBreaker.coolingDown();
 }
 
-async function tteGet(url, ms = 20000) {
+function logPause(ms, why) {
+  if (ms) logger.warn(`Tabletop.Events ${why}: pausing requests for ${Math.round(ms / 60000)} min`);
+}
+
+async function tteGet(url, ms = 10000) {
   if (tteCoolingDown()) return { status: 0, result: null };
+  if (!(await tteLimiter.take())) {
+    logger.warn(`request cap reached (${MAX_REQUESTS_PER_MIN}/min): request skipped`);
+    return { status: -1, result: null };
+  }
   try {
     const res = await fetch(url, { headers: TTE_HEADERS, signal: AbortSignal.timeout(ms) });
     if (res.status === 429 || res.status === 503) {
-      tteCooldownUntil = Date.now() + TTE_COOLDOWN_MS;
-      logger.warn(`Tabletop.Events answered ${res.status}: pausing requests for 10 minutes`);
+      logPause(tteBreaker.busy(retryAfterMs(res.headers.get('retry-after'))), `answered ${res.status}`);
+      return { status: res.status, result: null };
     }
+    if (res.status >= 500) { logPause(tteBreaker.failure(), `failing (${res.status})`); return { status: res.status, result: null }; }
+    // Any other answer (even 404) means Tabletop.Events is up.
+    tteBreaker.success();
     if (!res.ok) return { status: res.status, result: null };
     return { status: res.status, result: (await res.json())?.result || null };
   } catch {
+    logPause(tteBreaker.failure(), 'not answering');
     return { status: 0, result: null };
   }
 }
 
 /** One library game: { status, result }; 404 = no longer in the library. */
 function fetchGame(id) {
-  return tteGet(TTE_GAME(id), 15000);
+  return tteGet(TTE_GAME(id), 8000);
 }
 
 /**
@@ -596,33 +605,49 @@ function checkedInTime(value) {
 // day or the prize goes back into the drawing. People who saved their badge number
 // in the app (prizeBadges/{uid}) get a push notification when it appears.
 //
-// Every 10 minutes, but it only reads the news while a BGG convention is on (from
-// 2 days before to 2 days after); otherwise it stops after one small lookup.
-// Cost: ~4,300 runs a month (2,000,000 free) and one more Cloud Scheduler job
+// Started every 2 minutes since 2026-12-16 (was every 10), but it only does work when due
+// (tte-polite.js): the news every run from 5 PM to midnight, when BGG posted the winners at
+// BGG.CON 2026 (7-11 PM, around the winner emails), so a win arrives ~2 minutes after the post;
+// every 30 minutes the rest of the day; "Most played" and play times every 10 minutes, as before.
+// Runs with nothing due stop at once, without asking Tabletop.Events or Firestore anything.
+// Only while a BGG convention is on (from 2 days before to 2 days after).
+// Cost: ~22,000 runs a month (2,000,000 free) and the second Cloud Scheduler job
 // (3 free). Expected: $0.
 // ---------------------------------------------------------------------------
 const BGG_LIBRARY_ID = '0AEB11DA-2B7D-11EC-B400-855F800FD618';
+/** When each part last ran (in memory: a restarted server just does each part once more). */
+let lastStatsAt = 0, lastPrizeAt = 0, lastBadgesAt = 0, lastCleanupAt = 0, lastPostsKey = '';
+/** Badge numbers are re-read at least this often even if no post changed (people add theirs late). */
+const BADGES_REREAD_MS = 30 * 60 * 1000;
 
 exports.checkPrizeDrawings = onSchedule({
-  schedule: 'every 10 minutes',
+  schedule: 'every 2 minutes',
   timeZone: 'America/Chicago',
   region: 'us-central1',
   secrets: [VAPID_PRIVATE_KEY],
-  memory: '256MiB',
-  timeoutSeconds: 300, // the first run downloads every game's count (~91 requests)
+  ...SMALL_CPU,
+  // The first run of a con downloads every game's count (~91 requests). With at most 2 at a time
+  // and the request cap (24 a minute) that takes ~4 minutes, so it gets up to 9.
+  timeoutSeconds: 540,
   maxInstances: 1,
   retryCount: 0,
 }, async () => {
   // Paused 2-7 AM Dallas like the game alerts: no drawings, checkouts or news then, and
   // it spares Tabletop.Events overnight. The 7 AM run catches up from where it stopped.
-  if (libraryQuietHours(Date.now()) || tteCoolingDown()) return;
-  const { active: con, lastEnd } = await conventionWindow();
+  const now = Date.now();
+  if (libraryQuietHours(now) || tteCoolingDown()) return;
+  const stats = statsDue(now, lastStatsAt), prizes = prizeCheckDue(now, lastPrizeAt);
+  const cleanup = now - lastCleanupAt >= 30 * 60 * 1000;
+  if (!stats && !prizes && !cleanup) return;
+  const { active: con, lastEnd } = await currentConvention();
   const db = admin.firestore();
+  if (cleanup) lastCleanupAt = now;
   if (!con) {
     // Between conventions: badge numbers change every convention, so 14 days after
     // the last one ended, numbers saved before its end are deleted. This catches
     // people who never open the app again (the app clears its own copy on open,
-    // PrizeService.start). Usually an empty query: one read per run.
+    // PrizeService.start). Usually an empty query: one read every 30 minutes.
+    if (!cleanup) return;
     if (lastEnd && Date.now() >= lastEnd + BADGE_KEEP_MS) {
       const old = await db.collection('prizeBadges').where('at', '<=', new Date(lastEnd)).limit(400).get();
       if (!old.empty) {
@@ -634,14 +659,27 @@ exports.checkPrizeDrawings = onSchedule({
     }
     return;
   }
-  // "Most played this con" rides along on this job (already con-only, every 10 min).
-  await trackConCheckouts(db, con).catch(err => logger.error('con checkouts failed', err));
-  const people = await db.collection('prizeBadges').get();
-  if (people.empty) return;
+  // "Most played this con" and play times ride along on this job (con-only, every 10 min).
+  if (stats) {
+    lastStatsAt = now;
+    await trackConCheckouts(db, con).catch(err => logger.error('con checkouts failed', err));
+  }
+  if (!prizes) return;
+  lastPrizeAt = now;
+  // The news first (one request), and the saved badge numbers only when a post is new or changed,
+  // or every 30 minutes for numbers added since: most evening checks find nothing new and so
+  // cost no Firestore reads at all (every 2 minutes x every badge would be thousands a day).
   const updates = await tteJson(`https://tabletop.events/api/convention/${con.id}/updates?_items_per_page=100`);
-  const posts = (updates?.items || []).filter(u => Number(u.published) === 1)
+  if (!updates) return; // couldn't ask: next run
+  const posts = (updates.items || []).filter(u => Number(u.published) === 1)
     .map(u => ({ id: u.id, title: (u.name || '').trim(), html: u.body_html || '', date: u.date_posted || '' }));
   if (!posts.length) return;
+  const postsKey = posts.map(p => `${p.id}:${p.date}:${p.html.length}`).join('|');
+  if (postsKey === lastPostsKey && now - lastBadgesAt < BADGES_REREAD_MS) return;
+  lastPostsKey = postsKey;
+  lastBadgesAt = now;
+  const people = await db.collection('prizeBadges').get();
+  if (people.empty) return;
 
   webpush.setVapidDetails(APP_URL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.value());
   // Where BGG says the booth is this convention, in their words (newest post first).
@@ -994,6 +1032,7 @@ async function conventionWindow() {
   let lastEnd = 0;
   for (const q of ['BGG.CON', 'BGG.Spring']) {
     const res = await tteJson(`https://tabletop.events/api/convention?query=${encodeURIComponent(q)}&_items_per_page=50`);
+    if (!res) return null; // couldn't ask: currentConvention keeps the last answer
     for (const c of res?.items || []) {
       if (c.library_id !== BGG_LIBRARY_ID || Number(c.cancelled) === 1) continue;
       const start = new Date(c.start_date.replace(' ', 'T') + 'Z').getTime();
@@ -1007,8 +1046,22 @@ async function conventionWindow() {
   return { active: null, lastEnd };
 }
 
-async function tteJson(url) {
-  return (await tteGet(url, 20000)).result;
+/**
+ * conventionWindow, asked at most once an hour (2026-12-16): both jobs need it on most runs, and
+ * with the game checks now gated on it, asking every minute would be 2 extra requests a minute.
+ * If Tabletop.Events can't be asked, the last answer is kept (never "no con" because of a glitch).
+ */
+const CON_CACHE_MS = 60 * 60 * 1000;
+let conCache = null;
+async function currentConvention() {
+  if (conCache && Date.now() - conCache.at < CON_CACHE_MS) return conCache.value;
+  const value = await conventionWindow();
+  if (value) conCache = { at: Date.now(), value };
+  return conCache?.value ?? { active: null, lastEnd: 0 };
+}
+
+async function tteJson(url, ms = 10000) {
+  return (await tteGet(url, ms)).result;
 }
 
 // Same parser as the app's src/app/util/prize-drawing.ts (keep them in step).
@@ -1050,3 +1103,21 @@ function findPrizeWins(posts, badgeInput) {
   }
   return wins;
 }
+
+// ---------------------------------------------------------------------------
+// Spending cap (2026-12-16): turns billing off at $0.50 for the month (billing-cap.js). Runs only
+// when the budget publishes a notification to the "billing-cap" topic (a few times a day), so
+// no scheduler job and no cost. Set BILLING_CAP_DRY_RUN=1 in functions/.env to try it safely.
+// ---------------------------------------------------------------------------
+exports.capBilling = onMessagePublished({ topic: BILLING_TOPIC, region: 'us-central1', ...SMALL_CPU, maxInstances: 1, retry: false }, async event => {
+  const message = event.data?.message?.json;
+  if (!capReached(message)) {
+    logger.info(`budget update: $${Number(message?.costAmount || 0).toFixed(2)} of the $${CAP_USD.toFixed(2)} cap`);
+    return;
+  }
+  const projectId = process.env.GCLOUD_PROJECT || JSON.parse(process.env.FIREBASE_CONFIG || '{}').projectId;
+  const client = await new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-billing'] }).getClient();
+  const result = await turnBillingOff({ projectId, request: opts => client.request(opts), dryRun: process.env.BILLING_CAP_DRY_RUN === '1' });
+  logger.error(`spending cap: $${Number(message.costAmount).toFixed(2)} reached for ${projectId}: ${result}. ` +
+    'The project is back on the free Spark plan; turn Blaze on again in the Firebase console when ready (README → Spending cap).');
+});

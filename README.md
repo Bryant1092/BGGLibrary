@@ -276,9 +276,10 @@ All in `functions/index.js`; details in [ARCHITECTURE.md](ARCHITECTURE.md#server
 
 | Function | When | Does |
 |---|---|---|
-| `checkWatchedGames` | every 1 min (was 2 min until Nov 21, 7:55 PM; one run at a time) | "Game is back" push for bells; event reminders. Library part paused 2–7 AM Dallas time. |
-| `checkPrizeDrawings` | every 10 min | Prize-drawing win alerts by badge number; tracks "Most played this con" and this con's average time out / on the shelf per game, plus time bands from Dec 16, 2026 (`meta/conPlayTimes`, `functions/play-bands.js`). Saved after each con with `scripts/save-con-times.mjs`. |
+| `checkWatchedGames` | started every 1 min; looks every 10 s from 8 AM to midnight during a con (every 30 s while Tabletop.Events is slow; since Dec 16, 2026) | "Game is back" push for bells; event reminders. Library part paused 2–7 AM Dallas time and between cons. |
+| `checkPrizeDrawings` | started every 2 min: prize news every run 5 PM–midnight, every 30 min otherwise; "Most played" and play times every 10 min | Prize-drawing win alerts by badge number; tracks "Most played this con" and this con's average time out / on the shelf per game, plus time bands from Dec 16, 2026 (`meta/conPlayTimes`, `functions/play-bands.js`). Saved after each con with `scripts/save-con-times.mjs`. |
 | `syncWatchIndex` | on each bell change | Keeps the one-document bell summary (`meta/watchIndex`) in step. |
+| `capBilling` | when the budget publishes to the `billing-cap` topic | Turns billing off at $0.50 for the month (see "Spending cap"). |
 
 ```bash
 cd functions && npm install && cd ..
@@ -334,9 +335,17 @@ Start from what you see, then check the place listed.
 - **Firestore** free allowance: 50,000 reads/day. Estimated use for ~10 people: 14–35k/day. The
   biggest savers: one summary document for bells, listeners kept alive per session, and saved game
   details on the phone.
-- **Cloud Functions** free allowance: 2M invocations/month; these jobs use ~25k.
-- **Tabletop.Events** has no published rate limit. The app keeps requests modest (4–6 at a time,
-  live status only for rows on screen) and the server backs off for 10 minutes on a 429/503. Please keep
+- **Cloud Functions** free allowance: 2M invocations/month (these jobs use ~45k), 180,000 vCPU-seconds
+  and 360,000 GiB-seconds a month. With the 10-second alerts on a sixth of a CPU core, a BGG.CON uses
+  ~37,500 vCPU-s (~21%) and ~56,000 GiB-s (~16%). The free allowance is per month and per billing
+  account (shared by every project on it). Cloud Scheduler: 2 jobs (3 free).
+- **Spending cap**: billing turns itself off at $0.50 for the month (below). A budget alert alone only emails.
+- **Tabletop.Events** has no published rate limit but blocks abuse. The app keeps requests modest (4 at a time,
+  live status only for rows on screen). The server (since Dec 16, 2026, `functions/tte-polite.js`): ~7–8
+  small requests a minute during a con, never more than 24 a minute per job (hard cap), at most 2 at a time,
+  pauses when Tabletop.Events fails or hangs (5 min, then 15) and on 429/503 (10 min or Retry-After),
+  every 30 s instead of 10 while it answers slowly, nothing between cons. Before each con, ask Tabletop.Events
+  if the rate is OK (see "Build before the next con"). Please keep
   it that way; being blocked would break the app for everyone.
 
 ## Outages and worst cases
@@ -376,8 +385,11 @@ Ordered by how much they'd have helped this time:
       out (e.g. 3 runs in a row), write `tteDownSince` to `meta/deskStatus`; the app shows the
       outage banner and fast-fail mode from that, no manual switch needed. Clear it on the first
       success.
-- [ ] **Server circuit breaker.** Short fetch timeout (~10 s) and back off to one probe every few
-      minutes while Tabletop.Events is down, so an outage doesn't burn ~3,400 vCPU-s an hour.
+- [x] **Server circuit breaker.** Built Dec 16, 2026 (`functions/tte-polite.js`): 10 s time-outs,
+      pause 5 then 15 min when Tabletop.Events fails or hangs, request cap, Retry-After.
+- [ ] **Ask Tabletop.Events about our request rate** (owner, by email, before the con): the app, ~7–8
+      small requests a minute from the server during library hours, backs off when they're slow; is
+      that OK, would they like a different rate or an API key? Draft in the Dec 16 notes.
 - [ ] **Offline-first everywhere**: finish the "To do during the con" list (shelf rows, one
       banner, add from search, copies message), save Exhibitors on the phone, and prefetch the
       whole schedule when the app is installed, not only when Events is opened.
@@ -422,8 +434,26 @@ nothing personal is printed because this repo's logs are public).
 - **Phone notifications:** iPhone only allows them for apps added to the Home Screen, and most
   people used the website in Safari, so few had notifications on.
 - **Before the con:** switch to Blaze, set a $1 budget alert, add the deploy key and GitHub
-  secret, deploy Firestore rules, then functions (Deploy Firebase workflow), check with Usage
-  today. After: Deploy Firebase → `delete-functions`, then switch back to Spark.
+  secret, deploy Firestore rules and indexes, then functions (Deploy Firebase workflow), set up the
+  **spending cap** (below), check with Usage today. After: Deploy Firebase → `delete-functions`, then
+  switch back to Spark.
+
+**Spending cap** (built Dec 16, 2026; set up once per Blaze period, ~10 minutes in the Google Cloud
+console, after the functions are deployed so `capBilling` and its `billing-cap` topic exist):
+
+1. **Turn on the Cloud Billing API** for the project (APIs & Services → Library → "Cloud Billing API" → Enable).
+2. **Let the job turn billing off**: IAM & Admin → IAM → Grant access → principal
+   `<project number>-compute@developer.gserviceaccount.com` (the functions' service account) → role
+   **Project Billing Manager**.
+3. **Connect the budget**: Billing → Budgets & alerts → the $1 budget (scope: this project) → "Manage
+   notifications" → **Connect a Pub/Sub topic** → `projects/<project id>/topics/billing-cap`. Keep the email alerts.
+4. **Try it safely**: put `BILLING_CAP_DRY_RUN=1` in `functions/.env`, deploy functions, then Pub/Sub →
+   `billing-cap` → Messages → Publish `{"costAmount": 0.6, "budgetAmount": 1}`. The `capBilling` log should say
+   `dry-run`. Remove the line and deploy again.
+
+If it ever trips: the project is back on Spark (sign-in, lists and data keep working within the free
+limits; alerts and prize checks stop). Look at Billing → Reports for what cost money, fix it, then
+Firebase console → Usage and billing → Modify plan → Blaze.
 
 **"New in the library"** (built Nov 23): Tabletop.Events has each copy's add date
 (`date_created`), and BGG adds games in batches before each con. `NewGamesService` and the
@@ -671,6 +701,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | **Faster alerts, a $1 ceiling, and gentle on Tabletop.Events** (server; takes effect at the next Firebase deploy). "Game is back" alerts: each once-a-minute run now looks every 10 s while the library is open (8 AM–midnight), so alerts should land ~5–15 s after the desk scan (was ~41 s typical); every 30 s while Tabletop.Events answers slowly. Prize wins: the news is checked every 2 min from 5 PM to midnight (BGG posted winners 7–11 PM at BGG.CON 2026), every 30 min otherwise; badge numbers are only read when a post changes. All jobs on a sixth of a CPU core (`cpu: gcf_gen1`): the fast alerts use ~21% of the free monthly CPU instead of ~125% on a full core. **Spending cap**: billing turns itself off at $0.50 for the month (`capBilling`, see "Spending cap"). **Tabletop.Events protection**: a hard cap of 24 server requests a minute per job; pauses when they fail or hang (5 min, then 15), not only on 429/503, and obeys Retry-After; one small request per look (25 check-ins) instead of asking about every bell after a restart or error (the place in the list is saved in `meta/watcherState`); game names and copies come from our own `shelves/search.json` instead of Tabletop.Events' slow name search; at most 2 requests at a time; the User-Agent now carries the app's public address; the jobs do nothing between cons. Big statistics fields are no longer indexed (`firestore.indexes.json`). Code: `functions/watcher.js`, `tte-polite.js`, `game-list.js`, `billing-cap.js`, 35 server tests (a pretend Tabletop.Events checks request counts) |
 | Dec 16 | **Sharp covers for edition games** (owner spotted -60°, Final Titan and JinxO staying blurry, and guessed "(English edition)" was the cause: it was). ~290 games, mostly "(English edition)" entries, show their edition's own box on Tabletop.Events, not BGG's main picture (JinxO's BGG main picture is the Indonesian box), so the same-picture rule kept them at the soft 100×100. The BGG ratings workflow now looks up each game's editions and uses the one with the library's exact picture: 288 of 290 fixed (list rows 150 px, pop-up and More like this full size). Of the 19 left, 7 identical boxes use BGG's picture (`pics` in search.json) and 12 keep the library's picture because BGG's shows a box you won't find on the shelf (`data/keep-library-pictures.json`, checked by eye). Also fixed: picture numbers are read from the file name (Pug Time's link had "pic1" in its random code). Sharp list pictures: 8,605 → 8,979 of 9,106; the rest have no BGG link or no picture. New workflow choice "Only refresh edition pictures" (~8 min) |
 | Dec 16 | **Play-time guesses that learn**: the server now logs every checkout's real out and back times (`conPlayLog`, one public document per con day, game times only). After each con, `scripts/score-play-estimates.mjs` replays the con in order, guesses every return from only what the app knew at that moment (at checkout, 1 h and 2 h in), scores the guesses (within 15 / 30 / 60 min, typical miss, how often "usually between" held the return) against a hindsight best, tries 51 combinations of the estimate's settings and saves the winner to `public/con-times/tuning.json`, which phones use. The pop-up shows ranges once time bands exist: "Usually back between 2:30 and 3:45" (or "by 3:45"), "Usually out 1h 10m–2h 50m per checkout". A dry run on a pretend con built from BGG.CON 2026's numbers: ~13% of guesses within 15 min, ~25% within 30, ~49% within an hour, against a hindsight best of 25 / 39 / 61%: most of the miss is how differently people keep the same game, not the math |
 | Dec 16 | **Play times that build up con after con**: the game pop-up's "Usually out about 1h 20m per checkout" and "Usually on the shelf about 25 min" now add this game's numbers from every past con of the same season (BGG.CON = Fall, BGG.Spring = Spring, kept apart; the other season counts half) to this con's as it happens, so a game no longer starts from zero each con. A game with only 1–2 checkouts is steadied by similar games (same BGG play time and weight range), and the line says so ("From 1 play at past cons + similar games"). "Often back sooner, around …" for a copy that's out takes into account how long it's been out already. The server now also counts checkouts in time bands (under 30 min, 30–60, … 10 h+) so from the next con the typical time is the median, which a few games left out for 9 hours can't drag up. History files: `public/con-times/` (saved with `scripts/save-con-times.mjs`, BGG.CON 2026 saved); math in `util/play-estimate.ts` |

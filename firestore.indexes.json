@@ -28,6 +28,56 @@
           "queryScope": "COLLECTION_GROUP"
         }
       ]
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "games",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "sums",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "lastIn",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "lastOut",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "outAt",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "inAt",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "counts",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "perId",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meta",
+      "fieldPath": "bells",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "conPlayLog",
+      "fieldPath": "plays",
+      "indexes": []
     }
   ]
 }
