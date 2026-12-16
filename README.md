@@ -157,6 +157,11 @@ filters and sorts; `details/0–31.json` load when a game is opened). Phones nev
   it), "players say 10+" next to the box age, the game's **series in the library** (and "More
   like this" skips that series), and flags a weight from fewer than 3 votes (also left out of
   the Weight filter).
+- Sharper list pictures (Dec 16): BGG's 150×150 thumbnail (5–13 KB) replaces Tabletop.Events'
+  100×100 one when it's the same picture (95% of games). BGG has no other size short of the
+  original, and its links are signed per size, so 150 px is the ceiling without re-hosting
+  images. Kept in `data/bgg-thumbs.json` (not shipped) and written into the search / shelf lists;
+  live records get it by picture number (`LocalSearchService.sharperThumb`).
 - Where it shows: Library chips **Rating** (8 / 7.5 / 7 / 6.5 and up; 30+ ratings only), **Weight** and **Type**, "Only games best at this count" in
   Players, sorts **Highest rated** and **BGG rank** (all filtered on the phone; Tabletop.Events
   can't), ★ rating on each row, and in a game's pop-up: rating with its count, weight, rank,
