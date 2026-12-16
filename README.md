@@ -374,7 +374,7 @@ Ordered by how much they'd have helped this time:
       checkouts, per-game copy counts, "back briefly" entries, one grouped push per check (plan
       from Nov 21; deploy when Tabletop.Events is stable, during closed hours).
 - [ ] **Replace the deprecated `/librarygames` endpoint** and re-test sorting by check-in time.
-- [ ] **Before each con:** set `SHOW_MAP_SWITCHER` to false in `src/app/config/features.ts` (the temporary map picker that shows other cons' maps). Run `npm run shelves` (search list + shelf order), check the convention
+- [ ] **Before each con:** set `SHOW_MAP_SWITCHER` to false in `src/app/config/features.ts` (the temporary map picker that shows other cons' maps). Run the **BGG ratings** workflow (Actions → BGG ratings (manual) → Run workflow, ~40 min: BGG data, sharper pictures, and the search and shelf lists in one go). Run `npm run shelves` again close to the con for games added since, check the convention
       is found, rebuild the map if the hall changed, set the $1 budget alert, and run the outage
       drill.
 - [ ] **Ask the BGG library desk** how returns are handled (scanned at the counter and shelved
@@ -554,7 +554,11 @@ them before building.
       BGG" logo** is BGG's own SVG (`public/bgg/powered-by-bgg.svg`, `-dark.svg` for dark mode),
       added Dec 16, 2026 from the files BGG sent; it links to the game's BGG page.
 - [ ] **More BGG ideas, not built:** BGG wishlist import (needs a server to call BGG per
-      user) and "The Hotness" (what's trending on BGG that the library has).
+      user) and "The Hotness" (what's trending on BGG that the library has). Also on hold (Dec 16,
+      owner): real "how to play" videos from BGG's video list (instructional, user-voted) in place
+      of the YouTube search; "Combines with" for games BGG links as integrating (Star Realms boxes,
+      Dominion sets) when the library has them; "Newer version: …" for remakes; award badges (check
+      first whether the API has them). Skipped: editions/languages, popularity counts, reviews.
 - [ ] **BGG.Spring 2027 venue map** (May 27–31, 2027, Thu–Mon). It's at the **Hyatt Regency DFW
       Airport**, not the Hyatt Regency Dallas of BGG.CON 2026, so the BGG.CON map (keyed by con
       name in `src/app/config/venue-maps.ts`) can't be reused; that's why no map shows between
