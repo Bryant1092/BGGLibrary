@@ -62,7 +62,8 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/bgg/details/*.json"
+          "/bgg/details/*.json",
+          "/bgg/images/*.json"
         ]
       }
     }

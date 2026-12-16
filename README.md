@@ -594,6 +594,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | "More like this" cards sharp: BGG's original cover fades in over the 150 px one for cards on screen only (cover links in small files, public/bgg/images, built by bgg-ratings.mjs or scripts/bgg-image-index.mjs); pin icon instead of "Shelf" in the pop-up's lists |
 | Dec 16 | Venue map controls (floors, zoom, Map key) 16 pt from the screen edges (was 12–14), plus the iPhone home-bar area at the bottom and the notch area when sideways |
 | Dec 16 | Header badge between cons: the next con and its dates always show ("BGG.Spring 2027 / May 27–31"); 30 days out the countdown is added ("May 27–31 · in 30 days"). It used to be hidden until 30 days out, which looked broken after BGG.CON ended |
 | Dec 16 | Game rows, round 2: BGG weight on every row (solid icon + number in BGG's colors), floating buttons so long names and tags get the full width, My Lists' bell becomes "Notify" beside the status, no repeated "Available" pill in My Lists' Available now |

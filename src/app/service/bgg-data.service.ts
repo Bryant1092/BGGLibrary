@@ -62,6 +62,8 @@ export type WeightBand = 'light' | 'medium' | 'heavy';
 
 /** Must match CHUNKS in scripts/bgg-ratings.mjs. */
 const CHUNKS = 32;
+/** Cover-link files (public/bgg/images/<id % 64>.json, ~16 KB each); must match scripts/bgg-ratings.mjs. */
+const IMG_CHUNKS = 64;
 const IMG_HOST = 'https://cf.geekdo-images.com/';
 /**
  * Fewer weight votes than this: the weight is flagged in the pop-up and left out of the Weight
@@ -98,6 +100,7 @@ export class BggDataService {
   readonly ready = computed(() => this.rows() !== null);
   private loading = false;
   private chunks = new Map<number, Observable<Record<string, BggDetails>>>();
+  private imgChunks = new Map<number, Observable<Record<string, string>>>();
 
   constructor() {
     this.load();
@@ -153,6 +156,22 @@ export class BggDataService {
       this.chunks.set(n, chunk);
     }
     return chunk.pipe(map(c => c[bggId] ?? null));
+  }
+
+  /**
+   * A game's full-size cover link from the small cover-link files, for "More like this" (2026-12-16):
+   * the details files would cost ~290 KB each for one link. Null if unknown or offline.
+   */
+  coverLink(bggId: number): Observable<string | null> {
+    const n = bggId % IMG_CHUNKS;
+    let chunk = this.imgChunks.get(n);
+    if (!chunk) {
+      chunk = this.http.get<Record<string, string>>(`bgg/images/${n}.json`).pipe(
+        catchError(() => { this.imgChunks.delete(n); return of({} as Record<string, string>); }),
+        shareReplay(1));
+      this.imgChunks.set(n, chunk);
+    }
+    return chunk.pipe(map(c => c[bggId] ? this.imageUrl(c[bggId]) : null));
   }
 
   imageUrl(img: string): string {

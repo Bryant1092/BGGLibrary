@@ -32,6 +32,7 @@ const LIBRARY = 'https://tabletop.events/api/library/0AEB11DA-2B7D-11EC-B400-855
 const BGG = 'https://boardgamegeek.com/xmlapi2/thing'; // no "www": BGG says it can break authorization
 const BATCH = 20, GAP_MS = 5000;
 const CHUNKS = 32; // details files; must match BggDataService.CHUNKS in the app
+const IMG_CHUNKS = 64; // cover-link files; must match IMG_CHUNKS in bgg-data.service.ts
 const TEST_IDS = (process.env.BGG_TEST_IDS || '').split(',').map(Number).filter(n => n > 0);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -217,6 +218,14 @@ mkdirSync(dir, { recursive: true });
 const chunks = Array.from({ length: CHUNKS }, () => ({}));
 for (const [id, d] of Object.entries(details)) chunks[Number(id) % CHUNKS][id] = d;
 chunks.forEach((c, i) => writeFileSync(new URL(`${i}.json`, dir), JSON.stringify(c)));
+// Just the full-size cover links, in 64 small files (~14 KB): "More like this" swaps them in for the
+// cards on screen (2026-12-16). The details files are ~290 KB each, mostly descriptions, so reading
+// cover links from them would cost more than the pictures. Same format as scripts/bgg-image-index.mjs.
+const imgDir = new URL('../public/bgg/images/', import.meta.url);
+mkdirSync(imgDir, { recursive: true });
+const imgChunks = Array.from({ length: IMG_CHUNKS }, () => ({}));
+for (const [id, d] of Object.entries(details)) if (d.img) imgChunks[Number(id) % IMG_CHUNKS][id] = d.img;
+imgChunks.forEach((c, i) => writeFileSync(new URL(`${i}.json`, imgDir), JSON.stringify(c)));
 // Thumbnails go into the search and shelf lists (build-shelf-index.mjs), not to phones directly:
 // outside public/ so the app never downloads this file.
 mkdirSync(new URL('../data/', import.meta.url), { recursive: true });

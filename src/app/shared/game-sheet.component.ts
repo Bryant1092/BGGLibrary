@@ -19,6 +19,7 @@ import { ConPlayTimesService, PLAY_MIN_SAMPLES } from '../service/con-play-times
 import { IconComponent } from './icon.component';
 import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
+import { InViewDirective } from './in-view.directive';
 
 /**
  * Game details, opened by tapping a game. Keeps people inside the app; the
@@ -28,7 +29,7 @@ import { ThumbComponent } from './thumb.component';
 @Component({
   selector: 'app-game-sheet',
   standalone: true,
-  imports: [IconComponent, SheetComponent, ThumbComponent],
+  imports: [IconComponent, SheetComponent, ThumbComponent, InViewDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .checked-in { display: block; margin-top: 6px; font-size: 14px; color: var(--bl-muted); }
@@ -154,6 +155,11 @@ import { ThumbComponent } from './thumb.component';
     .like-card strong { font-size: 14px; line-height: 18px; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .like-card span { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--bl-muted); }
     .like-card span bl-icon[name="starFilled"] { color: var(--bl-star, #b7791f); }
+    /* Sharp cover over the 150 px one, faded in once loaded (2026-12-16). */
+    .like-card .like-pic { position: relative; display: block; width: 112px; height: 112px; }
+    .like-hd { position: absolute; inset: 0; width: 112px; height: 112px; border-radius: 12px; object-fit: cover; opacity: 0; transition: opacity .2s ease-out; }
+    .like-hd.ready { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { .like-hd { transition: none; } }
     .cover-full { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; border-radius: 12px; background: var(--bl-field); min-height: 200px; }
     .hot { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bl-accent-soft); font-size: 14px; line-height: 19px; display: flex; gap: 10px; align-items: flex-start; }
     .hot > bl-icon { color: var(--bl-accent-text); }
@@ -479,7 +485,14 @@ import { ThumbComponent } from './thumb.component';
           <div class="like">
             @for (g of similar(); track g.game.id) {
               <button type="button" class="like-card" (click)="openGame(g.game)">
-                <app-thumb [src]="g.game.thumb" [name]="g.game.name" [size]="112" [radius]="12" />
+                <!-- The 150 px picture right away; BGG's original fades in over it once loaded, only for
+                     cards on screen (blInView), like the pop-up's own cover (likeHd). -->
+                <span class="like-pic" (blInView)="wantLikeHd(g.game)">
+                  <app-thumb [src]="g.game.thumb" [name]="g.game.name" [size]="112" [radius]="12" />
+                  @if (likeHd().get(g.game.bggId); as hd) {
+                    <img class="like-hd" [class.ready]="likeReady().has(g.game.bggId)" [src]="hd" alt="" decoding="async" (load)="likeLoaded(g.game.bggId)" />
+                  }
+                </span>
                 <strong>{{ g.game.name }}</strong>
                 <span>@if (g.rating) { <bl-icon name="starFilled" [size]="13" />{{ g.rating }} · }<bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.game.shelf || '?' }}</span>
               </button>
@@ -733,6 +746,28 @@ export class GameSheetComponent {
   openType(id: number): void {
     this.closed.emit();
     this.router.navigate(['/library/home'], { queryParams: { type: id } });
+  }
+
+  /**
+   * "More like this" in full resolution (owner's choice 2026-12-16): the cards are 112 pt (~336 px on
+   * an iPhone), where BGG's 150 px thumbnail looks soft. When a card scrolls into view, its cover
+   * link comes from the small cover-link files and the original fades in over the thumbnail once
+   * loaded, so on slow Wi-Fi the card just stays as it was. Only for the same picture ("pic123" in
+   * both links), so a different box never replaces what's on the shelf.
+   */
+  likeHd = signal(new Map<number, string>());
+  likeReady = signal(new Set<number>());
+  private likeAsked = new Set<number>();
+  wantLikeHd(g: SearchGame): void {
+    if (!g.bggId || this.likeAsked.has(g.bggId)) return;
+    this.likeAsked.add(g.bggId);
+    const pic = (url: string) => url.match(/pic\d+/)?.[0];
+    this.bggData.coverLink(g.bggId).subscribe(url => {
+      if (url && pic(url) && pic(url) === pic(g.thumb)) this.likeHd.update(m => new Map(m).set(g.bggId, url));
+    });
+  }
+  likeLoaded(bggId: number): void {
+    this.likeReady.update(s => new Set(s).add(bggId));
   }
 
   private resetOnNewGame = effect(() => {
