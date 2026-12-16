@@ -10,14 +10,14 @@ import { BggService } from '../service/bgg.service';
 import { parseTteDate } from '../util/time-ago';
 import { ToastService } from '../service/toast.service';
 import { BggItem } from '../model/bgg.model';
-import { countedBetween, dueInfo, formatLibraryDate, formatLibraryTime, shortDuration } from '../util/library-time';
+import { countedBetween, DueInfo, dueInfo, formatLibraryDate, formatLibraryTime, shortDuration } from '../util/library-time';
 import { bggUrl, checkedInText, howToPlayUrl, minutesText, playersText, shelfText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { gameNotice } from '../util/game-notice';
 import { MapService } from '../service/map.service';
 import { DeskActivity } from '../service/desk-activity.service';
 import { PlayHistoryService } from '../service/play-history.service';
-import { expectedTotal } from '../util/play-estimate';
+import { TimeEstimate } from '../util/play-estimate';
 import { IconComponent } from './icon.component';
 import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
@@ -362,7 +362,7 @@ const LONG_TITLE = 30;
               <span class="kicker">Due back by</span>
               <span class="headline">{{ time(d.dueAt) }}</span>
               @if (d.soonerAt) {
-                <span class="sooner">Often back sooner, around {{ time(d.soonerAt) }}</span>
+                <span class="sooner">{{ backText(d) }}</span>
               }
               <span class="detail">{{ checkedOutText() }} {{ d.rule }}</span>
               @if (d.cappedAtFinalClose) {
@@ -390,10 +390,10 @@ const LONG_TITLE = 30;
             <div>
               <small>{{ playSourceText() }}</small>
               @if (p.out?.plays) {
-                <span>Usually out about <strong>{{ dur(p.out!.minutes) }}</strong> per checkout</span>
+                <span>Usually out <strong>{{ spanText(p.out!) }}</strong> per checkout</span>
               }
               @if (p.shelf) {
-                <span>Usually on the shelf about <strong>{{ dur(p.shelf.minutes) }}</strong> before someone takes it</span>
+                <span>Usually on the shelf <strong>{{ spanText(p.shelf) }}</strong> before someone takes it</span>
               }
             </div>
           </div>
@@ -900,17 +900,33 @@ export class GameSheetComponent {
   playEstimate = computed(() => this.playHistory.estimateFor(this.game()));
   /**
    * For a copy that's out: likely total time out, given how long it's been out already
-   * (util/play-estimate.ts expectedTotal). undefined = no history loaded, so dueInfo falls back
-   * to the library's all-time average; null = out longer than almost every play, no guess.
+   * (util/play-estimate.ts expectedOut), with a range once there are time bands, in ms.
+   * undefined = no history loaded, so dueInfo falls back to the library's all-time average;
+   * null = out longer than almost every play, no guess.
    */
-  private expectedOutMs = computed(() => {
+  private expectedOut = computed(() => {
     const g = this.game(), est = this.playEstimate()?.out;
     const out = parseTteDate(g.last_checkout_date)?.getTime();
     if (!g.is_checked_out || !est || !out) return undefined;
-    const total = expectedTotal(est, countedBetween(out, this.now()) / 60_000);
-    return total == null ? null : total * 60_000;
+    const e = this.playHistory.expectedOut(est, countedBetween(out, this.now()) / 60_000);
+    const ms = (m?: number) => m == null ? undefined : m * 60_000;
+    return e ? { mid: e.mid * 60_000, low: ms(e.low), high: ms(e.high) } : null;
   });
-  due = computed(() => dueInfo(this.game(), this.now(), this.expectedOutMs()));
+  due = computed(() => dueInfo(this.game(), this.now(), this.expectedOut()));
+  /**
+   * "Usually back between 2:30 and 3:45" (or "by 3:45" once the start has passed); without a
+   * range, the single typical time as before.
+   */
+  backText(d: DueInfo): string {
+    if (d.backFrom != null && d.backBy != null && d.backBy > d.soonerAt!) {
+      return d.backFrom <= this.now() + 5 * 60_000 ? `Usually back by ${this.time(d.backBy)}` : `Usually back between ${this.time(d.backFrom)} and ${this.time(d.backBy)}`;
+    }
+    return `Often back sooner, around ${this.time(d.soonerAt!)}`;
+  }
+  /** "1h 30m–3h" when the estimate has a range, else "about 2h". */
+  spanText(e: TimeEstimate): string {
+    return e.low != null && e.high != null && e.high > e.low ? `${this.dur(e.low)}–${this.dur(e.high)}` : `about ${this.dur(e.minutes)}`;
+  }
   /** "From 6 plays this con and 8 at past cons + similar games · updated 3:40 PM". */
   playSourceText = computed(() => {
     const p = this.playEstimate();

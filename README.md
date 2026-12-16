@@ -255,8 +255,9 @@ The `checks` job in `deploy-pages.yml` runs first; the deploy only starts if it 
 | Lint (TypeScript + templates, incl. accessibility rules) | `npm run lint` | **Yes**: every rule is an error (0 warnings since Dec 15, 2026). No `any`: loose Tabletop.Events JSON is typed in `src/app/model/tte.model.ts`. |
 | Build (TypeScript `strict`, `strictTemplates`) | `ng build` in the deploy job | Yes |
 | Functions syntax | `node --check functions/index.js` | Yes (and `deploy-firebase.yml` also checks the file loads) |
-| Functions tests | `node --test "functions/test/*.test.js"` | Yes (17 tests: bells on any copy, play-time bands) |
-| Unit tests | `npx ng test --watch=false --browsers=ChromeHeadless` | **Yes** (since Dec 15, 2026): 146 tests, all passing, covering prize parsing and deadlines, library hours and due times, status wording during desk outages, filters, notification titles, `BggService` sharing, row wording, dining hours, BGG helpers and the 404 page |
+| Functions tests | `node --test "functions/test/*.test.js"` | Yes (18 tests: bells on any copy, play-time bands and log) |
+| Script tests | `node --test "scripts/test/*.test.mjs"` | Yes (since Dec 16, 2026): 5 tests for scoring the play-time guesses (no peeking at later returns, scorecard, tuning) |
+| Unit tests | `npx ng test --watch=false --browsers=ChromeHeadless` | **Yes** (since Dec 15, 2026): 151 tests, all passing, covering prize parsing and deadlines, library hours and due times, status wording during desk outages, filters, notification titles, `BggService` sharing, row wording, dining hours, BGG helpers and the 404 page |
 | Security audit of dependencies | `npm audit --omit=dev --audit-level=high` (app and `functions/`) | **No, report only**: on 2026-11-20 the app had 25 known issues (2 critical, 9 high) and the server 8 moderate. Dec 15, 2026: 16 (1 critical, 10 high) after the safe fixes and Angular 19.2.25; the rest need Angular 20+ and Firebase 12+ |
 
 **Secrets** are not checked by the deploy: GitHub **secret scanning with push protection** is on
@@ -389,6 +390,10 @@ Ordered by how much they'd have helped this time:
 - [ ] **Before each con:** set `SHOW_MAP_SWITCHER` to false in `src/app/config/features.ts` (the temporary map picker that shows other cons' maps). Run the **BGG ratings** workflow (Actions → BGG ratings (manual) → Run workflow, ~40 min: BGG data, sharper pictures, and the search and shelf lists in one go). Run `npm run shelves` again close to the con for games added since, check the convention
       is found, rebuild the map if the hall changed, set the $1 budget alert, and run the outage
       drill.
+- [ ] **Play-time log (built Dec 16, 2026, needs deploying):** paste/deploy `firestore.rules` (the new
+      public `conPlayLog` read rule) and deploy the functions (time bands + play log) once Blaze is back,
+      before the library opens. Without it the con still works, but there are no bands, ranges or
+      scorecard for that con.
 - [ ] **Ask the BGG library desk** how returns are handled (scanned at the counter and shelved
       later?) and whether there's a contact for outages, so the banner text can be accurate.
 
@@ -569,7 +574,9 @@ them before building.
       before the next one's library opens:** `node scripts/save-con-top.mjs` (saves the final top
       100 from `meta/conCheckouts` to `public/con-top/`) **and** `node scripts/save-con-times.mjs` (adds
       the con's play times from `meta/conPlayTimes` to its season in `public/con-times/`, keeping a copy
-      in `data/con-times/`), then commit and deploy. BGG.CON 2026 is
+      in `data/con-times/`), **then** `node scripts/score-play-estimates.mjs` (scores and tunes the
+      "usually back" guesses on that con's play log, updates `public/con-times/tuning.json`; paste its
+      scorecard into the changes table), then commit and deploy. BGG.CON 2026 is
       saved (Dec 16). Original design notes:
       (designed Dec 14–15 2026; the owner likes the direction). Save each
       con's final "Most played this con" top 100 and let people switch between cons.
@@ -664,6 +671,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | **Play-time guesses that learn**: the server now logs every checkout's real out and back times (`conPlayLog`, one public document per con day, game times only). After each con, `scripts/score-play-estimates.mjs` replays the con in order, guesses every return from only what the app knew at that moment (at checkout, 1 h and 2 h in), scores the guesses (within 15 / 30 / 60 min, typical miss, how often "usually between" held the return) against a hindsight best, tries 51 combinations of the estimate's settings and saves the winner to `public/con-times/tuning.json`, which phones use. The pop-up shows ranges once time bands exist: "Usually back between 2:30 and 3:45" (or "by 3:45"), "Usually out 1h 10m–2h 50m per checkout". A dry run on a pretend con built from BGG.CON 2026's numbers: ~13% of guesses within 15 min, ~25% within 30, ~49% within an hour, against a hindsight best of 25 / 39 / 61%: most of the miss is how differently people keep the same game, not the math |
 | Dec 16 | **Play times that build up con after con**: the game pop-up's "Usually out about 1h 20m per checkout" and "Usually on the shelf about 25 min" now add this game's numbers from every past con of the same season (BGG.CON = Fall, BGG.Spring = Spring, kept apart; the other season counts half) to this con's as it happens, so a game no longer starts from zero each con. A game with only 1–2 checkouts is steadied by similar games (same BGG play time and weight range), and the line says so ("From 1 play at past cons + similar games"). "Often back sooner, around …" for a copy that's out takes into account how long it's been out already. The server now also counts checkouts in time bands (under 30 min, 30–60, … 10 h+) so from the next con the typical time is the median, which a few games left out for 9 hours can't drag up. History files: `public/con-times/` (saved with `scripts/save-con-times.mjs`, BGG.CON 2026 saved); math in `util/play-estimate.ts` |
 | Dec 16 | Venue map stays sharp zoomed in: the map is only marked “moving” (`will-change: transform`) during a gesture, so ~0.2 s after you stop, Safari redraws labels, numbers, icons and the floor drawing at the new zoom instead of stretching the first picture (labels were blurry and pixelated at max zoom on iPhone) |
 | Dec 16 | Spring map: Wildcatters (Ground) keeps its south-west corner (it was cut along Aviators Hall's wall line past where that wall ends; `trimFrom` in `build-floors-dfw.mjs`); room cards without a description no longer start with “·” |

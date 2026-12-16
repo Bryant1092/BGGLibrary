@@ -3,7 +3,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, of } from 'rxjs';
 import { venueKey } from '../config/venues';
-import { addTally, emptyTally, estimateTime, Prior, priorFrom, similarGroup, Tally, tallyOf, TimeEstimate } from '../util/play-estimate';
+import { addTally, DEFAULT_SETTINGS, EstimateSettings, emptyTally, estimateTime, ExpectedOut, expectedOut, Prior, priorFrom, similarGroup, Tally, tallyOf, TimeEstimate } from '../util/play-estimate';
 import { conventionStarted, currentOrNextConvention } from '../util/library-time';
 import { BggDataService } from './bgg-data.service';
 import { ConPlayTimesService } from './con-play-times.service';
@@ -58,6 +58,18 @@ export class PlayHistoryService {
   private files = toSignal(
     forkJoin(SEASONS.map(s => this.http.get<SeasonFile>(FILES[s]).pipe(catchError(() => of(null))))),
     { initialValue: null });
+
+  /**
+   * Settings tuned on real returns after a con (scripts/score-play-estimates.mjs writes
+   * public/con-times/tuning.json); the defaults until the first tuning, or if the file can't load.
+   */
+  private tuning = toSignal(this.http.get<{ settings?: Partial<EstimateSettings> }>('con-times/tuning.json').pipe(catchError(() => of(null))), { initialValue: null });
+  readonly settings = computed<EstimateSettings>(() => ({ ...DEFAULT_SETTINGS, ...(this.tuning()?.settings || {}) }));
+
+  /** Likely total time out for a copy out `elapsed` open minutes, with the tuned settings. */
+  expectedOut(est: TimeEstimate, elapsed: number): ExpectedOut | null {
+    return expectedOut(est, elapsed, this.settings());
+  }
 
   /** Whether the live document is the con happening now (otherwise it's the last con's). */
   private liveIsNow = computed(() => {
@@ -135,10 +147,10 @@ export class PlayHistoryService {
     const liveRow = this.liveIsNow() ? this.live.current()?.games[key] : undefined;
     const playsNow = liveRow?.[1] ?? 0;
     return {
-      out: estimateTime(out.here, out.there, this.priorFor('out', game.bgg_id) ?? library),
+      out: estimateTime(out.here, out.there, this.priorFor('out', game.bgg_id) ?? library, this.settings()),
       // Shelf time from the game's own numbers only when it has some: a prior alone says
       // nothing about this game's popularity.
-      shelf: shelf.here.n + shelf.there.n ? estimateTime(shelf.here, shelf.there, this.priorFor('shelf', game.bgg_id)) : null,
+      shelf: shelf.here.n + shelf.there.n ? estimateTime(shelf.here, shelf.there, this.priorFor('shelf', game.bgg_id), this.settings()) : null,
       playsNow,
       playsBefore: out.here.n + out.there.n - playsNow,
       updatedAt: this.liveIsNow() ? this.live.current()?.updatedAt?.toMillis?.() ?? null : null,

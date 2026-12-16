@@ -284,6 +284,12 @@ export interface DueInfo {
   rule: string;
   /** Typical return from the game's checkout history, only when it's before the due time. */
   soonerAt?: number;
+  /**
+   * "Usually back between backFrom and backBy" (2026-12-16): the middle of past returns, from
+   * the play-time history's time bands; only with soonerAt. backBy is at most the due time.
+   */
+  backFrom?: number;
+  backBy?: number;
   /** The due time is on a later day, so the overnight drop-off note applies. */
   overnight: boolean;
   /** The due time was moved up to the library's final closing time. */
@@ -307,7 +313,8 @@ export interface DueInput {
  * library's final closing time for the convention. Returns null for games
  * that are available or have no checkout time.
  */
-export function dueInfo(game: DueInput, now: number = Date.now(), expectedOutMs?: number | null): DueInfo | null {
+export function dueInfo(game: DueInput, now: number = Date.now(),
+  expected?: { mid: number; low?: number; high?: number } | null): DueInfo | null {
   if (!game.is_checked_out) return null;
   const checkedOut = parseTteDate(game.last_checkout_date);
   if (!checkedOut) return null;
@@ -338,15 +345,23 @@ export function dueInfo(game: DueInput, now: number = Date.now(), expectedOutMs?
     }
   }
 
-  let soonerAt: number | undefined;
+  let soonerAt: number | undefined, backFrom: number | undefined, backBy: number | undefined;
   const averageMs = (game.average_seconds_checked_out || 0) * 1000;
-  if (expectedOutMs !== undefined) {
-    // From the play-time history (util/play-estimate.ts, 2026-12-16): open-hours minutes, so
-    // they're added skipping midnight to 8 AM. null = no honest guess (out longer than almost
-    // every play), so no line at all rather than the all-time average.
-    if (expectedOutMs) {
-      const estimate = Math.round(addCountedTime(checkedOutAt, expectedOutMs) / (5 * MINUTE)) * 5 * MINUTE;
-      if (estimate > now && estimate < dueAt) soonerAt = estimate;
+  if (expected !== undefined) {
+    // From the play-time history (util/play-estimate.ts, 2026-12-16): open-hours time, so it's
+    // added skipping midnight to 8 AM, rounded to 5 minutes. null = no honest guess (out longer
+    // than almost every play), so no line at all rather than the all-time average.
+    const at = (ms: number) => Math.round(addCountedTime(checkedOutAt, ms) / (5 * MINUTE)) * 5 * MINUTE;
+    if (expected) {
+      const estimate = at(expected.mid);
+      if (estimate > now && estimate < dueAt) {
+        soonerAt = estimate;
+        // The range, never past the due time (late returns are the desk's business, not a guess).
+        if (expected.low != null && expected.high != null) {
+          backFrom = at(expected.low);
+          backBy = Math.min(at(expected.high), dueAt);
+        }
+      }
     }
   } else if (averageMs > 0) {
     // The average includes overnight time, so it's only shown when it lands
@@ -359,7 +374,7 @@ export function dueInfo(game: DueInput, now: number = Date.now(), expectedOutMs?
 
   const isLate = dueAt < now;
   return {
-    checkedOutAt, dueAt, isLate, hours, rule, soonerAt, cappedAtFinalClose, finalCloseText,
+    checkedOutAt, dueAt, isLate, hours, rule, soonerAt, backFrom, backBy, cappedAtFinalClose, finalCloseText,
     stale: now - checkedOutAt > STALE_CHECKOUT_MS,
     overnight: !isLate && !cappedAtFinalClose && dallasDateKey(dueAt) !== dallasDateKey(now),
   };

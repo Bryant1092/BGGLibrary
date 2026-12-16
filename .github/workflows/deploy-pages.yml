@@ -44,6 +44,12 @@ jobs:
       - name: Functions tests
         run: node --test "functions/test/*.test.js"
 
+      # Blocks (2026-12-16): the after-con scoring of the pop-up's play-time guesses
+      # (scripts/lib/replay-estimates.mjs), which compiles the app's own estimate math, so this
+      # also catches that file no longer compiling on its own.
+      - name: Script tests
+        run: node --test "scripts/test/*.test.mjs"
+
       # Reports only, for now: known security issues in the libraries the app and the server
       # use. On 2026-11-20: app 25 (2 critical, 9 high; most fixed by a newer Angular),
       # functions 8 moderate. Dec 15, 2026 audit: app 16 (1 critical, 10 high), all needing

@@ -12,11 +12,11 @@
  *    library, but the same game).
  * 3. Similar games: same BGG play time and weight range. A game with only 1-2 plays of its own
  *    is pulled toward what similar games do ("Bayesian shrinkage"), so one odd play can't make
- *    a 30-minute game look like a 4-hour one. PRIOR_STRENGTH plays' worth.
+ *    a 30-minute game look like a 4-hour one. settings.priorStrength plays' worth.
  *    With no similar-games data, the library's own all-time average from Tabletop.Events.
  *
  * Typical time is the median (half the plays were shorter), from time bands, once there are
- * MIN_BANDED plays with bands; until then the average. "Likely back" for a copy already out a
+ * settings.minBanded plays with bands; until then the average. "Likely back" for a copy already out a
  * while uses only plays at least that long (a game out 2 hours isn't "back in 40 minutes").
  *
  * Every time is library-open minutes: midnight to 8 AM doesn't count (same as the server).
@@ -28,12 +28,28 @@ export const BAND_COUNT = BAND_EDGES.length + 1;
 /** The last band (10 h and over) is open-ended; treated as 2 hours wide for in-band math. */
 const LAST_BAND_WIDTH = 120;
 
-/** The other season's plays count this much (0.5 = two plays there are worth one here). */
-export const OTHER_SEASON_WEIGHT = 0.5;
-/** How many plays' worth the similar-games estimate counts for. */
-export const PRIOR_STRENGTH = 3;
-/** Plays with bands needed before the median is used instead of the average. */
-export const MIN_BANDED = 5;
+/**
+ * The knobs of the estimate (2026-12-16). These defaults are judgment; after each con,
+ * scripts/score-play-estimates.mjs replays that con's real checkouts, scores the predictions
+ * and saves the settings that predicted best in public/con-times/tuning.json, which the app
+ * uses instead (PlayHistoryService). This file must not import anything: the script
+ * compiles it on its own so the app and the scoring use exactly the same math.
+ */
+export interface EstimateSettings {
+  /** How many plays' worth the similar-games estimate counts for. */
+  priorStrength: number;
+  /** The other season's plays count this much (0.5 = two plays there are worth one here). */
+  otherSeasonWeight: number;
+  /** Plays with bands needed before the median is used instead of the average. */
+  minBanded: number;
+  /**
+   * Where "usually between" starts: 0.25 = the range holds the middle half of past plays. Tuned
+   * so that about half of real returns land inside it.
+   */
+  rangeLow: number;
+}
+
+export const DEFAULT_SETTINGS: EstimateSettings = { priorStrength: 3, otherSeasonWeight: 0.5, minBanded: 5, rangeLow: 0.25 };
 /** Plays a similar-games group needs before it's trusted as a prior. */
 export const MIN_GROUP = 20;
 
@@ -113,6 +129,12 @@ export interface Prior {
 export interface TimeEstimate {
   /** Typical minutes. */
   minutes: number;
+  /**
+   * "Usually between" range in minutes (settings.rangeLow to 1 - rangeLow of past plays), only
+   * from bands: an average alone says nothing about how spread out the plays are.
+   */
+  low?: number;
+  high?: number;
   /** Weighted band counts behind a median, null when it's an average. */
   bands: number[] | null;
   /** This game's own plays (both seasons, not weighted). */
@@ -125,37 +147,48 @@ export interface TimeEstimate {
  * Typical time for one game. thisSeason already includes the con happening now.
  * null when there's nothing to go on at all.
  */
-export function estimateTime(thisSeason: Tally, otherSeason: Tally, prior: Prior | null): TimeEstimate | null {
-  const ownN = thisSeason.n + OTHER_SEASON_WEIGHT * otherSeason.n;
-  const k = prior ? PRIOR_STRENGTH : 0;
+export function estimateTime(thisSeason: Tally, otherSeason: Tally, prior: Prior | null,
+  settings: EstimateSettings = DEFAULT_SETTINGS): TimeEstimate | null {
+  const w = settings.otherSeasonWeight;
+  const ownN = thisSeason.n + w * otherSeason.n;
+  const k = prior ? settings.priorStrength : 0;
   if (ownN + k <= 0) return null;
   const plays = thisSeason.n + otherSeason.n;
-  // Share of the answer that is the prior: 3 prior plays vs ownN real ones.
+  // Share of the answer that is the prior: k prior plays vs ownN real ones.
   const priorShare = k / (ownN + k);
   const basis: TimeEstimate['basis'] = priorShare < 0.25 ? 'own' : plays > 0 ? 'mixed' : prior!.kind;
 
-  const banded = thisSeason.banded + OTHER_SEASON_WEIGHT * otherSeason.banded;
-  if (banded >= MIN_BANDED) {
-    const bands = addTally(addTally(emptyTally(), thisSeason), otherSeason, OTHER_SEASON_WEIGHT).bands;
+  const banded = thisSeason.banded + w * otherSeason.banded;
+  if (banded >= settings.minBanded) {
+    const bands = addTally(addTally(emptyTally(), thisSeason), otherSeason, w).bands;
     if (prior?.shares) prior.shares.forEach((s, i) => bands[i] += s * k);
-    return { minutes: Math.round(quantileFromBands(bands, 0.5)), bands, plays, basis };
+    return {
+      minutes: Math.round(quantileFromBands(bands, 0.5)),
+      low: Math.round(quantileFromBands(bands, settings.rangeLow)),
+      high: Math.round(quantileFromBands(bands, 1 - settings.rangeLow)),
+      bands, plays, basis,
+    };
   }
-  const sum = thisSeason.sum + OTHER_SEASON_WEIGHT * otherSeason.sum + (prior ? k * prior.minutes : 0);
+  const sum = thisSeason.sum + w * otherSeason.sum + (prior ? k * prior.minutes : 0);
   return { minutes: Math.round(sum / (ownN + k)), bands: null, plays, basis };
 }
 
+/** Likely total minutes out for a copy that's out: typical, plus a range when there are bands. */
+export interface ExpectedOut { mid: number; low?: number; high?: number; }
+
 /**
- * Likely total minutes out for a copy already out `elapsed` open minutes: the median of plays
- * that lasted at least that long. Without bands, the typical time while it's still ahead, else
- * null (no honest guess). null too once it's out longer than nearly every play (5%).
+ * Likely total minutes out for a copy already out `elapsed` open minutes, using only plays
+ * that lasted at least that long ("given it's been out 2 hours…"). Without bands: the typical
+ * time while it's still ahead, else null (no honest guess). null too once it's out longer than
+ * nearly every play (5%).
  */
-export function expectedTotal(est: TimeEstimate, elapsed: number): number | null {
-  if (!est.bands) return elapsed < est.minutes ? est.minutes : null;
-  if (elapsed <= 0) return est.minutes;
-  const still = longerThan(est.bands, elapsed);
+export function expectedOut(est: TimeEstimate, elapsed: number, settings: EstimateSettings = DEFAULT_SETTINGS): ExpectedOut | null {
+  if (!est.bands) return elapsed < est.minutes ? { mid: est.minutes } : null;
+  const still = elapsed > 0 ? longerThan(est.bands, elapsed) : 1;
   if (still < 0.05) return null;
-  // Survival halfway: the time by which half of the plays still going at `elapsed` were done.
-  return Math.max(elapsed, Math.round(quantileFromBands(est.bands, 1 - still / 2)));
+  // Of the plays still going at `elapsed`, the time by which a share p of them were done.
+  const at = (p: number) => Math.max(elapsed, Math.round(quantileFromBands(est.bands!, 1 - still * (1 - p))));
+  return { mid: at(0.5), low: at(settings.rangeLow), high: at(1 - settings.rangeLow) };
 }
 
 /** BGG play-time ranges (box maximum, minutes) for similar games. */

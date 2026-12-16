@@ -1,4 +1,4 @@
-import { BAND_COUNT, decodeBands, emptyTally, estimateTime, expectedTotal, MIN_GROUP, priorFrom, quantileFromBands, similarGroup, tallyOf } from './play-estimate';
+import { BAND_COUNT, decodeBands, DEFAULT_SETTINGS, emptyTally, estimateTime, expectedOut, MIN_GROUP, priorFrom, quantileFromBands, similarGroup, tallyOf } from './play-estimate';
 
 // Play-time estimates (2026-12-16). Bands: under 30, 30-60, 60-90, 90-120, 120-150, 150-180,
 // 180-240, 240-300, 300-360, 360-480, 480-600, 600+ minutes.
@@ -56,20 +56,38 @@ describe('play-estimate', () => {
     // 20 plays: 10 in 30-60, 6 in 60-90, 4 in 90-120.
     const est = estimateTime(tallyOf(0, 20, '0.10.6.4'), emptyTally(), null)!;
     it('is the typical time when it has just gone out', () => {
-      expect(expectedTotal(est, 0)).toBe(est.minutes);
+      expect(expectedOut(est, 0)!.mid).toBe(est.minutes);
     });
     it('moves later once it has been out longer than typical', () => {
-      const later = expectedTotal(est, 80)!;
+      const later = expectedOut(est, 80)!.mid;
       expect(later).toBeGreaterThan(80);
       expect(later).toBeLessThanOrEqual(120);
     });
     it('gives no guess once it has been out longer than almost every play', () => {
-      expect(expectedTotal(est, 200)).toBeNull();
+      expect(expectedOut(est, 200)).toBeNull();
+    });
+    it('gives a "usually between" range around the typical time', () => {
+      // Middle half of 20 plays: the 5th (halfway into 30-60 = 45 min) to the 15th (5/6 into 60-90 = 85).
+      expect(est.low).toBe(45);
+      expect(est.high).toBe(85);
+      const r = expectedOut(est, 0)!;
+      expect(r.low!).toBeLessThan(r.mid);
+      expect(r.high!).toBeGreaterThan(r.mid);
+    });
+    it('narrows the range to plays still going once it has been out a while', () => {
+      const r = expectedOut(est, 80)!;
+      expect(r.low!).toBeGreaterThanOrEqual(80);
+      expect(r.high!).toBeLessThanOrEqual(120);
+    });
+    it('a wider setting widens the range', () => {
+      const wide = estimateTime(tallyOf(0, 20, '0.10.6.4'), emptyTally(), null, { ...DEFAULT_SETTINGS, rangeLow: 0.1 })!;
+      expect(wide.low!).toBeLessThan(est.low!);
+      expect(wide.high!).toBeGreaterThan(est.high!);
     });
     it('without bands: the typical time while it is still ahead, then no guess', () => {
       const avg = estimateTime(tallyOf(600, 10), emptyTally(), null)!;
-      expect(expectedTotal(avg, 20)).toBe(60);
-      expect(expectedTotal(avg, 75)).toBeNull();
+      expect(expectedOut(avg, 20)).toEqual({ mid: 60 });
+      expect(expectedOut(avg, 75)).toBeNull();
     });
   });
 

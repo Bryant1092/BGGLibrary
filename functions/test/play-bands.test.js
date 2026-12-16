@@ -2,7 +2,7 @@
 // Time bands for play times (play-bands.js, added 2026-12-16).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BAND_COUNT, bandOf, encodeBands, decodeBands, addPlayTime, publicPlayTimes } = require('../play-bands');
+const { BAND_COUNT, bandOf, encodeBands, decodeBands, addPlayTime, publicPlayTimes, playLogEntry, parsePlayLogEntry, playLogDay } = require('../play-bands');
 
 const MIN = 60000;
 
@@ -56,4 +56,12 @@ test('the app uses the same band edges (src/app/util/play-estimate.ts)', () => {
   const ts = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../src/app/util/play-estimate.ts'), 'utf8');
   const edges = ts.match(/export const BAND_EDGES = \[([^\]]+)\]/)[1].split(',').map(Number);
   assert.deepEqual(edges, require('../play-bands').BAND_EDGES);
+});
+
+test('play log entries round-trip, even with "|" in a name key', () => {
+  const out = Date.UTC(2026, 10, 20, 2, 30), back = Date.UTC(2026, 10, 20, 4, 0); // 8:30-10 PM Dallas, Nov 19
+  const e = playLogEntry('name:odd | game', out, back, 90 * MIN);
+  assert.deepEqual(parsePlayLogEntry(e), { key: 'name:odd | game', out, back, minutes: 90 });
+  // Filed under the Dallas day of the checkout (Nov 19), not the UTC day (Nov 20).
+  assert.equal(playLogDay(e), '2026-11-19');
 });

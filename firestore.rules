@@ -219,6 +219,12 @@ service cloud.firestore {
     match /meta/conPlayTimes {
       allow read: if true;
     }
+    // Every counted play's checkout and check-in time, one document per con day (functions/index.js,
+    // trackPlayTimes, from 2026-12-16), read after the con by scripts/score-play-estimates.mjs to
+    // score and tune the app's "usually back" guesses. Game times only, no people. Server writes only.
+    match /conPlayLog/{day} {
+      allow read: if true;
+    }
     // Whether the library desk is scanning (functions/index.js, checkDesk): when the server last
     // saw the checked-out count change, and the catch-up window after an outage. No people.
     match /meta/deskStatus {

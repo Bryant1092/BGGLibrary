@@ -1,0 +1,5 @@
+{
+ "note": "Not tuned yet: the app uses DEFAULT_SETTINGS (src/app/util/play-estimate.ts). scripts/score-play-estimates.mjs replaces this after the first con with a play log.",
+ "tunedOn": null,
+ "settings": {}
+}

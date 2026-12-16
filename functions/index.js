@@ -40,7 +40,7 @@ const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 const webpush = require('web-push');
 const { copyKey, matchCheckins, sameGameCopies } = require('./copies');
-const { publicPlayTimes, addPlayTime } = require('./play-bands');
+const { publicPlayTimes, addPlayTime, playLogEntry, playLogDay } = require('./play-bands');
 
 admin.initializeApp();
 
@@ -895,8 +895,14 @@ async function trackPlayTimes(db, con, base, recentCheckouts) {
     // A real play this con: checked out after opening. Over 10 open hours is a check-in
     // that was never scanned, not a play.
     const ms = openMs(out, back);
-    if (out >= base.open && ms > 0 && ms <= 10 * 3600 * 1000) add(g, 'o', ms);
+    if (out >= base.open && ms > 0 && ms <= 10 * 3600 * 1000) {
+      add(g, 'o', ms);
+      newPlays.push(playLogEntry(playKey(g), out, back, ms));
+    }
   };
+  // Every counted play with its real times (2026-12-16), for scoring the app's "usually back"
+  // guesses after the con (scripts/score-play-estimates.mjs). Totals alone can't be replayed.
+  const newPlays = [];
 
   // Copies that went out since the last run. Tabletop.Events keeps only each copy's latest
   // checkout and check-in, so between two runs (10 min) a copy can be in three states, all
@@ -950,6 +956,14 @@ async function trackPlayTimes(db, con, base, recentCheckouts) {
   const keep = Date.now() - 12 * 3600 * 1000;
   for (const m of [state.lastIn, state.lastOut, state.outAt || {}, state.inAt || {}]) for (const id of Object.keys(m)) if (m[id] < keep) delete m[id];
   playCache = state;
+  // Play log: one document per con day (conPlayLog/<conId>_<Dallas date>, ~150 KB at BGG.CON's
+  // busiest), written before the state so a failed state save replays the same plays next run,
+  // which arrayUnion ignores (identical entries are kept once). Public: game times only, no people.
+  const byDay = {};
+  for (const e of newPlays) (byDay[playLogDay(e)] ||= []).push(e);
+  for (const [day, entries] of Object.entries(byDay)) {
+    await db.doc(`conPlayLog/${con.id}_${day}`).set({ conId: con.id, plays: admin.firestore.FieldValue.arrayUnion(...entries) }, { merge: true });
+  }
   if (!changed) {
     // No new averages, but new checkouts were noted (outAt): save those so a server restart
     // doesn't forget where those plays started. One small server-only write; phones don't read it.

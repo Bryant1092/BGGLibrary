@@ -157,14 +157,31 @@ describe('dueInfo with a play-time estimate', () => {
   const game = (out: number) => ({ is_checked_out: 1, last_checkout_date: tte(out), average_seconds_checked_out: 3 * 3600, custom_fields: { Location: 'B' } });
   it('uses the estimate instead of the all-time average', () => {
     const out = dallas(2026, 11, 19, 13);
-    expect(dueInfo(game(out), out + 60_000, 50 * 60_000)!.soonerAt).toBe(dallas(2026, 11, 19, 13, 50));
+    expect(dueInfo(game(out), out + 60_000, { mid: 50 * 60_000 })!.soonerAt).toBe(dallas(2026, 11, 19, 13, 50));
   });
   it('skips the overnight hours when adding the estimate', () => {
     const out = dallas(2026, 11, 19, 23, 30);
-    expect(dueInfo(game(out), out + 60_000, 60 * 60_000)!.soonerAt).toBe(dallas(2026, 11, 20, 8, 30));
+    expect(dueInfo(game(out), out + 60_000, { mid: 60 * 60_000 })!.soonerAt).toBe(dallas(2026, 11, 20, 8, 30));
   });
   it('shows no time when the estimate says there is no honest guess (null)', () => {
     const out = dallas(2026, 11, 19, 13);
     expect(dueInfo(game(out), out + 60_000, null)!.soonerAt).toBeUndefined();
+  });
+});
+
+describe('dueInfo "usually back between"', () => {
+  const game = (out: number) => ({ is_checked_out: 1, last_checkout_date: tte(out), average_seconds_checked_out: 0, custom_fields: { Location: 'NEW' } });
+  it('turns the range into times, never past the due time', () => {
+    const out = dallas(2026, 11, 19, 13);
+    const d = dueInfo(game(out), out + 60_000, { mid: 90 * 60_000, low: 60 * 60_000, high: 300 * 60_000 })!;
+    expect(d.soonerAt).toBe(dallas(2026, 11, 19, 14, 30));
+    expect(d.backFrom).toBe(dallas(2026, 11, 19, 14));
+    expect(d.backBy).toBe(d.dueAt); // 6 PM capped at the 5 PM due time
+  });
+  it('has no range when there is no typical time before the due time', () => {
+    const out = dallas(2026, 11, 19, 13);
+    const d = dueInfo(game(out), out + 60_000, { mid: 300 * 60_000, low: 200 * 60_000, high: 400 * 60_000 })!;
+    expect(d.soonerAt).toBeUndefined();
+    expect(d.backFrom).toBeUndefined();
   });
 });

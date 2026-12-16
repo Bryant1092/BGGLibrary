@@ -60,4 +60,24 @@ function publicPlayTimes(sums) {
   return games;
 }
 
-module.exports = { BAND_EDGES, BAND_COUNT, bandOf, encodeBands, decodeBands, addPlayTime, publicPlayTimes };
+/**
+ * One play for the play log (conPlayLog): "outSeconds|backSeconds|openMinutes|key". The key
+ * goes last because a "name:" key can contain any character, "|" included.
+ */
+function playLogEntry(key, outMs, backMs, openMsCounted) {
+  return `${Math.round(outMs / 1000)}|${Math.round(backMs / 1000)}|${Math.round(openMsCounted / 60000)}|${key}`;
+}
+
+/** The entry back as { key, out, back (ms), minutes (open minutes) }. */
+function parsePlayLogEntry(text) {
+  const [out, back, minutes, ...key] = String(text).split('|');
+  return { key: key.join('|'), out: Number(out) * 1000, back: Number(back) * 1000, minutes: Number(minutes) };
+}
+
+const dallasDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** Dallas date (YYYY-MM-DD) of the entry's checkout: which day's log document it goes in. */
+function playLogDay(entry) {
+  return dallasDay.format(new Date(parsePlayLogEntry(entry).out));
+}
+
+module.exports = { BAND_EDGES, BAND_COUNT, bandOf, encodeBands, decodeBands, addPlayTime, publicPlayTimes, playLogEntry, parsePlayLogEntry, playLogDay };
