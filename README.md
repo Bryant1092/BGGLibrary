@@ -483,8 +483,9 @@ check; 1, 2 and 4 of that list were built first)
 
 - [x] ~~Shelf rows stuck on "Checking…" forever~~: "Status unknown" when offline, Tabletop.Events
       is down or the desk-down switch is on (Dec 16, 2026).
-- [ ] Two banners say the same thing when the switch is on (the `notice.json` message and the
-      built-in "writing check-ins by hand" bar): show only one.
+- [x] ~~Two banners say the same thing when the switch is on~~: fixed Dec 16, 2026. With the switch on, the
+      `notice.json` message shows inside the desk bar with its start time ("… (Since 8:05 AM.)"); no message =
+      the built-in wording.
 - [x] ~~Adding a game from search fails while Tabletop.Events is down~~: fixed Dec 16, 2026 (GameLookup:
       live record within 4 s, else the last seen details, else the saved search list).
 - [ ] Game details: the copies list silently disappears when Tabletop.Events fails; say
@@ -634,6 +635,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | Desk-down switch on plus a `notice.json` message: one banner (your message plus "Since …") instead of two saying the same thing |
 | Dec 16 | **Outage tests** (Tabletop.Events hanging and returning errors, BGG images down, Firebase blocked, each with the phone online): opening or adding a game never dead-ends any more (search, shelf rows, Top 100 / Most played, Friends' picks, links and notifications all use the live record within 4 s, else what the phone has); a hanging Tabletop.Events now greys statuses and shows the bar within ~10 s (was ~50 s); BGG images down shows letter tiles; Firebase down leaves the Library, Events, maps and Top 100 working. |
 | Dec 16 | **Offline, round 3**: slow Wi-Fi where Tabletop.Events only answers from the saved copy (~8 s) now greys statuses too, with the "Wi-Fi is struggling" bar; Account says "Not saved for offline" if iPhone cleared the saved files (no false "Ready offline"); a "game is back" notification or shared game link opens offline from saved data; from two weeks before a con the "About" details of your list games and the Hot Games are saved for offline. |
 | Dec 16 | **Offline, round 2**: while offline (or Tabletop.Events isn't answering) every status on every screen turns grey (Available / Out pills, Events seat counts), so a saved "Available" never looks live, and the offline bar says "Grey statuses are the last ones this phone saw"; the game pop-up drops "now" from "Available now". The offline bar is also on Account and the sign-in page, with what needs a connection there. No more "Checking…" forever offline (search results, Top 100, Most played, Friends' picks); offline requests fail fast (one try) instead of retrying for several seconds. |

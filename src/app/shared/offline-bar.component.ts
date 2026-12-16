@@ -38,8 +38,11 @@ import { formatLibraryTime } from '../util/library-time';
     .notice + .bar { margin-top: 10px; }
   `,
   template: `
-    <!-- Owner's announcement (NoticeService, public/notice.json); can show with one of the others. -->
-    @if (notice.message(); as text) {
+    <!-- Owner's announcement (NoticeService, public/notice.json); can show with one of the others.
+         Not while the desk-down switch's bar shows: then the message goes inside that bar, so the
+         same news isn't said twice (README to-do from the Nov 21 outage, fixed 2026-12-16). -->
+    @if (notice.message() && !manualDeskBar()) {
+      @let text = notice.message();
       <div class="bar notice" role="status">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
@@ -74,7 +77,11 @@ import { formatLibraryTime } from '../util/library-time';
       <div class="bar" role="status">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-        @if (desk.manual()) {
+        @if (desk.manual() && notice.message()) {
+          <!-- The owner's own words, plus when it started (the switch's time). Not dismissible: it's
+               about whether statuses can be trusted. -->
+          <span>{{ notice.message() }} <span class="since">(Since {{ sinceText(deskSince()!) }}.)</span></span>
+        } @else if (desk.manual()) {
           <span><strong>The library is writing check-ins and check-outs by hand</strong> (since {{ sinceText(deskSince()!) }}), so Available / Out may be wrong. Check the shelf or ask at the desk.</span>
         } @else {
           <span><strong>Library check-in/out isn't updating.</strong> Nothing scanned since {{ sinceText(deskSince()!) }}, so Available / Out may be wrong. Check at the library desk.</span>
@@ -94,6 +101,11 @@ export class OfflineBarComponent {
   /** What being offline means on this page (sign-in and Account show no statuses). */
   readonly offlineNote = input('Grey statuses are the last ones this phone saw and may be out of date.');
   readonly deskSince = computed(() => this.library() ? this.desk.staleSince() : null);
+  /**
+   * The desk-down switch's bar is on screen (online, availability page, switch on). Then the
+   * owner's message shows inside it instead of as a second banner.
+   */
+  readonly manualDeskBar = computed(() => this.online() && this.desk.manual() && this.deskSince() != null);
   readonly sinceText = (ms: number) => formatLibraryTime(ms);
 
 }
