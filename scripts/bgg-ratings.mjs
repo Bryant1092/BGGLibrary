@@ -36,6 +36,20 @@ const IMG_CHUNKS = 64; // cover-link files; must match IMG_CHUNKS in bgg-data.se
 const TEST_IDS = (process.env.BGG_TEST_IDS || '').split(',').map(Number).filter(n => n > 0);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/**
+ * Tabletop.Events' picture number per BGG id ("pic8402537"), most copies' first, for the edition
+ * pictures below (2026-12-16).
+ */
+const ttePics = new Map();
+const picOf = url => String(url || '').match(/pic\d+/)?.[0];
+function notePic(g) {
+  const id = Number(g.bgg_id), pic = picOf(g.bgg_icon_uri);
+  if (!(id > 0) || !pic) return;
+  const counts = ttePics.get(id) || ttePics.set(id, new Map()).get(id);
+  counts.set(pic, (counts.get(pic) || 0) + 1);
+}
+const mainTtePic = id => [...(ttePics.get(id) || new Map())].sort((a, b) => b[1] - a[1])[0]?.[0];
+
 // 1. Every BGG id in the library (in circulation), from Tabletop.Events, 4 pages at a time.
 async function libraryIds() {
   const page = async n => {
@@ -52,9 +66,10 @@ async function libraryIds() {
   const first = await page(1);
   const pages = Number(first.paging?.total_pages) || 1;
   const ids = new Set(first.items.map(g => Number(g.bgg_id)).filter(n => n > 0));
+  first.items.forEach(notePic);
   for (let p = 2; p <= pages; p += 4) {
     const batch = await Promise.all(Array.from({ length: Math.min(4, pages - p + 1) }, (_, i) => page(p + i)));
-    batch.forEach(r => r.items.forEach(g => { const n = Number(g.bgg_id); if (n > 0) ids.add(n); }));
+    batch.forEach(r => r.items.forEach(g => { const n = Number(g.bgg_id); if (n > 0) ids.add(n); notePic(g); }));
     process.stdout.write(`\r  library pages ${Math.min(p + 3, pages)}/${pages}`);
   }
   console.log();
@@ -62,9 +77,9 @@ async function libraryIds() {
 }
 
 // 2. One batch from BGG, with retries for "queued" and rate-limit answers.
-async function bggBatch(ids) {
+async function bggBatch(ids, extra = 'stats=1') {
   for (let attempt = 1; attempt <= 5; attempt++) {
-    const res = await fetch(`${BGG}?id=${ids.join(',')}&stats=1`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    const res = await fetch(`${BGG}?id=${ids.join(',')}&${extra}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
     if (res.status === 200) return res.text();
     if (res.status === 401 || res.status === 403) throw new Error(`BGG refused the token (${res.status})`);
     const wait = res.status === 202 ? 5000 : 15000 * attempt;
@@ -198,7 +213,45 @@ for (let i = 0; i < ids.length; i += BATCH) {
 }
 console.log();
 const got = Object.keys(games).length;
+
+/*
+ * Edition pictures (2026-12-16). For ~300 games (mostly "(English edition)" entries), Tabletop.Events
+ * shows a picture that isn't BGG's main image: the picture of the edition the library has. The app
+ * only swaps in a sharp picture when it's the same one (so the box on screen is the box on the
+ * shelf), so those stayed at Tabletop.Events' soft 100x100. BGG lists each game's editions
+ * ("versions") with their own pictures: when one has Tabletop.Events' exact picture, its sharp
+ * thumbnail and full-size image replace BGG's main ones for that game. Test runs: every test id.
+ */
+const mismatched = ids.filter(id => thumbs[id] && (TEST_IDS.length || (mainTtePic(id) && picOf(thumbs[id]) !== mainTtePic(id))));
+let editionHits = 0;
+const editionLog = [];
+console.log(`${mismatched.length} games show a different picture on Tabletop.Events; checking their editions (~${Math.ceil(mismatched.length / BATCH * GAP_MS / 60000)} min)`);
+for (let i = 0; i < mismatched.length; i += BATCH) {
+  const started = Date.now();
+  const xml = await bggBatch(mismatched.slice(i, i + BATCH), 'versions=1');
+  if (xml) {
+    // Edition entries are <item type="boardgameversion"> inside their game's <item>.
+    let game = 0;
+    for (const chunk of xml.split('<item ').slice(1)) {
+      const type = attr(chunk, /^[^>]*\btype="([^"]+)"/), id = Number(attr(chunk, /^[^>]*\bid="(\d+)"/));
+      if (type !== 'boardgameversion') { game = id; continue; }
+      const thumb = attr(chunk, /<thumbnail>\s*([^<\s]+)\s*<\/thumbnail>/), image = attr(chunk, /<image>\s*([^<\s]+)\s*<\/image>/);
+      const want = TEST_IDS.length ? null : mainTtePic(game);
+      if (TEST_IDS.length) editionLog.push(`  ${game} edition ${id} "${attr(chunk, /<name type="primary"[^>]*value="([^"]*)"/)}" ${picOf(image) || '(no picture)'}`);
+      if (!want || !thumb || !image || picOf(image) !== want || picOf(thumbs[game]) === want) continue;
+      thumbs[game] = thumb.replace('https://cf.geekdo-images.com/', '~');
+      if (details[game]) details[game].img = image.replace('https://cf.geekdo-images.com/', '~');
+      editionHits++;
+    }
+  }
+  process.stdout.write(`\r  editions ${Math.min(i + BATCH, mismatched.length)}/${mismatched.length}`);
+  await sleep(Math.max(0, GAP_MS - (Date.now() - started)));
+}
+console.log(`\nEdition pictures: ${editionHits} of ${mismatched.length} games now get Tabletop.Events' own picture in sharp form`);
+
 if (TEST_IDS.length) {
+  console.log(editionLog.join('\n'));
+  for (const id of TEST_IDS) console.log('TTE-less test: BGG main picture', id, picOf(thumbs[id]));
   // Test run: show what was parsed, save nothing.
   for (const id of TEST_IDS) console.log(id, JSON.stringify(games[id]), JSON.stringify({ ...details[id], d: details[id]?.d.slice(0, 120) }));
   console.log('tags', Object.keys(tagNames).length, 'series', JSON.stringify(seriesNames));
