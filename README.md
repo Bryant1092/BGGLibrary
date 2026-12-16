@@ -524,7 +524,14 @@ kept privately by the repo owner; ask if you need them.
 New features the owner wants, not built yet. Mockups are kept privately by the owner; ask for
 them before building.
 
-- [ ] **Top 100 by con** (designed Dec 14–15 2026; the owner likes the direction). Save each
+- [x] **Top 100 by con.** *Built Dec 16, 2026*, as designed below, inside the Library tab (its
+      chips, game sheet and + work there): the home row between cons, the page with the Con ▾
+      field, dates and checkout total, and "#1 · 82 checkouts" on each row. The live card's "See
+      all" opens it on "This con (live)"; the old "This con" sort option is gone. **After each con,
+      before the next one's library opens:** `node scripts/save-con-top.mjs` (saves the final top
+      100 from `meta/conCheckouts` to `public/con-top/`), then commit and deploy. BGG.CON 2026 is
+      saved (Dec 16). Original design notes:
+      (designed Dec 14–15 2026; the owner likes the direction). Save each
       con's final "Most played this con" top 100 and let people switch between cons.
       - **Data:** when a con ends, save its final ranking (`meta/conCheckouts`) as a static file
         shipped with the app, one per con (e.g. `public/con-top/<conId>.json` plus an index). No
@@ -579,8 +586,10 @@ them before building.
       midnight, Mon 8 AM–1 PM; Spring runs Thu–Mon, Fall Wed–Sun). Hot Games: not announced yet.
 - [ ] **Food and dining.** *Map part built Dec 15, 2026* (food icons with hours and "Open · until
       1 PM" on the BGG.Spring map, data in `scripts/venue-maps/cons/bggspring-2027.mjs` MARKS).
-      Still to do: a list in Events → Info, Digital Dining, and the Food Court once BGG confirms it
-      for 2027. Hotel dining, all on the Lobby level, from the hotel's dining page (Dec 2026; check
+      *Events → Info list built Dec 16, 2026:* every food icon on the con's map (open now, floor,
+      hours, description, prices, menus, Show on map) plus what isn't on the map
+      (`src/app/config/dining.ts`: Digital Dining, the Food Court). Still to do: confirm the Food
+      Court (vendors, hours, room) once BGG posts the 2027 map. Hotel dining, all on the Lobby level, from the hotel's dining page (Dec 2026; check
       again before the con):
       Jett's Coffee Bar (illy coffee, bagels, pastries, sandwiches, grab-and-go; 5 AM–1 PM),
       Jacob's Spring Grille (American; breakfast buffet 6–10 AM, à la carte lunch 11 AM–2 PM),

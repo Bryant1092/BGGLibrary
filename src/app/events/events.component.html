@@ -301,6 +301,36 @@
         }
       }
 
+      <!-- Food & dining (2026-12-16): the hotel's restaurants from the venue map, plus in-room dining
+           and the con's food court (config/dining.ts). Open now / closed from each place's hours. -->
+      @if (dining().length) {
+        <div class="bl-section-head">
+          <h2 class="bl-section">Food &amp; dining</h2>
+        </div>
+        @for (d of dining(); track d.key) {
+          <div class="food-row">
+            <div class="food-top">
+              <strong>{{ d.title }}</strong>
+              <!-- Open in green with the word, not just the color. -->
+              <span class="food-status" [class.open]="d.status.live">{{ d.status.tag === 'Hours' ? d.status.text : d.status.tag + ' · ' + d.status.text }}</span>
+            </div>
+            @if (d.where || d.hours) { <span class="food-meta">{{ d.where }}{{ d.where && d.hours ? ' · ' : '' }}{{ d.hours }}</span> }
+            @if (d.detail) { <span class="food-detail">{{ d.detail }}</span> }
+            @if (d.prices) { <span class="food-meta">{{ d.prices }}</span> }
+            @if (d.menus.length || d.mark) {
+              <span class="food-actions">
+                @for (m of d.menus; track m.url) {
+                  <a class="bl-link-btn" [href]="m.url" target="_blank" rel="noopener" [attr.aria-label]="m.label + ' for ' + d.title + ' (opens the hotel’s menu)'">{{ m.label }} <bl-icon name="external" [size]="15" /></a>
+                }
+                @if (d.mark) {
+                  <button type="button" class="bl-link-btn" (click)="showFood(d.mark)"><bl-icon name="map" [size]="16" /> Show on map</button>
+                }
+              </span>
+            }
+          </div>
+        }
+      }
+
       <div class="bl-section-head">
         <h2 class="bl-section">Con guide</h2>
         @if (info.pages()?.length) {

@@ -727,3 +727,21 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
   /* Shelf A-Z strip: the header it sat under has scrolled away, so use the full height. */
   .shelf-index { top: calc(env(safe-area-inset-top) + 6px); }
 }
+
+/*
+ * Top 100 by con (Library tab; designed Dec 14–15, built Dec 16, 2026).
+ * .top-row: the Library home's way in between cons ("Top 100 by con · BGG.CON 2026 · #1 …").
+ * .top-head: the page's title, Con ▾ field (the list switcher's look) and dates / checkout total.
+ */
+.top-row { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 14px 16px 6px; padding: 12px 14px; border: 1.5px solid var(--bl-accent-text); border-radius: 16px;
+  background: var(--bl-accent-soft); color: var(--bl-text); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
+.top-row > bl-icon { color: var(--bl-accent-text); flex: none; }
+.top-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.top-row-text strong { font-size: 16px; font-weight: 700; }
+.top-row-text span { font-size: 13px; color: var(--bl-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-head { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 6px 16px 10px; }
+.top-back { margin-left: -6px; }
+.top-back .back-chev { transform: rotate(90deg); }
+.top-title { margin: 0; font-size: 22px; font-weight: 800; line-height: 27px; }
+.top-con { align-self: stretch; }
+.top-sub { margin: 0; font-size: 14px; color: var(--bl-muted); }

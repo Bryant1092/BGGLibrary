@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injectable, OnDestroy, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
@@ -38,6 +38,7 @@ import { parseTteDate } from '../util/time-ago';
 import { checkoutsText } from './checkouts-text';
 import { BggDataService, bggSortWhy, MIN_RATINGS, WEIGHT_LABELS, WeightBand } from '../service/bgg-data.service';
 import { RowFactsComponent } from '../shared/row-facts.component';
+import { ConTopService, conDatesText } from '../service/con-top.service';
 import { TYPE_GROUPS, typeLabel } from './bgg-types';
 
 /**
@@ -190,7 +191,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** Games with an add/remove in progress, keyed by id. */
   busyIds = signal<Set<string>>(new Set());
 
-  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | 'rating' | null>(null);
+  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | 'rating' | 'con' | null>(null);
   selected = signal<BggItem | null>(null);
   /** The open game in the shape lists and ratings store (same fields as adding it to a list). */
   selectedGame = computed(() => {
@@ -310,15 +311,63 @@ export class LibraryComponent implements OnInit, OnDestroy {
   }
 
   conCheckouts = inject(ConCheckoutsService);
-  conMode = signal(false);
+  /**
+   * Top 100 by con (designed Dec 14–15, built Dec 16, 2026): 'live' = this con's ranking during
+   * a con (ConCheckoutsService), a con id = that finished con's saved top 100 (ConTopService),
+   * null = the normal Library. Shown inside the Library tab, so its chips, game sheet and +
+   * work as everywhere else. Replaces the old "Most played this con" sort option.
+   */
+  topCon = signal<string | null>(null);
+  conMode = computed(() => this.topCon() !== null);
+  conTop = inject(ConTopService);
+  /** The open saved con's file (null for the live ranking, or while it loads). */
+  private topFile = toSignal(toObservable(this.topCon).pipe(
+    switchMap(id => id && id !== 'live' ? this.conTop.load(id) : of(null))), { initialValue: null });
+  /** Rows for a finished con; null = the live ranking. */
+  topGames = computed(() => this.topCon() === 'live' ? null : this.topFile()?.games ?? null);
+  topLoading = computed(() => !!this.topCon() && this.topCon() !== 'live' && !this.topFile());
+  /** The Con ▾ choices, newest first: this con (live) during a con, then every saved con. */
+  topChoices = computed(() => {
+    const live = this.conCheckouts.available();
+    const liveName = this.conCheckouts.conName();
+    const saved = this.conTop.cons().filter(c => !(live && c.conName === liveName));
+    return [
+      ...(live ? [{ id: 'live', name: `This con (live)`, sub: `${liveName} · updates every 10 minutes` }] : []),
+      ...saved.map(c => ({ id: c.conId, name: c.conName, sub: `${conDatesText(c.conId, c.countingSince)} · #1 ${c.top?.name ?? ''}` })),
+    ];
+  });
+  topName = computed(() => this.topChoices().find(c => c.id === this.topCon())?.name ?? '');
+  /** "Nov 18–22, 2026 · 2,576 checkouts" under the Con ▾ field. */
+  topSub = computed(() => {
+    const id = this.topCon();
+    if (id === 'live') return `${this.conCheckouts.conName() ?? ''} · live, updates every 10 minutes`;
+    const f = this.topFile();
+    return f ? `${conDatesText(f.conId, f.countingSince)} · ${f.totalCheckouts.toLocaleString('en-US')} checkouts` : '';
+  });
+  /**
+   * Library home between cons: one row, "Top 100 by con · BGG.CON 2026 · #1 …". During a con the
+   * live "Most played this con" card takes its place (its "See all" opens the live list).
+   */
+  topRow = computed(() => {
+    const latest = this.conTop.latest();
+    return latest && !this.conCheckouts.available() ? latest : null;
+  });
+  openTop(id: string): void {
+    this.sheet.set(null);
+    this.topCon.set(id);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }
+  closeTop(): void {
+    this.topCon.set(null);
+    this.search();
+  }
   // The ranking's own con first: after BGG.CON ends the next con is BGG.Spring, but the list
   // still showing is BGG.CON's.
   conName = computed(() => this.conCheckouts.conName() || currentOrNextConvention(this.now())?.name || 'this convention');
 
+  /** The live card's "See all": the Top 100 page on this con's live ranking. */
   setConSort(): void {
-    this.sheet.set(null);
-    this.conMode.set(true);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    this.openTop('live');
   }
   playTimeChip = computed(() => {
     const t = this.filters().playTime;
@@ -540,7 +589,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
         this.router.navigate([], { queryParams: { type: null }, queryParamsHandling: 'merge', replaceUrl: true });
         this.sheet.set(null);
         this.filters.update(f => ({ ...f, query: '', shelf: null, tag: type, sort: f.sort === 'returned' ? 'name' : f.sort }));
-        this.conMode.set(false);
+        this.topCon.set(null);
         this.search();
         return;
       }
@@ -660,14 +709,14 @@ export class LibraryComponent implements OnInit, OnDestroy {
   private setBggFilter(change: Partial<Filters>): void {
     // "Just returned" needs live check-in times, which the phone's list doesn't have: A–Z instead.
     this.filters.update(f => ({ ...f, ...change, sort: f.sort === 'returned' ? 'name' : f.sort }));
-    this.conMode.set(false);
+    this.topCon.set(null);
     this.search();
   }
 
   setSort(sort: LibrarySort): void {
     this.sheet.set(null);
     if (this.conMode()) {
-      this.conMode.set(false);
+      this.topCon.set(null);
       // Back to library results: run the search even if the sort itself didn't change.
       if (sort === this.filters().sort) { this.search(); return; }
     }

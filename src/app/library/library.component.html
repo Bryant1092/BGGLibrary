@@ -55,6 +55,8 @@
       </div>
 
       <div class="bl-chips">
+        <!-- The Top 100 page keeps only the chips that apply to a con's ranking: Available now, Players, Play time. -->
+        @if (!conMode()) {
         <!-- New in the library (NewGamesService): the Newest sort grouped by week; the number = games added since you last looked. -->
         <button type="button" class="bl-chip" [class.on]="newMode()" [class.bl-chip-new]="!newMode() && newGames.count()" [attr.aria-pressed]="newMode()"
                 aria-label="New games" (click)="toggleNew()">
@@ -64,6 +66,7 @@
         <button type="button" class="bl-chip" [class.on]="!!filters().shelf" (click)="sheet.set('shelf')">
           <bl-icon name="shelves" [size]="16" /> {{ shelfChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
         </button>
+        }
         <!-- Hidden while browsing a shelf: availability is only known for the rows checked so far. -->
         @if (!filters().shelf) {
           <button type="button" class="bl-chip" [class.on]="filters().availableOnly" [attr.aria-pressed]="filters().availableOnly" (click)="toggleAvailable()">
@@ -79,7 +82,7 @@
         </button>
         <!-- BoardGameGeek filters (2026-12-15), after the con-table basics (players, time). Hidden while
              browsing a shelf, which filters its own list; and until the BGG file has loaded. -->
-        @if (!filters().shelf && bggData.ready()) {
+        @if (!filters().shelf && bggData.ready() && !conMode()) {
           <button type="button" class="bl-chip" [class.on]="!!filters().minRating" (click)="sheet.set('rating')">
             @if (filters().minRating) { <bl-icon name="starFilled" [size]="15" /> }
             {{ ratingChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
@@ -110,7 +113,7 @@
           scrolled off-screen on phones, so people didn't know it existed.
         -->
         <!-- A shelf is always in its own (A–Z) order, so Sort only shows for the whole library. -->
-        @if (!filters().shelf) {
+        @if (!filters().shelf && !conMode()) {
           <button type="button" class="bl-link-btn" style="flex: none" (click)="sheet.set('sort')" [attr.aria-label]="'Sort: ' + sortChip() + '. Change sort'">
             <bl-icon name="sort" [size]="15" /> {{ sortChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
           </button>
@@ -130,10 +133,27 @@
           <button type="button" class="bl-btn outline" (click)="setShelf(null)">Show all games</button></div>
       }
     } @else if (conMode()) {
-      <!-- "Most played this con" sort: the server's ranking, with this page's search and filters. -->
-      <app-con-popular mode="list" [query]="filters().query" [availableOnly]="filters().availableOnly"
-                       [players]="filters().players" [playTime]="filters().playTime"
-                       [inList]="listGameIds()" [busy]="busyIds()" (open)="openDetails($event)" (toggle)="toggleGame($event)" />
+      <!--
+        Top 100 by con (designed Dec 14–15, built Dec 16, 2026): a Con ▾ field like My Lists' list
+        picker (Apple: a pop-up button for one-of-many choices), the dates and checkout total, then
+        the ranking with this page's search and Available now / Players / Play time chips.
+      -->
+      <div class="top-head">
+        <button type="button" class="bl-link-btn top-back" (click)="closeTop()"><bl-icon name="chevronDown" [size]="16" [stroke]="2.4" class="back-chev" /> Library</button>
+        <h2 class="top-title">Top 100 by con</h2>
+        <button type="button" class="bl-list-switch top-con" (click)="sheet.set('con')" [attr.aria-label]="'Convention: ' + topName() + '. Change convention'">
+          <span class="label">Con</span><strong>{{ topName() }}</strong><bl-icon name="chevronDown" [size]="18" [stroke]="2.4" />
+        </button>
+        @if (topSub()) { <p class="top-sub">{{ topSub() }}</p> }
+      </div>
+      @if (topLoading()) {
+        <p class="bl-sheet-note" style="padding: 14px 16px" role="status">Loading…</p>
+      } @else {
+        <app-con-popular mode="list" [source]="topGames()" [past]="topCon() !== 'live'" [showHeading]="false"
+                         [query]="filters().query" [availableOnly]="filters().availableOnly"
+                         [players]="filters().players" [playTime]="filters().playTime"
+                         [inList]="listGameIds()" [busy]="busyIds()" (open)="openDetails($event)" (toggle)="toggleGame($event)" />
+      }
     } @else {
     <!-- BGG.CON Hot Games matching the search (list in config/conventions.ts). -->
     @for (title of hotMatches(); track title) {
@@ -156,6 +176,17 @@
     <!-- Top 5 "Most played this con" (collapsible), during the con, while the search box is empty. -->
     @if (!filters().query) {
       <app-con-popular mode="card" (open)="openDetails($event)" (seeAll)="setConSort()" />
+      <!-- Between cons: one row into the Top 100 page, on the latest finished con. -->
+      @if (topRow(); as latest) {
+        <button type="button" class="top-row" (click)="openTop(latest.conId)">
+          <bl-icon name="trophy" [size]="22" />
+          <span class="top-row-text">
+            <strong>Top 100 by con</strong>
+            <span>{{ latest.conName }} · #1 {{ latest.top?.name }}</span>
+          </span>
+          <bl-icon name="chevronRight" [size]="18" [stroke]="2.4" />
+        </button>
+      }
     }
     <!-- Recently viewed: only while the search box is empty, so it never gets in the way of a search. -->
     @if (recentRows().length) {
@@ -354,13 +385,6 @@
       <h2>Sort by</h2>
       <div>
         @for (option of sortOptions; track option.value) {
-          @if (option.value === 'popular' && conCheckouts.available()) {
-            <!-- Only during the con, once there's a ranking (ConCheckoutsService). -->
-            <button type="button" class="bl-choice" [attr.aria-pressed]="conMode()" (click)="setConSort()">
-              <span class="bl-radio"></span>
-              <span class="text"><strong>Most played this con</strong><small>Checked out most at {{ conName() }} so far (updates every 10 min)</small></span>
-            </button>
-          }
           <button type="button" class="bl-choice" [attr.aria-pressed]="!conMode() && filters().sort === option.value" (click)="setSort(option.value)">
             <span class="bl-radio"></span>
             <span class="text"><strong>{{ option.label }}</strong><small>{{ option.note }}</small></span>
@@ -381,6 +405,20 @@
           <button type="button" class="bl-choice" [attr.aria-pressed]="filters().minRating === r" (click)="setMinRating(r)">
             <span class="bl-radio"></span>
             <span class="text"><strong>{{ r }} and up</strong><small>{{ ratingCounts().get(r) }} games{{ r % 1 ? '' : ' · every ' + r + '.x and higher' }}</small></span>
+          </button>
+        }
+      </div>
+    </app-sheet>
+  }
+  @case ('con') {
+    <!-- Top 100 by con: which con. Newest first; during a con, this con's live ranking on top. -->
+    <app-sheet label="Convention" (closed)="closeSheet()">
+      <h2>Convention</h2>
+      <div>
+        @for (c of topChoices(); track c.id) {
+          <button type="button" class="bl-choice" [attr.aria-pressed]="topCon() === c.id" (click)="openTop(c.id)">
+            <span class="bl-radio"></span>
+            <span class="text"><strong>{{ c.name }}</strong><small>{{ c.sub }}</small></span>
           </button>
         }
       </div>

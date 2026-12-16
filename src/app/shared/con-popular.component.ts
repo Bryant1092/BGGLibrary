@@ -102,7 +102,9 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
         </section>
       }
     } @else {
-      <h2 class="bl-section">Most played this con{{ updatedText() ? ' · ' + updatedText() : '' }}</h2>
+      @if (showHeading()) {
+        <h2 class="bl-section">Most played this con{{ updatedText() ? ' · ' + updatedText() : '' }}</h2>
+      }
       @for (r of rows(); track r.game.name) {
         <div class="bl-row bl-row-float" (blInView)="want(r.game)">
           <button type="button" class="bl-row-main" (click)="openGame(r.game)">
@@ -123,11 +125,15 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                   <!-- All copies: "1 of 2 copies: missing pieces" when only some have a problem. -->
                   <app-notice-tag [copies]="copyDetails(r.game.ids)" />
                   @if (hot(r.game)) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
-                  <span class="bl-row-why">#{{ r.rank }} · checked out {{ r.game.count }}× this con</span>
+                  <span class="bl-row-why">{{ why(r.rank, r.game.count) }}</span>
                 </span>
+              } @else if (gone(r.game)) {
+                <!-- A saved con's game whose copies the library no longer has. -->
+                <span class="bl-status-line"><span class="bl-pill out">Not in the library now</span></span>
+                <span class="bl-row-extra"><span class="bl-row-why">{{ why(r.rank, r.game.count) }}</span></span>
               } @else {
                 <span class="bl-status-line"><span class="bl-pill checking">Checking…</span></span>
-                <span class="bl-row-extra"><span class="bl-row-why">#{{ r.rank }} · checked out {{ r.game.count }}× this con</span></span>
+                <span class="bl-row-extra"><span class="bl-row-why">{{ why(r.rank, r.game.count) }}</span></span>
               }
             </span>
           </button>
@@ -163,6 +169,14 @@ export class ConPopularComponent {
   availableOnly = input(false);
   players = input<number | null>(null);
   playTime = input<PlayTimeChoice | null>(null);
+  /**
+   * Top 100 by con (2026-12-16): a finished con's saved ranking instead of the live one
+   * (ConTopService); null = the live ranking. `past` changes "checked out 12× this con" to
+   * "82 checkouts"; the Library shows its own heading for the Top 100 page.
+   */
+  source = input<ConGame[] | null>(null);
+  past = input(false);
+  showHeading = input(true);
   /** Library copies on the current list, and copies being added/removed (for the + button). */
   inList = input<Set<string>>(new Set());
   busy = input<Set<string>>(new Set());
@@ -171,7 +185,7 @@ export class ConPopularComponent {
   toggle = output<BggItem>();
   seeAll = output<void>();
 
-  games = this.con.games;
+  games = computed(() => this.source() ?? this.con.games());
   top5 = computed(() => this.games().slice(0, 5));
   collapsed = signal(this.readCollapsed());
   private details = signal<Map<string, BggItem>>(this.cache.items());
@@ -213,15 +227,23 @@ export class ConPopularComponent {
   checkingCount = computed(() => {
     if (!this.players() && !this.playTime() && !this.availableOnly()) return 0;
     const q = this.query().trim().toLowerCase();
-    return this.games().filter(g => (!q || g.name.toLowerCase().includes(q)) && !this.best(g)).length;
+    return this.games().filter(g => (!q || g.name.toLowerCase().includes(q)) && !this.best(g) && !this.gone(g)).length;
   });
 
   constructor() {
     this.queue.pipe(
-      mergeMap(id => this.bgg.getBggGameInfo(id).pipe(map((r: any) => ({ id, item: r?.result as BggItem | undefined })), catchError(() => of({ id, item: undefined }))), 4),
+      mergeMap(id => this.bgg.getBggGameInfo(id).pipe(
+        map((r: any) => ({ id, item: r?.result as BggItem | undefined, missing: !r?.result?.id })),
+        // 404 = the copy is gone from the library; other errors (offline, timeout) are tried again later.
+        catchError((e: any) => of({ id, item: undefined, missing: e?.status === 404 }))), 4),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(({ id, item }) => {
-      if (!item?.id) { this.requested.delete(id); return; }
+    ).subscribe(({ id, item, missing }) => {
+      // A copy removed from the library since a saved con counts as gone, so its game doesn't say
+      // "Checking…" forever; a failed request (offline) is simply asked again next time.
+      if (!item?.id) {
+        if (missing) this.failed.update(s => new Set(s).add(id)); else this.requested.delete(id);
+        return;
+      }
       this.cache.set(item.id, item);
       this.details.update(m => new Map(m).set(item.id, item));
     });
@@ -242,10 +264,23 @@ export class ConPopularComponent {
     }
   }
 
+  /** Copies that couldn't be found (see the request queue). */
+  private failed = signal<Set<string>>(new Set());
   /** An available copy if any copy is on the shelf; otherwise the first copy once all are known. */
   best(g: ConGame): BggItem | undefined {
+    const failed = this.failed();
     const loaded = g.ids.map(id => this.details().get(id)).filter((i): i is BggItem => !!i);
-    return loaded.find(i => !i.is_checked_out) ?? (loaded.length === g.ids.length ? loaded[0] : undefined);
+    const known = loaded.length + g.ids.filter(id => failed.has(id)).length;
+    return loaded.find(i => !i.is_checked_out) ?? (known === g.ids.length ? loaded[0] : undefined);
+  }
+  /** Every copy of a saved con's game is gone from the library. */
+  gone(g: ConGame): boolean {
+    const failed = this.failed();
+    return g.ids.every(id => failed.has(id));
+  }
+  /** Row line 4: "#3 · checked out 12× this con" (live) or "#3 · 82 checkouts" (a finished con). */
+  why(rank: number, count: number): string {
+    return this.past() ? `#${rank} · ${count} ${count === 1 ? 'checkout' : 'checkouts'}` : `#${rank} · checked out ${count}× this con`;
   }
 
   openGame(g: ConGame): void {

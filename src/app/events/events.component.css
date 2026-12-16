@@ -111,3 +111,14 @@ button.hours-row:active { background: var(--bl-hair); }
 @media (orientation: landscape) and (max-height: 500px) {
   .time-head { top: env(safe-area-inset-top); }
 }
+
+/* Food & dining on Info (2026-12-16): one block per place, open-now status beside the name. */
+.food-row { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-bottom: 1px solid var(--bl-hair); }
+.food-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.food-top strong { font-size: 16px; font-weight: 700; min-width: 0; }
+.food-status { flex: none; font-size: 13px; font-weight: 700; color: var(--bl-muted); white-space: nowrap; }
+.food-status.open { color: var(--bl-avail-text); }
+.food-meta { font-size: 13px; color: var(--bl-muted); }
+.food-detail { font-size: 14px; line-height: 19px; }
+.food-actions { display: flex; flex-wrap: wrap; gap: 0 16px; margin: -6px 0 -10px -2px; }
+.food-actions a { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }

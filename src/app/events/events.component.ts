@@ -14,6 +14,9 @@ import { UpNextComponent } from '../shared/up-next.component';
 import { OfflineBarComponent } from '../shared/offline-bar.component';
 import { SheetComponent } from '../shared/sheet.component';
 import { currentOrNextConvention, dallasDateKey, formatLibraryTime, shortDuration } from '../util/library-time';
+import { VENUE_MAPS, VenueMark } from '../config/venue-maps';
+import { DINING_EXTRAS } from '../config/dining';
+import { hoursStatus, hoursText } from '../util/dining';
 
 /**
  * Colors for event types: a small dot next to the type name (the name is always
@@ -81,6 +84,39 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
   private resize?: ResizeObserver;
 
   now = signal(Date.now());
+  /**
+   * Food & dining on Info (2026-12-16): the hotel's restaurants from the con's venue map (hours,
+   * open now, prices, menus, where) plus what isn't on the map (config/dining.ts: in-room
+   * dining, the con's food court). One source with the map, so the two always agree.
+   */
+  dining = computed(() => {
+    const name = this.convention()?.name;
+    if (!name) return [];
+    const now = this.now();
+    const maps = VENUE_MAPS[name];
+    const places = (maps?.marks ?? []).filter(m => m.kind === 'food').map(m => ({
+      key: m.title || m.text || `${m.x}-${m.y}`,
+      title: m.title || m.text || 'Food',
+      detail: m.detail || '',
+      prices: m.prices || '',
+      menus: m.menus || [],
+      status: m.hoursNote ? { tag: 'Hours', text: m.hoursNote, live: false } : hoursStatus(m.hours, now),
+      hours: m.hoursNote ? '' : hoursText(m.hours),
+      where: maps!.floors.find(f => f.id === m.floor)?.name ?? '',
+      mark: m,
+    }));
+    const extras = (DINING_EXTRAS[name] ?? []).map(x => ({
+      key: x.title, title: x.title, detail: x.detail, prices: '', menus: [] as { label: string; url: string }[],
+      status: x.hoursNote ? { tag: 'Hours', text: x.hoursNote, live: false } : hoursStatus(x.hours, now),
+      hours: x.hoursNote ? '' : hoursText(x.hours), where: x.where, mark: null,
+    }));
+    return [...places, ...extras];
+  });
+  /** "Show on map": the venue map, on that restaurant's card. */
+  showFood(mark: VenueMark | null): void {
+    const name = this.convention()?.name;
+    if (mark && name) this.mapService.show(this.mapService.markRequest(name, mark));
+  }
   private clock = setInterval(() => this.now.set(Date.now()), 60_000);
   /** Seat counts change quickly at the con: refresh every 5 minutes while visible. */
   private refresher = setInterval(() => {

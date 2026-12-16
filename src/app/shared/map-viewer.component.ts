@@ -1,9 +1,10 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, signal, untracked, viewChild } from '@angular/core';
 import { ConventionMaps, FloorId, PlaceKind, Pt, VenueBooth, VenueMark, VenueRoom } from '../config/venue-maps';
 import { EventsService } from '../service/events.service';
-import { MapService } from '../service/map.service';
+import { MapService, markId } from '../service/map.service';
 import { ToastService } from '../service/toast.service';
 import { dallasDateKey, dallasTimeKey, formatLibraryTime, libraryStatus } from '../util/library-time';
+import { hoursStatus } from '../util/dining';
 import { IconComponent } from './icon.component';
 import { PICTO_NAMES, PictogramComponent, PictogramKind } from './pictogram.component';
 import { SHOW_MAP_SWITCHER } from '../config/features';
@@ -31,7 +32,7 @@ const KIND_LABELS: Record<PlaceKind, string> = {
 const KEY_ORDER: PlaceKind[] = ['library', 'hot', 'open', 'sched', 'special', 'exhibit', 'rpg', 'war', 'proto', 'quiet', 'calm', 'service', 'room', 'other'];
 const ICON_KINDS: PictogramKind[] = ['wc', 'elev', 'esc', 'stairs', 'food'];
 /** A tappable place icon's stable id (shared links use it): kind, floor and spot. */
-const markId = (m: VenueMark) => `${m.kind}-${m.floor}-${Math.round(m.x)}-${Math.round(m.y)}`;
+// markId: a map icon's id in selections and share links (service/map.service.ts, shared with Events → Info).
 /** "05:00" / "13:00" / "24:00" -> "5 AM" / "1 PM" / "midnight". */
 const hourText = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -573,14 +574,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     return best;
   }
 
-  /** "Open · until 1 PM" / "Closed · opens 11 AM" from a place's daily hours (Dallas time). */
+  /** "Open · until 1 PM" / "Closed · opens 11 AM" (util/dining.ts, shared with Events → Info's Food & dining). */
   private hoursLine(hours: [string, string][] | undefined, now: number): { tag: string; text: string; live: boolean } {
-    if (!hours?.length) return { tag: 'Hours', text: 'Not posted · ask the hotel', live: false };
-    const t = dallasTimeKey(now);
-    const open = hours.find(([a, b]) => a <= t && t < b);
-    if (open) return { tag: 'Open', text: `until ${hourText(open[1])}`, live: true };
-    const later = hours.find(([a]) => a > t);
-    return { tag: 'Closed', text: later ? `opens ${hourText(later[0])}` : `opens ${hourText(hours[0][0])} tomorrow`, live: false };
+    return hoursStatus(hours, now);
   }
 
   listOpen = signal(false);

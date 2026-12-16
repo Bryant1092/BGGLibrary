@@ -1,5 +1,8 @@
 import { Injectable, signal } from '@angular/core';
-import { ConventionMaps, FloorId, VENUE_MAPS } from '../config/venue-maps';
+import { ConventionMaps, FloorId, VENUE_MAPS, VenueMark } from '../config/venue-maps';
+
+/** A map icon's id in selections and share links ("mark:food-L-250-489"); used by the map viewer too. */
+export const markId = (m: VenueMark) => `${m.kind}-${m.floor}-${Math.round(m.x)}-${Math.round(m.y)}`;
 import { currentOrNextConvention } from '../util/library-time';
 
 /**
@@ -159,6 +162,15 @@ export class MapService {
   }
 
   /** The checkout library's room, for the game sheet's Location tile (audit 2026-11-20). */
+  /**
+   * A place icon on a con's map (e.g. a restaurant, for Events → Info's Food & dining), opening its
+   * card. Switches the map to that con if it isn't the one shown.
+   */
+  markRequest(conName: string, mark: VenueMark, label?: string): MapRequest {
+    if (conName !== this.currentName()) this.override.set(conName);
+    return { floor: mark.floor, select: ['mark:' + markId(mark)], label };
+  }
+
   libraryRequest(shelf?: string): MapRequest | null {
     const room = this.maps()?.rooms.find(r => r.kind === 'library');
     return room ? { select: ['room:' + room.id], label: shelf ? `Library · shelf ${shelf}` : `Library · ${room.sub}` } : null;
