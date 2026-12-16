@@ -172,6 +172,7 @@ function parse(xml, out) {
       age: Number(attr(item, /<minage value="(\d+)"/)) || 0,
       year: Number(attr(item, /<yearpublished value="(-?\d+)"/)) || 0,
       img: attr(item, /<image>\s*([^<\s]+)\s*<\/image>/).replace('https://cf.geekdo-images.com/', '~'),
+      th: attr(item, /<thumbnail>\s*([^<\s]+)\s*<\/thumbnail>/).replace('https://cf.geekdo-images.com/', '~'),
       lang: lvotes >= 3 ? lang : 0,
       des: links.filter(l => l[1] === 'boardgamedesigner' && l[3] !== '(Uncredited)').slice(0, 3).map(l => decode(l[3])),
       bn: baseLinks.map(l => decode(l[3])),
