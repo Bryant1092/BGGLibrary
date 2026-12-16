@@ -15,8 +15,40 @@ const ROOM_FILL = '#ccd1de'; // the PDF's lavender for bookable rooms
 const S = (p, i) => {
   const s = pages[p].shapes[i];
   if (s.fill !== ROOM_FILL) throw new Error(`page ${p} shape ${i} is ${s.fill}, not a room: the PDF changed, re-check indexes`);
-  return s.pts;
+  // From the shape's drawing (d), not its corner list (pts): pts keeps only each curve's end point,
+  // so a curved wall became a straight cut (owner, 2026-12-16: the Stinson Room's outline didn't
+  // follow its curve; Aviators Hall's curved corner too).
+  return pathPoints(s.d);
 };
+
+/** A path's outline as points, with each curve sampled every 1/8 (SVG M, L, C, S, Z; absolute). */
+function pathPoints(d) {
+  const tok = d.match(/[MLCSZ]|-?\d*\.?\d+(?:e-?\d+)?/gi);
+  const pts = [];
+  let i = 0, cmd = '', cur = [0, 0], lastCtrl = null;
+  const num = () => Number(tok[i++]);
+  const cubic = (p0, p1, p2, p3) => {
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8, u = 1 - t;
+      pts.push([0, 1].map(j => u * u * u * p0[j] + 3 * u * u * t * p1[j] + 3 * u * t * t * p2[j] + t * t * t * p3[j]));
+    }
+  };
+  while (i < tok.length) {
+    if (/[MLCSZ]/i.test(tok[i])) cmd = tok[i++].toUpperCase();
+    if (cmd === 'Z') { lastCtrl = null; continue; }
+    if (cmd === 'M' || cmd === 'L') { cur = [num(), num()]; pts.push(cur); lastCtrl = null; }
+    else if (cmd === 'C') { const c1 = [num(), num()], c2 = [num(), num()], end = [num(), num()]; cubic(cur, c1, c2, end); cur = end; lastCtrl = c2; }
+    else if (cmd === 'S') {
+      // The first control point mirrors the previous curve's second one (or is the current point).
+      const c1 = lastCtrl ? [2 * cur[0] - lastCtrl[0], 2 * cur[1] - lastCtrl[1]] : cur;
+      const c2 = [num(), num()], end = [num(), num()]; cubic(cur, c1, c2, end); cur = end; lastCtrl = c2;
+    }
+  }
+  // Drop a closing point equal to the first (the polygon closes itself).
+  const [a, z] = [pts[0], pts[pts.length - 1]];
+  if (pts.length > 2 && Math.hypot(a[0] - z[0], a[1] - z[1]) < 0.01) pts.pop();
+  return pts;
+}
 
 // Keep the part of a polygon on the same side of line a-b as point ref (Sutherland–Hodgman).
 function clip(poly, [ax, ay, bx, by], [rx, ry]) {

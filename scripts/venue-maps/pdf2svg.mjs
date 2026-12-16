@@ -53,9 +53,13 @@ for (let i = 0; i < list.fnArray.length; i++) {
       for (const op of ops) {
         if (op === OPS.moveTo) { const [x, y] = apply(st.ctm, coords[c++], coords[c++]); d += `M${fmt(x)} ${fmt(y)}`; pts.push([x, y]); }
         else if (op === OPS.lineTo) { const [x, y] = apply(st.ctm, coords[c++], coords[c++]); d += `L${fmt(x)} ${fmt(y)}`; pts.push([x, y]); }
-        else if (op === OPS.curveTo) { const p1 = apply(st.ctm, coords[c++], coords[c++]), p2 = apply(st.ctm, coords[c++], coords[c++]), p3 = apply(st.ctm, coords[c++], coords[c++]); d += `C${fmt(p1[0])} ${fmt(p1[1])} ${fmt(p2[0])} ${fmt(p2[1])} ${fmt(p3[0])} ${fmt(p3[1])}`; pts.push(p3); }
-        else if (op === OPS.curveTo2) { const p2 = apply(st.ctm, coords[c++], coords[c++]), p3 = apply(st.ctm, coords[c++], coords[c++]); d += `S${fmt(p2[0])} ${fmt(p2[1])} ${fmt(p3[0])} ${fmt(p3[1])}`; pts.push(p3); }
-        else if (op === OPS.curveTo3) { const p1 = apply(st.ctm, coords[c++], coords[c++]), p3 = apply(st.ctm, coords[c++], coords[c++]); d += `C${fmt(p1[0])} ${fmt(p1[1])} ${fmt(p3[0])} ${fmt(p3[1])} ${fmt(p3[0])} ${fmt(p3[1])}`; pts.push(p3); }
+        // Curves (2026-12-16): pts gets points along the curve, not just its end, so room shapes
+        // follow curved walls (the Stinson Room and Aviators Hall were cut straight across).
+        // PDF "v" (curveTo2) means the first control point is the current point; it's written as
+        // an explicit C, since SVG's S would mirror a previous curve's control point instead.
+        else if (op === OPS.curveTo) { const p0 = pts.at(-1) ?? [0, 0], p1 = apply(st.ctm, coords[c++], coords[c++]), p2 = apply(st.ctm, coords[c++], coords[c++]), p3 = apply(st.ctm, coords[c++], coords[c++]); d += `C${fmt(p1[0])} ${fmt(p1[1])} ${fmt(p2[0])} ${fmt(p2[1])} ${fmt(p3[0])} ${fmt(p3[1])}`; pts.push(...curvePoints(p0, p1, p2, p3)); }
+        else if (op === OPS.curveTo2) { const p0 = pts.at(-1) ?? [0, 0], p2 = apply(st.ctm, coords[c++], coords[c++]), p3 = apply(st.ctm, coords[c++], coords[c++]); d += `C${fmt(p0[0])} ${fmt(p0[1])} ${fmt(p2[0])} ${fmt(p2[1])} ${fmt(p3[0])} ${fmt(p3[1])}`; pts.push(...curvePoints(p0, p0, p2, p3)); }
+        else if (op === OPS.curveTo3) { const p0 = pts.at(-1) ?? [0, 0], p1 = apply(st.ctm, coords[c++], coords[c++]), p3 = apply(st.ctm, coords[c++], coords[c++]); d += `C${fmt(p1[0])} ${fmt(p1[1])} ${fmt(p3[0])} ${fmt(p3[1])} ${fmt(p3[0])} ${fmt(p3[1])}`; pts.push(...curvePoints(p0, p1, p3, p3)); }
         else if (op === OPS.rectangle) { const x = coords[c++], y = coords[c++], w = coords[c++], h = coords[c++]; const q = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => apply(st.ctm, a, b)); d += `M${q.map(p => fmt(p[0]) + ' ' + fmt(p[1])).join('L')}Z`; pts.push(...q); }
         else if (op === OPS.closePath) { d += 'Z'; }
       }
@@ -98,3 +102,13 @@ writeFileSync(`${out}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 writeFileSync(`${out}.json`, JSON.stringify({ width: vp.width, height: H, text, shapes, paths: out_paths, clipDefs }));
 const fills = {}; shapes.forEach(s => fills[s.fill] = (fills[s.fill] || 0) + 1);
 console.log(`${out}: ${out_paths.length} paths, ${shapes.length} filled shapes, ${text.length} labels; fills:`, JSON.stringify(fills));
+
+/** Points along a cubic Bézier curve (every 1/8), ending at p3; for room shapes' pts. */
+function curvePoints(p0, p1, p2, p3) {
+  const out = [];
+  for (let k = 1; k <= 8; k++) {
+    const t = k / 8, u = 1 - t;
+    out.push([0, 1].map(j => u * u * u * p0[j] + 3 * u * u * t * p1[j] + 3 * u * t * t * p2[j] + t * t * t * p3[j]));
+  }
+  return out;
+}

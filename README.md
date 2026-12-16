@@ -662,6 +662,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | Spring map: the Stinson Room (Lobby) and Aviators B (Ground) outlines follow their curved walls; they were cut straight across because the PDF converter kept only each curve's end point (fixed in `scripts/venue-maps/pdf2svg.mjs` and `build-floors-dfw.mjs`, so future map builds get curves right) |
 | Dec 16 | Venue maps filed by event, not year: “BGG.CON Fall” (Hyatt Regency Dallas) and “BGG.CON Spring” (Hyatt Regency DFW Airport). `config/venues.ts` matches every BGG.CON / BGG.Spring to its map and dining list, so BGG.CON 2027 and later get the Fall map with no renaming |
 | Dec 16 | Venue map: the temporary con switcher is off (`SHOW_MAP_SWITCHER = false`), so only the upcoming con's map shows (BGG.Spring 2027) |
 | Dec 16 | Game pop-up: **Back** to the game you came from (“‹ Incan Gold”, up to 10 games, back to where you were scrolled; × or swiping down closes and forgets them; works across tabs, `shared/game-sheet-history.ts`). Long titles (over 30 letters) take the full width under the cover, and the “Check-in/out hasn't updated” warning sits full width under the title (the longest name was 12 lines on a 320 pt iPhone, now 4) |
