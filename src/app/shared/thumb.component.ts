@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { LocalSearchService } from '../service/local-search.service';
 
 /**
  * Game thumbnail with a fallback tile.
@@ -19,9 +20,9 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
     .fallback { display: flex; align-items: center; justify-content: center; color: var(--bl-muted); font-weight: 800; border: 1px solid var(--bl-hair); box-sizing: border-box; }
   `,
   template: `
-    @if (src() && !failed()) {
-      <img [src]="src()" alt="" [width]="size()" [height]="size()" [style.border-radius.px]="radius()"
-           [attr.loading]="lazy() ? 'lazy' : null" decoding="async" (error)="failed.set(true)">
+    @if (shown() && !failed()) {
+      <img [src]="shown()" alt="" [width]="size()" [height]="size()" [style.border-radius.px]="radius()"
+           [attr.loading]="lazy() ? 'lazy' : null" decoding="async" (error)="onError()">
     } @else {
       <span class="fallback" aria-hidden="true" [style.width.px]="size()" [style.height.px]="size()"
             [style.border-radius.px]="radius()" [style.font-size.px]="size() * 0.42">{{ initial() }}</span>
@@ -36,6 +37,15 @@ export class ThumbComponent {
   /** Off-screen rows load their image only when scrolled near. */
   lazy = input(true);
   failed = signal(false);
+  private localSearch = inject(LocalSearchService);
+  /** The sharper BGG thumbnail failed: back to the link we were given. */
+  private sharpFailed = signal(false);
+  /** BGG's 150 px version of the same picture when there is one (LocalSearchService.sharperThumb, 2026-12-16). */
+  shown = computed(() => this.sharpFailed() ? this.src() : this.localSearch.sharperThumb(this.src()));
+  onError(): void {
+    if (!this.sharpFailed() && this.shown() !== this.src()) this.sharpFailed.set(true);
+    else this.failed.set(true);
+  }
   /** First letter or digit of the name (skipping quotes and symbols, e.g. "¡Adiós" -> "A"). */
   initial = computed(() => (this.name().match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase());
 }

@@ -47,6 +47,7 @@ export class LocalSearchService {
   private http = inject(HttpClient);
   private games: SearchGame[] = [];
   private byBgg = new Map<number, SearchGame[]>();
+  private byPic = new Map<string, string>();
   /** The list is loaded and searchable. */
   readonly ready = signal(false);
   private loading = false;
@@ -69,6 +70,9 @@ export class LocalSearchService {
             thumb: thumb.startsWith('~') ? file.thumbHost + thumb.slice(1) : thumb,
             added: (added || 0) * 1000, checkouts: checkouts || 0, bggId: bggId || 0, key: searchKey(name),
           }));
+          // Sharper pictures by picture number, for the same game loaded live from Tabletop.Events (sharperThumb).
+          this.byPic.clear();
+          for (const g of this.games) if (g.thumb.includes('__small/')) { const pic = g.thumb.match(/pic\d+/)?.[0]; if (pic) this.byPic.set(pic, g.thumb); }
           this.byBgg.clear();
           for (const g of this.games) if (g.bggId) this.byBgg.set(g.bggId, [...(this.byBgg.get(g.bggId) || []), g]);
           this.loading = false;
@@ -93,6 +97,18 @@ export class LocalSearchService {
    */
   copiesOfBgg(bggId: number): SearchGame[] {
     return this.ready() ? this.byBgg.get(bggId) || [] : [];
+  }
+
+  /**
+   * BGG's 150×150 thumbnail of the same picture, in place of Tabletop.Events' 100×100 one
+   * (2026-12-16; the saved lists already carry it, see scripts/build-shelf-index.mjs). Live
+   * records from Tabletop.Events still have the small link; this finds the sharper one by the
+   * picture's number. The link unchanged when there's none.
+   */
+  sharperThumb(url: string | null | undefined): string | null | undefined {
+    if (!url || url.includes('__small/') || !this.ready()) return url;
+    const pic = url.match(/pic\d+/)?.[0];
+    return (pic && this.byPic.get(pic)) || url;
   }
 
   search(query: string): SearchGame[] {

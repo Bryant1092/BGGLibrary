@@ -96,6 +96,25 @@ for (const g of items) {
 }
 if (Object.keys(bggBox).length) console.log(`Filled ${filled} blank player counts / play times from BoardGameGeek`);
 
+/*
+ * Sharper list pictures (2026-12-16): Tabletop.Events' pictures are 100×100, soft on a phone
+ * (an iPhone draws a 56-point row picture with ~168 pixels). BGG's thumbnail of the same picture
+ * is 150×150 for a square box at 5–13 KB; its only other size is the original (often 250+ KB).
+ * Used only when it's the same picture ("pic123.jpg" in both), so the box still matches the shelf.
+ * data/bgg-thumbs.json is written by scripts/bgg-ratings.mjs.
+ */
+let bggThumbs = {};
+try { bggThumbs = JSON.parse(await readFile(new URL('../data/bgg-thumbs.json', import.meta.url), 'utf8')); } catch { bggThumbs = {}; }
+const picOf = url => (url || '').match(/pic\d+/)?.[0];
+let sharper = 0;
+for (const g of items) {
+  const th = bggThumbs[Number(g.bgg_id)];
+  if (!th || !g.bgg_icon_uri || picOf(th) !== picOf(g.bgg_icon_uri)) continue;
+  g.bgg_icon_uri = THUMB_HOST + th.slice(1); // stored with "~" for BGG's image host
+  sharper++;
+}
+if (Object.keys(bggThumbs).length) console.log(`Sharper BGG thumbnails for ${sharper} of ${items.length} games`);
+
 const byShelf = new Map();
 for (const g of items) {
   const shelf = (g.custom_fields?.Location || '').trim() || 'Unknown';

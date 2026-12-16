@@ -44,7 +44,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # ratings.json + details/ (game descriptions etc., added 2026-12-15)
-          git add public/bgg/ public/shelves/
+          git add public/bgg/ public/shelves/ data/
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "BGG data and shelf lists refreshed $(date -u +%Y-%m-%d)"
           git push origin HEAD:feature/redesign
