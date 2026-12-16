@@ -112,11 +112,13 @@ type Filter = 'all' | 'most' | 'any';
       <app-play-filters [(players)]="players" [(playTime)]="playTime" />
       <div class="rows-gap"></div>
       @for (p of shown(); track p.game.id) {
-        <div class="bl-row" (blInView)="wantCopies(p)">
+        <div class="bl-row bl-row-float" (blInView)="wantCopies(p)">
           <!-- Tapping opens the same details sheet as Library / My Lists (players, BGG link, add to a list, who wants it). -->
           <button type="button" class="bl-row-main" (click)="open(p)">
             <app-thumb [src]="p.game.photo" [name]="p.game.name || ''" />
             <span class="bl-row-text">
+              <!-- Floating-buttons row (layout C, styles.css .bl-row-float): this spacer is where the + sits. -->
+              @if (!wantedByMe(p)) { <span class="bl-float-gap" aria-hidden="true"></span> }
               <span class="bl-name">{{ p.game.name }}</span>
               <!-- Same 4-line row as every list (2026-12-16): status and shelf, then players · time · rating,
                    then tags; who wants it (this list's order) comes last, like each list's sort number. -->

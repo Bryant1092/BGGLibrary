@@ -136,36 +136,63 @@
       <!-- One flat list tracked by game id (ListsComponent.entries): stops thumbnails reloading. -->
       @for (e of entries(); track e.key) {
         @if (e.row; as row) {
-          <div class="bl-row" style="padding-right: 8px" [class.has-rate]="!selecting() && (row.game.played || row.liked !== null || row.buy)"
+          <!--
+            Floating-buttons row (layout C, 2026-12-16; styles.css .bl-row-float): the shelf badge and
+            Played sit in the top-right corner, lines beside them narrow and lines below them get the
+            full width. The game name is the tap target, stretched over the whole row
+            (.bl-row-open::after), so Notify can sit inside the row; Notify, Played and the rating line
+            sit above it.
+          -->
+          <div class="bl-row bl-row-float" style="padding-right: 8px" [class.has-rate]="!selecting() && (row.game.played || row.liked !== null || row.buy)"
                [class.picked]="selecting() && picked().has(row.game.id!)">
-            <!-- In Select mode a tap picks the row instead of opening its details. -->
-            <button type="button" class="bl-row-main"
-                    (click)="selecting() ? togglePick(row.game.id!) : openGame(row)" [disabled]="!selecting() && !row.item"
-                    [attr.role]="selecting() ? 'checkbox' : null" [attr.aria-checked]="selecting() ? picked().has(row.game.id!) : null">
+            <!-- The whole row opens the game (in Select mode a tap picks the row instead): an invisible
+                 button under the row's other buttons, labeled with the game's name. -->
+            <button type="button" class="bl-row-open" (click)="selecting() ? togglePick(row.game.id!) : openGame(row)" [disabled]="!selecting() && !row.item"
+                    [attr.aria-label]="row.game.name" [attr.role]="selecting() ? 'checkbox' : null" [attr.aria-checked]="selecting() ? picked().has(row.game.id!) : null"></button>
+            <div class="bl-row-main">
               <!--
                 Box art first: at the shelf you're scanning for the box, so the picture is what you
                 match against. The shelf badge stays big on the right: which shelf, then which box.
               -->
               <app-thumb [src]="row.item?.bgg_icon_uri || row.game.photo" [name]="row.game.name || ''" [style.opacity]="e.out ? 0.6 : 1" />
               <!--
-                The same 4-line row as every list (2026-12-16): 1 name · 2 status · 3 players, time,
-                rating · 4 tags. The shelf is the big badge on the right instead of on line 2: this
-                list is used standing at the shelves, and warehouse picking apps make the location the
-                biggest thing on each item for the same job (owner's choice).
+                The same lines as every list: 1 name · 2 status · 3 players, time, rating, weight · 4 tags.
+                The shelf is the big badge on the right instead of on line 2: this list is used standing
+                at the shelves, and warehouse picking apps make the location the biggest thing on each
+                item for the same job (owner's choice).
               -->
               <span class="bl-row-text">
-                <span class="bl-name" [style.color]="e.out ? 'var(--bl-muted)' : null">{{ row.game.name }}</span>
-                <span class="bl-status-line">
-                  @if (row.historyOnly) {
-                    <span class="bl-removed">Removed from this list</span>
-                  } @else if (row.item) {
-                    <span class="bl-pill" [class.out]="e.out">{{ row.status }}</span>
-                  } @else if (row.failed) {
-                    <span class="bl-removed">Tap refresh to try again</span>
-                  } @else {
-                    <span class="bl-pill checking">Checking…</span>
-                  }
-                </span>
+                @if (!row.historyOnly) { <span class="bl-float-gap side" aria-hidden="true"></span> }
+                <!-- The name as text (the row's button, below, says it to screen readers). -->
+                <span class="bl-name" aria-hidden="true" [style.color]="e.out ? 'var(--bl-muted)' : null">{{ row.game.name }}</span>
+                <!--
+                  "Available" is left off in the Available now section (2026-12-16): the pinned header
+                  already says it on every row (NN/g: indicators are for what needs attention). It still
+                  shows when it says something else ("Likely available", "Available as of 1:39 PM").
+                  Checked-out games keep "Out 45m", with Notify (the bell, moved here from the right side
+                  so the text gets the room).
+                -->
+                @let hidePill = !!row.item && !e.out && !e.played && row.status === 'Available';
+                @let notify = !selecting() && !!row.item && (e.out || (e.played && !!row.item.is_checked_out));
+                @if (!hidePill || notify) {
+                  <span class="bl-status-line">
+                    @if (row.historyOnly) {
+                      <span class="bl-removed">Removed from this list</span>
+                    } @else if (row.item) {
+                      @if (!hidePill) { <span class="bl-pill" [class.out]="e.out">{{ row.status }}</span> }
+                      @if (notify) {
+                        <button type="button" class="bl-notify" [class.on]="watch.isWatched(row.game.id!)" (click)="toggleWatch(row)"
+                                [attr.aria-label]="watch.isWatched(row.game.id!) ? 'Notifying you when ' + row.game.name + ' is back. Turn off' : 'Notify me when ' + row.game.name + ' is back'">
+                          <bl-icon [name]="watch.isWatched(row.game.id!) ? 'bell' : 'bellOff'" [size]="15" />{{ watch.isWatched(row.game.id!) ? 'Notifying' : 'Notify' }}
+                        </button>
+                      }
+                    } @else if (row.failed) {
+                      <span class="bl-removed">Tap refresh to try again</span>
+                    } @else {
+                      <span class="bl-pill checking">Checking…</span>
+                    }
+                  </span>
+                }
                 @if (row.item) {
                   <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" />
                 }
@@ -176,56 +203,43 @@
                   @if (row.checkedIn) { <span class="bl-checked-in">{{ row.checkedIn }}</span> }
                 </span>
               </span>
-            </button>
-            <!--
-              Right side, always in this order: [bell, checked-out games only] [shelf badge] [Played].
-              The badge is the same distance from the edge on every row, so it forms one column under
-              the "Shelf" label in the pinned section header (2026-12-16). It used to sit before the
-              bell, which moved it left on checked-out rows.
-            -->
-            @if (!selecting() && (e.out || (e.played && row.item?.is_checked_out))) {
-              <!-- Only checked-out games get a bell; an available game has nothing to wait for.
-                   Played ones keep it (off) so you can turn it back on. -->
-              <button type="button" class="bl-bell" [attr.aria-pressed]="watch.isWatched(row.game.id!)"
-                      [attr.aria-label]="'Notify me when ' + row.game.name + ' is back'" (click)="toggleWatch(row)">
-                <bl-icon [name]="watch.isWatched(row.game.id!) ? 'bell' : 'bellOff'" [size]="22" />
-              </button>
-            }
-            <!-- No pin in the badge: the column is labeled once, in the section header. Screen readers
-                 still hear "Shelf" on each one (visually hidden). -->
-            @if (row.historyOnly) {
-              <!-- History only: no copy on the list to find on a shelf. -->
-            } @else if (row.item) {
-              <span class="bl-shelf-badge" [class.out]="e.out" [class.mid]="row.shelfFit === 'mid'" [class.long]="row.shelfFit === 'long'" [class.two]="row.shelfFit === 'two'">
-                @if (row.badgeTop) {
-                  <!-- NEW and the card racks are filed A–Z: short shelf name over the game's letter. -->
-                  <span class="visually-hidden">Shelf {{ row.shelf }}, letter {{ row.badgeLetter }}</span>
-                  <small aria-hidden="true">{{ row.badgeTop }}</small><strong aria-hidden="true">{{ row.badgeLetter }}</strong>
-                } @else {
-                  <span class="visually-hidden">Shelf</span><strong [attr.aria-label]="row.shelf">{{ row.badgeShelf }}</strong>
-                }
-              </span>
-            } @else {
-              <span class="bl-shelf-badge" [class.bl-skel]="!row.failed"><span class="visually-hidden">Shelf</span><strong>?</strong></span>
-            }
-            @if (selecting() && row.historyOnly) {
-              <!-- Already off the list: nothing to remove. -->
-            } @else if (selecting()) {
-              <!-- Select mode: a pick circle instead of the bell / Played / rating, so those can't be tapped by mistake. -->
-              <button type="button" class="pick" [class.on]="picked().has(row.game.id!)" tabindex="-1" aria-hidden="true" (click)="togglePick(row.game.id!)">
-                <span class="circle">@if (picked().has(row.game.id!)) { <bl-icon name="check" [size]="16" [stroke]="3" /> }</span>
-              </button>
-            } @else {
+            </div>
             @if (!row.historyOnly) {
-            <button type="button" class="bl-check" role="checkbox" [attr.aria-checked]="!!row.game.played"
-                    [attr.aria-label]="'Played ' + row.game.name" (click)="togglePlayed(row.game)">
-              <span class="bl-box">
-                @if (row.game.played) { <bl-icon name="check" [size]="16" [stroke]="3" /> }
-              </span>
-              Played
-            </button>
+              <!-- Shelf badge, then Played (or the pick circle in Select mode). The badge is always the same
+                   distance from the edge, so it forms one column under the "Shelf" header label. -->
+              <div class="bl-row-side">
+                <!-- No pin in the badge: the column is labeled once, in the section header. Screen readers
+                     still hear "Shelf" on each one (visually hidden). -->
+                @if (row.item) {
+                  <span class="bl-shelf-badge" [class.out]="e.out" [class.mid]="row.shelfFit === 'mid'" [class.long]="row.shelfFit === 'long'" [class.two]="row.shelfFit === 'two'">
+                    @if (row.badgeTop) {
+                      <!-- NEW and the card racks are filed A–Z: short shelf name over the game's letter. -->
+                      <span class="visually-hidden">Shelf {{ row.shelf }}, letter {{ row.badgeLetter }}</span>
+                      <small aria-hidden="true">{{ row.badgeTop }}</small><strong aria-hidden="true">{{ row.badgeLetter }}</strong>
+                    } @else {
+                      <span class="visually-hidden">Shelf</span><strong [attr.aria-label]="row.shelf">{{ row.badgeShelf }}</strong>
+                    }
+                  </span>
+                } @else {
+                  <span class="bl-shelf-badge" [class.bl-skel]="!row.failed"><span class="visually-hidden">Shelf</span><strong>?</strong></span>
+                }
+                @if (selecting()) {
+                  <!-- Select mode: a pick circle instead of Notify / Played / rating, so those can't be tapped by mistake. -->
+                  <button type="button" class="pick" [class.on]="picked().has(row.game.id!)" tabindex="-1" aria-hidden="true" (click)="togglePick(row.game.id!)">
+                    <span class="circle">@if (picked().has(row.game.id!)) { <bl-icon name="check" [size]="16" [stroke]="3" /> }</span>
+                  </button>
+                } @else {
+                  <button type="button" class="bl-check" role="checkbox" [attr.aria-checked]="!!row.game.played"
+                          [attr.aria-label]="'Played ' + row.game.name" (click)="togglePlayed(row.game)">
+                    <span class="bl-box">
+                      @if (row.game.played) { <bl-icon name="check" [size]="16" [stroke]="3" /> }
+                    </span>
+                    Played
+                  </button>
+                }
+              </div>
             }
-            @if (row.game.played || row.liked !== null || row.buy) {
+            @if (!selecting() && (row.game.played || row.liked !== null || row.buy)) {
               <!--
                 Your rating, or "Rate it" once the game is played. Everyone in the group can rate
                 here, not only the person who ticked Played (they're the only one who gets the prompt).
@@ -238,7 +252,6 @@
                   @if (row.buy) { <span class="buy"><bl-icon name="bag" [size]="15" /> Want to buy</span> }
                 </button>
               </div>
-            }
             }
           </div>
         } @else {

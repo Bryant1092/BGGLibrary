@@ -36,6 +36,8 @@
   --bl-avail-fg: #ffffff;
   /* Green for text on light grey (e.g. the "now" hour band): --bl-avail-bg is only 4.37:1 there. */
   --bl-avail-text: #166534;
+  /* BGG weight colors (BGG's own bands: green under 3, orange 3–3.9, red 4+), darkened to 5:1+ on white. */
+  --bl-wt-light: #15803d; --bl-wt-mid: #b45309; --bl-wt-heavy: #b91c1c;
   --bl-out-bg: #eceae7;
   --bl-out-fg: #4f4a45;
   --bl-due-bg: #eaf1ff;
@@ -105,6 +107,7 @@
     --bl-avail-bg: #4ade80;
     --bl-avail-fg: #0b2414;
     --bl-avail-text: #4ade80;
+    --bl-wt-light: #4ade80; --bl-wt-mid: #fb923c; --bl-wt-heavy: #f87171;
     --bl-out-bg: #33302c;
     --bl-out-fg: #d4cec7;
     --bl-due-bg: #16203a;
@@ -315,7 +318,7 @@ body {
 .bl-name { font-size: 16px; font-weight: 600; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .bl-status-line { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
 .bl-shelf { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
-.bl-meta { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--bl-muted); flex-wrap: wrap; }
+.bl-meta { display: flex; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--bl-muted); flex-wrap: wrap; }
 .bl-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 /* Most played (all time): the number the list is sorted by, so it stands out a little. */
 .bl-meta > .bl-checkouts { color: var(--bl-text); font-weight: 600; }
@@ -325,6 +328,56 @@ body {
 .bl-meta > .bl-bgg-meta.strong { color: var(--bl-text); font-weight: 600; }
 .bl-meta .bl-bgg-count { font-weight: 400; color: var(--bl-muted); }
 .bl-meta > .bl-bgg-meta.none bl-icon { opacity: .45; }
+/* BGG weight on line 3, colored like BGG (number and solid icon), 2026-12-16. */
+.bl-meta > .bl-weight { font-weight: 700; color: var(--bl-wt); }
+.bl-weight.light { --bl-wt: var(--bl-wt-light); } .bl-weight.mid { --bl-wt: var(--bl-wt-mid); } .bl-weight.heavy { --bl-wt: var(--bl-wt-heavy); }
+.bl-meta > .bl-weight.none { font-weight: 400; color: var(--bl-muted); }
+.bl-meta > .bl-weight.none bl-icon { opacity: .45; }
+
+/*
+ * Row layout C, "floating buttons" (2026-12-16; stress-tested against A and B, mockup
+ * https://claude.ai/artifact/H5279su21JJNnyyGdDqq5A): the buttons on the right sit in the row's
+ * top-right corner and an invisible spacer of their size floats at the top of the text, so lines
+ * beside the buttons get narrower and lines below them get the full width. Short rows look like
+ * before; long names, long statuses and tags no longer squeeze against the buttons.
+ * Each text line is its own block (flex / -webkit-box), so it narrows beside the float instead
+ * of running under it.
+ */
+.bl-row-float { position: relative; }
+.bl-row-float .bl-row-text { display: flow-root; }
+.bl-row-float .bl-row-text > * + * { margin-top: 5px; }
+.bl-row-float .bl-row-text > .bl-float-gap + * { margin-top: 0; }
+/* Players · time · rating · weight always start below the buttons, so they keep one full-width line
+   (beside My Lists' badge the weight dropped onto a line of its own). */
+.bl-row-float .bl-meta { clear: right; }
+/* 8 between the status pill and Notify, so "Out 1h 20m" + Notify fit beside My Lists' badge at 375. */
+.bl-row-float .bl-status-line { gap: 4px 8px; }
+/* Long statuses ("Available as of 1:39 PM") wrap inside their pill instead of running under the buttons. */
+.bl-row-float .bl-pill { white-space: normal; height: auto; min-height: 22px; line-height: 16px; padding-top: 3px; padding-bottom: 3px; }
+/* .bl-add is 48 wide + the 8 pt gap. 52 tall = a 1-line name + status (20 + 5 + 22 + 5), so line 3
+   starts clear of the button and gets the full width; the button sits 3 pt higher (top 9) so its
+   "List" label ends there too. A taller spacer narrowed line 3 by a few points and dropped the
+   weight onto its own line. */
+.bl-float-gap { float: right; width: 56px; height: 52px; }
+.bl-row-float > .bl-add { position: absolute; top: 9px; right: 12px; }
+/* My Lists: shelf badge + Played (56 + 8 + 52) beside the name, then full width. The game name is
+   the row's tap target, stretched over the whole row (::after), so the Notify button can sit inside
+   the row; Notify, Played, the pick circle and the rating line sit above it. */
+.bl-float-gap.side { width: 124px; height: 56px; }
+.bl-row-side { position: absolute; top: 12px; right: 8px; z-index: 1; display: flex; align-items: center; gap: 8px; }
+.bl-row-side .bl-shelf-badge { pointer-events: none; } /* a tap on the badge opens the game */
+/* An invisible button over the whole row, labeled with the game name (the visible name is plain
+   text, so it can flow beside the floating badge; a button there dropped below it). */
+.bl-row-open { position: absolute; inset: 0; z-index: 0; padding: 0; border: 0; background: transparent; -webkit-tap-highlight-color: transparent; }
+.bl-row-open:focus-visible { outline: 2px solid var(--bl-accent-text); outline-offset: -2px; }
+.bl-row-open:disabled { cursor: default; }
+.bl-row-float .bl-row-rate, .bl-notify { position: relative; z-index: 1; }
+/* "Notify" (the bell, moved next to "Out …"): 28 pt tall, with an invisible margin that makes the
+   tap area 44 pt, Apple's minimum. */
+.bl-notify { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 8px; border-radius: 14px; border: 1.5px solid var(--bl-control-border);
+  background: transparent; color: var(--bl-text); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.bl-notify::before { content: ""; position: absolute; inset: -8px -4px; }
+.bl-notify.on { background: var(--bl-tonal); border-color: transparent; color: var(--bl-on-tonal); }
 /*
  * Row line 4, "worth knowing" (row redesign 2026-12-16): warning tags first (Missing pieces, Hot
  * Games), then the number the list is sorted by ("BGG #12", "214 checkouts", "Added Wed"), in

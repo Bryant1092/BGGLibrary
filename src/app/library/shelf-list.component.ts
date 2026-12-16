@@ -76,10 +76,12 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
         @if (row.letterStart) {
           <h3 class="bl-section shelf-letter" [attr.id]="'shelf-letter-' + row.letter">{{ row.letter }}</h3>
         }
-        <div class="bl-row" (blInView)="shelf.want(row.game.id)">
+        <div class="bl-row bl-row-float" (blInView)="shelf.want(row.game.id)">
           <button type="button" class="bl-row-main" (click)="openGame(row.game)">
             <app-thumb [src]="row.game.thumb" [name]="row.game.name" />
             <span class="bl-row-text">
+              <!-- Floating-buttons row (layout C, styles.css .bl-row-float): this spacer is where the + sits. -->
+              <span class="bl-float-gap" aria-hidden="true"></span>
               <span class="bl-name">{{ row.game.name }}</span>
               <span class="bl-status-line">
                 @if (row.status) {

@@ -104,10 +104,12 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
     } @else {
       <h2 class="bl-section">Most played this con{{ updatedText() ? ' · ' + updatedText() : '' }}</h2>
       @for (r of rows(); track r.game.name) {
-        <div class="bl-row" (blInView)="want(r.game)">
+        <div class="bl-row bl-row-float" (blInView)="want(r.game)">
           <button type="button" class="bl-row-main" (click)="openGame(r.game)">
             <app-thumb [src]="r.item?.bgg_icon_uri || r.game.thumb" [name]="r.game.name" />
             <span class="bl-row-text">
+              <!-- Floating-buttons row (layout C, styles.css .bl-row-float): this spacer is where the + sits. -->
+              <span class="bl-float-gap" aria-hidden="true"></span>
               <span class="bl-name">{{ r.game.name }}</span>
               @if (r.item; as item) {
                 <!-- Same 4-line row as every list (2026-12-16); this con's rank moved from above the

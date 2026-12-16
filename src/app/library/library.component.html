@@ -253,12 +253,14 @@
           @if (group.note) { <p class="bl-sheet-note" style="padding: 0 16px 6px">{{ group.note }}</p> }
         }
         @for (row of group.rows; track row.item.id) {
-          <div class="bl-row">
+          <div class="bl-row bl-row-float">
             <button type="button" class="bl-row-main" (click)="openDetails(row.item)">
               <!-- Fixed size so rows don't jump as images load; shows a letter tile when there's no thumbnail. -->
               <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" />
 
               <span class="bl-row-text">
+                <!-- Floating-buttons row (layout C, styles.css .bl-row-float): this spacer is where the + sits. -->
+                <span class="bl-float-gap" aria-hidden="true"></span>
                 <span class="bl-name">{{ row.item.name }}</span>
                 <!-- Row layout, the same in every list (2026-12-16): 1 name · 2 status, shelf · 3 players,
                      time, rating (app-row-facts) · 4 tags, then the number this list is sorted by. -->

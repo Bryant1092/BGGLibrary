@@ -97,11 +97,17 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   scroll the whole document. Keep pages scrolling the document (not an inner box) so it keeps working.
 - **Game rows: one layout everywhere** (Dec 16, 2026; Library, search, shelves, My Lists,
   Friends' picks, Most played this con). Line 1 name (2 lines max) · line 2 status, then shelf ·
-  line 3 players · play time · ★ BGG rating (`app-row-facts`; "★ –" when under 30 ratings, so it
-  never shifts) · line 4 only when there's something: warning tags (Missing pieces, Hot Games),
+  line 3 players · play time · ★ BGG rating · weight (`app-row-facts`; "★ –" when under 30
+  ratings and weight "–" when under 3 votes, so it never shifts; weight is a solid icon + number in
+  BGG's colors: green under 3, orange 3–3.9, red 4+) · line 4 only when there's something: warning tags (Missing pieces, Hot Games),
   then the number the list is sorted by in darker text ("BGG #12", "214 checkouts", "Added Wed",
   "68k ratings" for Highest rated only). The order never changes; at 320 pt lines may wrap.
-  Play times of 2 hours and up read in hours ("3–6 hr"). My Lists keeps the big shelf badge on
+  Play times of 2 hours and up read in hours ("3–6 hr"). **Floating buttons** (layout C, Dec 16,
+  stress-tested against two others: https://claude.ai/artifact/H5279su21JJNnyyGdDqq5A): the + (or
+  My Lists' shelf badge and Played) sits in the row's top-right corner and the text flows around it,
+  so lines beside it narrow and lines below it get the full width (`.bl-row-float`, `.bl-float-gap`).
+  My Lists: the bell is now a "Notify" button next to "Out …", and the "Available" pill is left off
+  in the Available now section (the pinned header says it) unless it says something else. My Lists keeps the big shelf badge on
   the right instead of the shelf on line 2 (used standing at the shelves); shelf pages leave the
   shelf off line 2 (the page is one shelf). Research and mockup:
   https://claude.ai/artifact/DSwHCP2jZh8FHx4inVQSXf
@@ -586,6 +592,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | Game rows, round 2: BGG weight on every row (solid icon + number in BGG's colors), floating buttons so long names and tags get the full width, My Lists' bell becomes "Notify" beside the status, no repeated "Available" pill in My Lists' Available now |
 | Dec 16 | Game rows redesigned: one 4-line layout in every list, rating spot fixed, sort numbers on line 4, long play times in hours, 52 pt pictures, warning tags wrap cleanly; My Lists in walking order (NEW, card racks, A–Z) with the pin on its shelf badge |
 | Dec 15 | **BoardGameGeek data** (BGG XML API, approved Dec 15): Weight and Type filters, "best at this count", Highest rated and BGG rank sorts, ★ on rows; game pop-up gets rating / weight / rank, About, type chips, expansions and base game with shelves, More like this, full cover. Details in "BoardGameGeek data" |
 | Dec 15 | BGG round 2: Geek rating for Highest rated, "#32 in Party Games", players' age, series in the library, weight vote count, blank player counts / times filled from BGG; Rating filter (8 / 7.5 / 7 / 6.5 and up); sharp pop-up cover from BGG's original |

@@ -42,10 +42,12 @@ const STATUS_ALL_MAX = 120;
   `,
   template: `
     @for (g of shown(); track g.id) {
-      <div class="bl-row" (blInView)="shelf.want(g.id)">
+      <div class="bl-row bl-row-float" (blInView)="shelf.want(g.id)">
         <button type="button" class="bl-row-main" (click)="openGame(g)">
           <app-thumb [src]="g.thumb" [name]="g.name" />
           <span class="bl-row-text">
+            <!-- Floating-buttons row (layout C, styles.css .bl-row-float): this spacer is where the + sits. -->
+            <span class="bl-float-gap" aria-hidden="true"></span>
             <span class="bl-name">{{ g.name }}</span>
             <span class="bl-status-line">
               @if (live().get(g.id); as item) {
