@@ -334,8 +334,7 @@ body {
 .bl-row-extra:not(:has(.tag, .bl-hot-tag, .bl-row-why, .bl-new-tag, .bl-checked-in)) { display: none; }
 .bl-row-why { color: var(--bl-text); font-weight: 600; }
 .bl-removed { font-size: 14px; color: var(--bl-muted); }
-/* My Lists' big shelf badge sits level with the row's middle, like the + button in other lists. */
-.bl-row-main > .bl-shelf-badge { align-self: center; }
+
 /* Type sheet: two columns, the label and its count of library games. */
 .bl-type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bl-type-grid .bl-option { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; font-size: 15px; text-align: left; }
@@ -388,18 +387,18 @@ body {
 .bl-add:disabled { opacity: .6; }
 
 /* Shelf badge on My Lists: where to walk to is the first thing you need there. */
-/* 64 tall (was 56, 2026-12-16): three-line names like CARD RACK NEW were touching the edges. */
-.bl-shelf-badge { flex: none; width: 56px; height: 64px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; background: var(--bl-tonal); color: var(--bl-on-tonal); }
+.bl-shelf-badge { flex: none; width: 56px; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; background: var(--bl-tonal); color: var(--bl-on-tonal); }
 .bl-shelf-badge.out { background: var(--bl-field); color: var(--bl-muted); }
 /* 11px at full strength: 10px and 85% opacity put "SHELF" under 4.5:1 on the tinted badge (UX audit 2026-11-17). */
 .bl-shelf-badge small { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
-.bl-shelf-badge strong { font-size: 22px; font-weight: 800; line-height: 24px; }
+.bl-shelf-badge strong { font-size: 26px; font-weight: 800; line-height: 28px; }
 /* Text sized by length so every shelf fits with room around it (2026-12-16; OVERSIZED ran out of
    the badge and NEW filled it edge to edge): 1–2 characters big, 3 (NEW) medium, longer names small
-   and wrapped, with OVERSIZED breaking as OVER-SIZED (shelfBadgeText). Tested with every shelf. */
-.bl-shelf-badge.mid strong { font-size: 16px; line-height: 18px; letter-spacing: .02em; }
-.bl-shelf-badge.long strong { font-size: 11px; line-height: 12px; padding: 0 3px; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }
-.bl-shelf-badge.long bl-icon svg { width: 13px; height: 13px; }
+   and wrapped, with OVERSIZED breaking as OVER-SIZED (shelfBadgeText). Tested with every shelf.
+   No pin inside since 2026-12-16 (the column is labeled "Shelf" in the section header), so the
+   letters are bigger and the badge is square again. */
+.bl-shelf-badge.mid strong { font-size: 18px; line-height: 20px; letter-spacing: .02em; }
+.bl-shelf-badge.long strong { font-size: 12px; line-height: 13px; padding: 0 3px; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }
 
 /* "Notify me when it's back" bell on checked-out games: orange when on, grey when off. */
 .bl-bell { flex: none; width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: var(--bl-muted); display: flex; align-items: center; justify-content: center; padding: 0; }

@@ -176,16 +176,32 @@
                   @if (row.checkedIn) { <span class="bl-checked-in">{{ row.checkedIn }}</span> }
                 </span>
               </span>
-              @if (row.historyOnly) {
-                <!-- History only: no copy on the list to find on a shelf. -->
-              } @else if (row.item) {
-                <span class="bl-shelf-badge" [class.out]="e.out" [class.mid]="row.shelfFit === 'mid'" [class.long]="row.shelfFit === 'long'">
-                  <bl-icon name="pin" [size]="15" [stroke]="2.4" /><span class="visually-hidden">Shelf</span><strong [attr.aria-label]="row.shelf">{{ row.badgeShelf }}</strong>
-                </span>
-              } @else {
-                <span class="bl-shelf-badge" [class.bl-skel]="!row.failed"><bl-icon name="pin" [size]="15" [stroke]="2.4" /><span class="visually-hidden">Shelf</span><strong>?</strong></span>
-              }
             </button>
+            <!--
+              Right side, always in this order: [bell, checked-out games only] [shelf badge] [Played].
+              The badge is the same distance from the edge on every row, so it forms one column under
+              the "Shelf" label in the pinned section header (2026-12-16). It used to sit before the
+              bell, which moved it left on checked-out rows.
+            -->
+            @if (!selecting() && (e.out || (e.played && row.item?.is_checked_out))) {
+              <!-- Only checked-out games get a bell; an available game has nothing to wait for.
+                   Played ones keep it (off) so you can turn it back on. -->
+              <button type="button" class="bl-bell" [attr.aria-pressed]="watch.isWatched(row.game.id!)"
+                      [attr.aria-label]="'Notify me when ' + row.game.name + ' is back'" (click)="toggleWatch(row)">
+                <bl-icon [name]="watch.isWatched(row.game.id!) ? 'bell' : 'bellOff'" [size]="22" />
+              </button>
+            }
+            <!-- No pin in the badge: the column is labeled once, in the section header. Screen readers
+                 still hear "Shelf" on each one (visually hidden). -->
+            @if (row.historyOnly) {
+              <!-- History only: no copy on the list to find on a shelf. -->
+            } @else if (row.item) {
+              <span class="bl-shelf-badge" [class.out]="e.out" [class.mid]="row.shelfFit === 'mid'" [class.long]="row.shelfFit === 'long'">
+                <span class="visually-hidden">Shelf</span><strong [attr.aria-label]="row.shelf">{{ row.badgeShelf }}</strong>
+              </span>
+            } @else {
+              <span class="bl-shelf-badge" [class.bl-skel]="!row.failed"><span class="visually-hidden">Shelf</span><strong>?</strong></span>
+            }
             @if (selecting() && row.historyOnly) {
               <!-- Already off the list: nothing to remove. -->
             } @else if (selecting()) {
@@ -194,14 +210,6 @@
                 <span class="circle">@if (picked().has(row.game.id!)) { <bl-icon name="check" [size]="16" [stroke]="3" /> }</span>
               </button>
             } @else {
-            @if (e.out || (e.played && row.item?.is_checked_out)) {
-              <!-- Only checked-out games get a bell; an available game has nothing to wait for.
-                   Played ones keep it (off) so you can turn it back on. -->
-              <button type="button" class="bl-bell" [attr.aria-pressed]="watch.isWatched(row.game.id!)"
-                      [attr.aria-label]="'Notify me when ' + row.game.name + ' is back'" (click)="toggleWatch(row)">
-                <bl-icon [name]="watch.isWatched(row.game.id!) ? 'bell' : 'bellOff'" [size]="22" />
-              </button>
-            }
             @if (!row.historyOnly) {
             <button type="button" class="bl-check" role="checkbox" [attr.aria-checked]="!!row.game.played"
                     [attr.aria-label]="'Played ' + row.game.name" (click)="togglePlayed(row.game)">
@@ -246,6 +254,15 @@
               <button type="button" class="bl-link-btn" (click)="jumpToOut()" [attr.aria-label]="'Jump to checked out games (' + e.jumpOut + ')'">
                 Checked out · {{ e.jumpOut }} <bl-icon name="chevronDown" [size]="16" />
               </button>
+            }
+            <!--
+              Column label over the shelf badges, on its own thin line so it never collides with the
+              "Checked out" jump above (2026-12-16). Pinned with the header, so the column stays
+              labeled while scrolling (NN/g: keep column headers visible on tables taller than a
+              screen). Hidden from screen readers: each badge says "Shelf" itself.
+            -->
+            @if (!e.played || playedOpen()) {
+              <div class="col-labels" aria-hidden="true"><span class="col-shelf">Shelf</span></div>
             }
           </div>
         }

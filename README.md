@@ -76,7 +76,9 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   📍 K, not "Shelf K". In code: `<bl-icon name="pin" [size]="14" [stroke]="2.2" />` followed by
   `<span class="visually-hidden">Shelf</span>` so screen readers still say it. (Asked Nov 2026,
   more than once.) Plain sentences such as "Look on shelf K or ask at the desk" are fine.
-  The big shelf badge on My Lists rows shows the pin above the code too (fixed Dec 16, 2026).
+  One exception: My Lists labels its shelf-badge column once, "SHELF", in each pinned section
+  header (owner's choice Dec 16, 2026; a column header, not a label on each game). The badges
+  themselves show only the code, bigger; screen readers still hear "Shelf" on each.
 - **"Add to list" is always the round ＋ / ✓ button** (`.bl-add`): ＋ when the game isn't on the
   list, ✓ when it is, in every row that can add a game. Never a "＋ List" text button. It has a
   small constant "List" label under it (built Nov 23, CSS only, in `src/styles.css` → `.bl-add`,

@@ -95,6 +95,14 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy';
     .sec-head { position: sticky; top: var(--lists-head-h, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between;
                 padding-right: 6px; background: var(--bl-surface); border-bottom: 1px solid var(--bl-hair); }
     .sec-head .bl-section { padding-bottom: 8px; }
+    /* The "Shelf" column label: a thin second line of the pinned header, centered over the badge
+       column. The badges sit 68 pt from the row's right edge (8 padding + 52 Played + 8 gap); the
+       header has 6 of its own padding, hence 62. */
+    .sec-head { flex-wrap: wrap; }
+    .sec-head:has(.col-labels) .bl-section { padding-bottom: 0; }
+    .col-labels { flex-basis: 100%; display: flex; justify-content: flex-end; padding: 0 62px 4px 0; }
+    .col-shelf { width: 56px; text-align: center; font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: .06em;
+                 text-transform: uppercase; color: var(--bl-muted); }
     /* Played: the heading is the toggle; full-width, 44pt tall tap target. */
     .played-head { flex: 1; padding: 0 !important; }
     .played-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 16px;
