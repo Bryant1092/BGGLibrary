@@ -349,7 +349,10 @@ body {
 .bl-row-float .bl-row-text > .bl-float-gap + * { margin-top: 0; }
 /* Players · time · rating · weight always start below the buttons, so they keep one full-width line
    (beside My Lists' badge the weight dropped onto a line of its own). */
-.bl-row-float .bl-meta { clear: right; }
+.bl-row-float .bl-row-text > .bl-meta { clear: right; }
+/* My Lists splits them in two short lines that fit beside the badge, so they don't clear it. */
+.bl-facts-split { display: block; }
+.bl-facts-split > .bl-meta + .bl-meta { margin-top: 4px; }
 /* 8 between the status pill and Notify, so "Out 1h 20m" + Notify fit beside My Lists' badge at 375. */
 .bl-row-float .bl-status-line { gap: 4px 8px; }
 /* Long statuses ("Available as of 1:39 PM") wrap inside their pill instead of running under the buttons. */

@@ -194,7 +194,7 @@
                   </span>
                 }
                 @if (row.item) {
-                  <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" />
+                  <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" [split]="true" />
                 }
                 <span class="bl-row-extra">
                   <!-- Missing pieces / damage on this copy (util/game-notice.ts). -->

@@ -107,7 +107,9 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   My Lists' shelf badge and Played) sits in the row's top-right corner and the text flows around it,
   so lines beside it narrow and lines below it get the full width (`.bl-row-float`, `.bl-float-gap`).
   My Lists: the bell is now a "Notify" button next to "Out …", and the "Available" pill is left off
-  in the Available now section (the pinned header says it) unless it says something else. My Lists keeps the big shelf badge on
+  in the Available now section (the pinned header says it) unless it says something else. My Lists
+  splits the facts in two short lines beside the shelf badge (players · time, then rating · weight;
+  same order), so the space next to the badge is used instead of left empty. My Lists keeps the big shelf badge on
   the right instead of the shelf on line 2 (used standing at the shelves); shelf pages leave the
   shelf off line 2 (the page is one shelf). Research and mockup:
   https://claude.ai/artifact/DSwHCP2jZh8FHx4inVQSXf
