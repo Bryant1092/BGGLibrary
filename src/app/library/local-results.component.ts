@@ -15,7 +15,7 @@ import { ThumbComponent } from '../shared/thumb.component';
 import { fitsPlayers, fitsPlayTime, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
-import { BggDataService, MIN_RATINGS, WeightBand, weightBand } from '../service/bgg-data.service';
+import { BggDataService, countText, MIN_RATINGS, MIN_WEIGHT_VOTES, WeightBand, weightBand } from '../service/bgg-data.service';
 
 /** Rows drawn at first; more as the end of the list scrolls into view. */
 const PAGE = 40;
@@ -74,7 +74,8 @@ const STATUS_ALL_MAX = 120;
                 @if (sort() === 'rank' && s.rank) {
                   <span class="bl-bgg-meta strong">BGG #{{ s.rank }}</span>
                 } @else if (s.rating && s.ratings >= minRatings) {
-                  <span class="bl-bgg-meta" [class.strong]="sort() === 'rating'"><bl-icon name="starFilled" [size]="14" /><span class="visually-hidden">BGG rating</span>{{ s.rating.toFixed(1) }}</span>
+                  <!-- With "Highest rated" the count shows too: the order weighs how many people rated it. -->
+                  <span class="bl-bgg-meta" [class.strong]="sort() === 'rating'"><bl-icon name="starFilled" [size]="14" /><span class="visually-hidden">BGG rating</span>{{ s.rating.toFixed(1) }}@if (sort() === 'rating') { <span class="bl-bgg-count">({{ count(s.ratings) }})</span> }</span>
                 }
               }
             </span>
@@ -145,6 +146,7 @@ export class LocalResultsComponent {
 
   readonly bggData = inject(BggDataService);
   readonly minRatings = MIN_RATINGS;
+  readonly count = countText;
 
   /** Players / play time / BGG filters (instant, from the saved lists). */
   private matched = computed(() => {
@@ -158,7 +160,8 @@ export class LocalResultsComponent {
       // A game without BGG data can't be said to match a BGG filter, so it's left out.
       const s = data.stats(g.bggId);
       if (!s) return false;
-      if (weight && weightBand(s.weight) !== weight) return false;
+      // A weight from fewer than MIN_WEIGHT_VOTES votes isn't trusted for the filter (0 = file from before the count existed).
+      if (weight && (weightBand(s.weight) !== weight || (s.weightVotes > 0 && s.weightVotes < MIN_WEIGHT_VOTES))) return false;
       // "10+" (the top Players choice) counts as best with 10 or more.
       if (best && !(s.bestMin && s.bestMin <= players && (players >= 10 ? s.bestMax >= 10 : s.bestMax >= players))) return false;
       if (tag && !s.tags.includes(tag)) return false;
@@ -177,10 +180,15 @@ export class LocalResultsComponent {
       case 'newest': return [...list].sort((a, b) => b.added - a.added);
       case 'popular': return [...list].sort((a, b) => b.checkouts - a.checkouts);
       case 'rating': {
-        // Highest BGG average first; averages from fewer than MIN_RATINGS ratings go after the rest
-        // (one 10/10 from the designer's friend shouldn't top the list). Expansions come after the
-        // full games: they're rated by fans of the base game, so they crowded the top (2026-12-15).
-        const score = (g: SearchGame) => { const s = data.stats(g.bggId); return !s?.rating ? -30 : s.ratings < MIN_RATINGS ? -20 : s.isExpansion ? s.rating - 10 : s.rating; };
+        // BGG's Geek rating, highest first (2026-12-15): the average pulled toward ~5.5 until many
+        // people have rated, so a 9.0 from 40 fans doesn't beat an 8.4 from 50,000. It's what BGG
+        // itself ranks by. Expansions come after the full games: they're rated by fans of the base
+        // game, so they crowded the top. Files from before Geek ratings fall back to the average.
+        const score = (g: SearchGame) => {
+          const s = data.stats(g.bggId);
+          const r = s?.geekRating || (s && s.ratings >= MIN_RATINGS ? s.rating : 0);
+          return !s || !r ? -30 : s.isExpansion ? r - 10 : r;
+        };
         return [...list].sort((a, b) => score(b) - score(a));
       }
       case 'rank': {

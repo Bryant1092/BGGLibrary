@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { BggDataService, BggDetails, bestText, countText, MIN_RATINGS, WEIGHT_LABELS, weightBand } from '../service/bgg-data.service';
+import { BggDataService, BggDetails, bestText, countText, KIND_NAMES, MIN_RATINGS, MIN_WEIGHT_VOTES, WEIGHT_LABELS, weightBand } from '../service/bgg-data.service';
 import { LocalSearchService, SearchGame } from '../service/local-search.service';
 import { typeLabel } from '../library/bgg-types';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -220,9 +220,20 @@ import { ThumbComponent } from './thumb.component';
                 </div>
               }
               @if (weightLabel(); as w) {
-                <div class="bgg-stat"><strong>{{ w }}</strong><small>Weight {{ s.weight.toFixed(1) }} / 5</small></div>
+                <!-- A weight from a handful of votes is flagged, like ratings (2026-12-15). -->
+                <div class="bgg-stat"><strong>{{ w }}</strong>
+                  @if (s.weightVotes && s.weightVotes < minWeightVotes) {
+                    <small class="few">{{ s.weight.toFixed(1) }} / 5 · only {{ s.weightVotes }} {{ s.weightVotes === 1 ? 'vote' : 'votes' }}</small>
+                  } @else {
+                    <small>Weight {{ s.weight.toFixed(1) }} / 5</small>
+                  }
+                </div>
               }
-              @if (s.rank) {
+              <!-- Rank within its kind first ("#32 in Party Games"): closer to how people choose than an
+                   overall #2,824 (2026-12-15). The overall rank stays underneath. -->
+              @if (kindRank(); as k) {
+                <div class="bgg-stat"><strong>#{{ k.rank.toLocaleString('en-US') }}</strong><small>in {{ k.kind }}@if (s.rank) {<br>#{{ s.rank.toLocaleString('en-US') }} overall}</small></div>
+              } @else if (s.rank) {
                 <div class="bgg-stat"><strong>#{{ s.rank.toLocaleString('en-US') }}</strong><small>BGG rank</small></div>
               }
             </div>
@@ -436,6 +447,23 @@ import { ThumbComponent } from './thumb.component';
         </div>
       }
 
+      <!-- Other games of its series in the library (BGG's series), with their shelves. -->
+      @if (seriesRows().rows.length) {
+        <div class="mini-list">
+          <h3 class="sub">{{ seriesRows().name }} series in the library · {{ seriesRows().rows.length }}</h3>
+          @for (g of shownSeries(); track g.id) {
+            <button type="button" class="mini" (click)="openGame(g)">
+              <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
+              <span class="mini-text"><strong>{{ g.name }}</strong><span>Shelf {{ g.shelf || '?' }}</span></span>
+              <bl-icon name="chevronRight" [size]="18" />
+            </button>
+          }
+          @if (!seriesOpen() && seriesRows().rows.length > expLimit) {
+            <button type="button" class="bl-link-btn" style="align-self: flex-start" (click)="seriesOpen.set(true)">Show all {{ seriesRows().rows.length }}</button>
+          }
+        </div>
+      }
+
       <!-- Similar games in this library: most shared mechanics, close in weight, best rated first. -->
       @if (similar().length) {
         <div>
@@ -579,7 +607,9 @@ export class GameSheetComponent {
   facts = computed(() => {
     const d = this.info();
     if (!d) return '';
-    return [d.age ? `Ages ${d.age}+` : '', d.year > 0 ? String(d.year) : '', d.des.join(', ')].filter(Boolean).join(' · ');
+    // "Ages 14+ · players say 10+": BGG players' votes often differ from the box (2026-12-15).
+    const age = d.age ? `Ages ${d.age}+` + (d.pa && d.pa !== d.age ? ` · players say ${d.pa}+` : '') : d.pa ? `Players say ages ${d.pa}+` : '';
+    return [age, d.year > 0 ? String(d.year) : '', d.des.join(', ')].filter(Boolean).join(' · ');
   });
   /**
    * BGG's language dependence poll, only when it matters at the table: lots of text means
@@ -607,6 +637,35 @@ export class GameSheetComponent {
     .map(id => this.localSearch.copiesOfBgg(id)[0]).filter((g): g is SearchGame => !!g)
     .sort((a, b) => a.name.localeCompare(b.name)));
   shownExpansions = computed(() => this.expOpen() ? this.expansionRows() : this.expansionRows().slice(0, this.expLimit));
+  /**
+   * "Ticket to Ride series in the library": other games of this game's BGG series (2026-12-15),
+   * leaving out ones already listed as its expansions or base game. With several series (Catan
+   * is also in a "World's Smallest" line), the one with the most library games is used.
+   */
+  seriesRows = computed(() => {
+    const me = this.stats();
+    if (!me?.series.length || !this.localSearch.ready()) return { name: '', rows: [] as SearchGame[] };
+    const shown = new Set([this.game().bgg_id, ...me.expansions, ...me.bases]);
+    let best = { name: '', rows: [] as SearchGame[] };
+    for (const sid of me.series) {
+      const rows: SearchGame[] = [];
+      for (const [id, s] of this.bggData.all()) {
+        if (shown.has(id) || !s.series.includes(sid)) continue;
+        const g = this.localSearch.copiesOfBgg(id)[0];
+        if (g) rows.push(g);
+      }
+      if (rows.length > best.rows.length) best = { name: this.bggData.seriesName(sid), rows: rows.sort((a, b) => a.name.localeCompare(b.name)) };
+    }
+    return best;
+  });
+  seriesOpen = signal(false);
+  shownSeries = computed(() => this.seriesOpen() ? this.seriesRows().rows : this.seriesRows().rows.slice(0, this.expLimit));
+  /** Best rank within a kind ("#32 in Party Games"), the more telling number for most games. */
+  kindRank = computed(() => {
+    const ranks = Object.entries(this.stats()?.kindRanks ?? {}).filter(([k]) => KIND_NAMES[k]).sort((a, b) => a[1] - b[1]);
+    return ranks.length ? { rank: ranks[0][1], kind: KIND_NAMES[ranks[0][0]] } : null;
+  });
+  readonly minWeightVotes = MIN_WEIGHT_VOTES;
   baseRows = computed(() => (this.stats()?.bases ?? []).map(id => this.localSearch.copiesOfBgg(id)[0]).filter((g): g is SearchGame => !!g));
   baseNames = computed(() => {
     const names = this.info()?.bn ?? [];
@@ -626,9 +685,12 @@ export class GameSheetComponent {
     // "Catan: Family Edition" -> "catan" ("The Crew" -> "crew": a leading article isn't a family).
     const familyOf = (name: string) => name.toLowerCase().replace(/^(the|an|a)\s+/, '').split(/[\s:]+/)[0];
     const family = familyOf(this.game().name || '');
+    const mySeries = new Set(me.series);
     const scored: { id: number; score: number; rating: number }[] = [];
     for (const [id, s] of this.bggData.all()) {
       if (id === myId || s.isExpansion || s.ratings < 100 || !s.tags.length) continue;
+      // Same series (BGG's "Game: Catan" family): shown under "series in the library" instead.
+      if (s.series.some(f => mySeries.has(f))) continue;
       let shared = 0;
       for (const t of s.tags) if (mine.has(t)) shared += this.bggData.isCategory(t) ? 1 : 2;
       if (shared < 4) continue;
@@ -673,6 +735,7 @@ export class GameSheetComponent {
     // Another game opened in this same sheet: start at its top, everything folded again.
     this.descOpen.set(false); this.tagsOpen.set(false); this.expOpen.set(false); this.coverOpen.set(false);
     this.hdReady.set(false); this.hdPosition.set('50% 50%');
+    this.seriesOpen.set(false);
     this.host.nativeElement.querySelector('.bl-sheet')?.scrollTo({ top: 0 });
   }, { allowSignalWrites: true });
   players = computed(() => playersText(this.game()));

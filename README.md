@@ -148,6 +148,15 @@ filters and sorts; `details/0–31.json` load when a game is opened). Phones nev
   request, 5 s apart, as BGG asks); it commits the files and starts the deploy itself.
 - Test without saving: same workflow, fill in "test_ids" (e.g. `13,174430`) and read the log.
 - Search rows now carry the BGG id (`npm run shelves`), which joins them to the BGG file.
+- The same workflow then rebuilds the search and shelf lists (`build-shelf-index.mjs`), filling
+  any player count or play time the library left blank with BGG's box numbers (hand corrections
+  in `src/app/util/game-corrections.ts` still win). So one button refreshes both before a con;
+  `npm run shelves` alone still works for a quick mid-con refresh.
+- Added Dec 15 (second round): "Highest rated" uses BGG's **Geek rating** (fair to games with few
+  ratings); the pop-up shows the rank within a kind ("#32 in Party Games", overall rank under
+  it), "players say 10+" next to the box age, the game's **series in the library** (and "More
+  like this" skips that series), and flags a weight from fewer than 3 votes (also left out of
+  the Weight filter).
 - Where it shows: Library chips **Rating** (8 / 7.5 / 7 / 6.5 and up; 30+ ratings only), **Weight** and **Type**, "Only games best at this count" in
   Players, sorts **Highest rated** and **BGG rank** (all filtered on the phone; Tabletop.Events
   can't), ★ rating on each row, and in a game's pop-up: rating with its count, weight, rank,
@@ -553,6 +562,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 | Date | Change |
 |---|---|
 | Dec 15 | **BoardGameGeek data** (BGG XML API, approved Dec 15): Weight and Type filters, "best at this count", Highest rated and BGG rank sorts, ★ on rows; game pop-up gets rating / weight / rank, About, type chips, expansions and base game with shelves, More like this, full cover. Details in "BoardGameGeek data" |
+| Dec 15 | BGG round 2: Geek rating for Highest rated, "#32 in Party Games", players' age, series in the library, weight vote count, blank player counts / times filled from BGG; Rating filter (8 / 7.5 / 7 / 6.5 and up); sharp pop-up cover from BGG's original |
 | Dec 15 | Fall (Dallas) map: temporary con switcher on the map; elevators and escalators placed on the drawing; hotel dining with hours (Coffee's Post, overnight Corner Market, Centennial, Monduel's, Parrino's Oven, Crown Block atop Reunion Tower) from the Hyatt's April 2026 dining page and menus |
 | Dec 15 | Map icons by importance (Mapbox-style priority and collision): restrooms, elevators and stairs show small on the whole-floor view, food and full size from the first zoom; Map key → tap a place type (e.g. Restrooms) to show all of them at any zoom, with a count and dots on other floors |
 | Dec 15 | Venue map: solid AIGA/DOT-style icons (restrooms, elevators, escalators, stairs, food) you can tap for a card (where, "near …", where stairs and elevators go, food hours with Open/Closed); **Map key** sheet (only what's on that con's map); **My events** chip (your starred events' rooms today); **Share** a room or icon ("Meet me here" link, `?place=`); guest stairs on the BGG.Spring map (exit stairwells left off); thicker outer walls (`scripts/venue-maps/thicken-walls.mjs`); room names dark with a light outline in both themes; first-time "pinch to zoom" hint |

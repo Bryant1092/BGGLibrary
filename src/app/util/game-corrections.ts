@@ -22,14 +22,36 @@ const CORRECTIONS: Record<string, Correction> = {
   '96B7BE1C-B475-11F1-8772-E6CB9E9691F4': { minPlayers: 2, maxPlayers: 7, minMinutes: 60, maxMinutes: 120 }, // Thunderverse Track Pack
 };
 
+/**
+ * BoardGameGeek's box numbers by BGG id (set by BggDataService once public/bgg/ratings.json loads),
+ * the fallback for any other game with blanks (2026-12-15). The pre-built search and shelf lists
+ * get the same fill when they're built (scripts/build-shelf-index.mjs).
+ */
+type Box = [number, number, number, number];
+let bggBox: (bggId: number) => Box | null = () => null;
+export function setBggBoxLookup(lookup: (bggId: number) => Box | null): void { bggBox = lookup; }
+
+function fromBgg(bggId: unknown, needPlayers: boolean, needTime: boolean): Correction | undefined {
+  const box = Number(bggId) > 0 ? bggBox(Number(bggId)) : null;
+  if (!box) return undefined;
+  const c: Correction = {};
+  if (needPlayers && box[1] > 0) Object.assign(c, { minPlayers: box[0] || undefined, maxPlayers: box[1] });
+  if (needTime && box[3] > 0) Object.assign(c, { minMinutes: box[2] || undefined, maxMinutes: box[3] });
+  return Object.keys(c).length ? c : undefined;
+}
+
 /** A library game record (Tabletop.Events field names), with missing player counts / times filled in. */
-export function correctGame<T extends { id?: string; min_players?: any; max_players?: any; min_play_time?: any; max_play_time?: any }>(g: T): T {
-  const c = g?.id ? CORRECTIONS[g.id] : undefined;
-  if (!c || Number(g.max_players) > 0) return g; // nothing missing: the library's numbers win
+export function correctGame<T extends { id?: string; bgg_id?: any; min_players?: any; max_players?: any; min_play_time?: any; max_play_time?: any }>(g: T): T {
+  const noPlayers = !(Number(g?.max_players) > 0), noTime = !(Number(g?.max_play_time) > 0);
+  if (!noPlayers && !noTime) return g;
+  // Hand corrections first (checked against the boxes), then BGG.
+  const c = (g?.id ? CORRECTIONS[g.id] : undefined) ?? fromBgg(g?.bgg_id, noPlayers, noTime);
+  if (!c) return g;
+  // Only the blanks are filled: the library's own numbers win where it has them.
   return {
     ...g,
-    min_players: c.minPlayers ?? g.min_players, max_players: c.maxPlayers ?? g.max_players,
-    min_play_time: c.minMinutes ?? g.min_play_time, max_play_time: c.maxMinutes ?? g.max_play_time,
+    ...(noPlayers ? { min_players: c.minPlayers ?? g.min_players, max_players: c.maxPlayers ?? g.max_players } : {}),
+    ...(noTime ? { min_play_time: c.minMinutes ?? g.min_play_time, max_play_time: c.maxMinutes ?? g.max_play_time } : {}),
   };
 }
 

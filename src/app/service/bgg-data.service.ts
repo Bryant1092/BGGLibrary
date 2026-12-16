@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, shareReplay } from 'rxjs';
+import { setBggBoxLookup } from '../util/game-corrections';
 
 /**
  * One game's BoardGameGeek numbers (public/bgg/ratings.json, made by scripts/bgg-ratings.mjs with
@@ -25,6 +26,17 @@ export interface BggStats {
   expansions: number[];
   /** For an expansion: the base games it needs (BGG ids). */
   bases: number[];
+  // ---- Added 2026-12-15 (0 / empty in files downloaded before) ----
+  /** BGG's "Geek rating": the average pulled toward ~5.5 until many people rate it (what BGG ranks by). */
+  geekRating: number;
+  /** How many people voted on the weight. */
+  weightVotes: number;
+  /** BGG's box numbers: [minPlayers, maxPlayers, minMinutes, maxMinutes] (0 = unknown). */
+  box: [number, number, number, number];
+  /** Ranks within BGG's kinds, e.g. { partygames: 32 }. */
+  kindRanks: Record<string, number>;
+  /** Series ids ("Catan", "Ticket to Ride"); names in BggDataService.seriesName. */
+  series: number[];
 }
 
 /** The longer text, downloaded only when a game is opened (public/bgg/details/<id % 32>.json). */
@@ -42,6 +54,8 @@ export interface BggDetails {
   des: string[];
   /** For an expansion: its base games' names. */
   bn: string[];
+  /** Minimum age by players' votes (median, from 10+ votes; 0 = unknown). Added 2026-12-15. */
+  pa?: number;
 }
 
 export type WeightBand = 'light' | 'medium' | 'heavy';
@@ -49,10 +63,24 @@ export type WeightBand = 'light' | 'medium' | 'heavy';
 /** Must match CHUNKS in scripts/bgg-ratings.mjs. */
 const CHUNKS = 32;
 const IMG_HOST = 'https://cf.geekdo-images.com/';
+/**
+ * Fewer weight votes than this: the weight is flagged in the pop-up and left out of the Weight
+ * filter. 3, not more: in this library (Dec 2026) 613 weights come from 1 vote and 523 from 2,
+ * while a line at 5 would have hidden a quarter of all weighted games (1,913).
+ */
+export const MIN_WEIGHT_VOTES = 3;
+
+/** BGG's kinds of game, for "#32 in Party Games". */
+export const KIND_NAMES: Record<string, string> = {
+  abstracts: 'Abstract Games', cgs: 'Customizable Games', childrensgames: "Children's Games", familygames: 'Family Games',
+  partygames: 'Party Games', strategygames: 'Strategy Games', thematic: 'Thematic Games', wargames: 'Wargames',
+};
+
 /** Fewer ratings than this: the average isn't shown as a score to sort by (Baymard: small samples aren't trusted). */
 export const MIN_RATINGS = 30;
 
-type Row = [number, number, number, number, number, number, number, number[], number[], number[]];
+type Row = [number, number, number, number, number, number, number, number[], number[], number[],
+  number?, number?, [number, number, number, number]?, Record<string, number>?, number[]?];
 
 /**
  * BoardGameGeek data for the Library's filters and sorts and the game pop-up.
@@ -64,6 +92,7 @@ export class BggDataService {
   private http = inject(HttpClient);
   private rows = signal<Record<string, Row> | null>(null);
   private tags = signal<Record<string, [string, 'c' | 'm']>>({});
+  private seriesNames = signal<Record<string, string>>({});
   /** When the numbers were downloaded from BGG (ISO), for "BGG data from Dec 15". */
   readonly fetchedAt = signal('');
   readonly ready = computed(() => this.rows() !== null);
@@ -78,9 +107,12 @@ export class BggDataService {
     if (this.ready() || this.loading) return;
     this.loading = true;
     // Relative URL: works under the app's base path (/BGGLibrary/ on GitHub Pages).
-    this.http.get<{ fetchedAt: string; games: Record<string, Row>; tags?: Record<string, [string, 'c' | 'm']> }>('bgg/ratings.json').subscribe({
+    this.http.get<{ fetchedAt: string; games: Record<string, Row>; tags?: Record<string, [string, 'c' | 'm']>; series?: Record<string, string> }>('bgg/ratings.json').subscribe({
       next: file => {
         this.tags.set(file.tags || {});
+        this.seriesNames.set(file.series || {});
+        // Live library records with blank player counts / times get BGG's box numbers (util/game-corrections.ts).
+        setBggBoxLookup(id => file.games[id]?.[12] ?? null);
         this.fetchedAt.set(file.fetchedAt);
         this.rows.set(file.games);
         this.loading = false;
@@ -96,11 +128,15 @@ export class BggDataService {
     return {
       rating: r[0], weight: r[1], rank: r[2], bestMin: r[3], bestMax: r[4], ratings: r[5],
       isExpansion: !!r[6], tags: r[7] || [], expansions: r[8] || [], bases: r[9] || [],
+      geekRating: r[10] || 0, weightVotes: r[11] || 0, box: r[12] || [0, 0, 0, 0], kindRanks: r[13] || {}, series: r[14] || [],
     };
   }
 
   /** Every game with BGG data: [bggId, stats] (for "More like this"). */
   readonly all = computed(() => Object.keys(this.rows() || {}).map(id => [Number(id), this.stats(Number(id))!] as const));
+
+  /** "Ticket to Ride" (BGG's "(Official)"-style notes dropped). */
+  seriesName(id: number): string { return (this.seriesNames()[id] || '').replace(/\s*\([^)]*\)$/, ''); }
 
   tagName(id: number): string { return this.tags()[id]?.[0] ?? ''; }
   isCategory(id: number): boolean { return this.tags()[id]?.[1] === 'c'; }

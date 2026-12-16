@@ -323,6 +323,7 @@ body {
    people read as "rating" (and the number beside it carries the meaning, so color isn't the only cue). */
 .bl-meta > .bl-bgg-meta bl-icon { color: var(--bl-star, #b7791f); }
 .bl-meta > .bl-bgg-meta.strong { color: var(--bl-text); font-weight: 600; }
+.bl-meta .bl-bgg-count { font-weight: 400; color: var(--bl-muted); }
 /* Type sheet: two columns, the label and its count of library games. */
 .bl-type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bl-type-grid .bl-option { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; font-size: 15px; text-align: left; }

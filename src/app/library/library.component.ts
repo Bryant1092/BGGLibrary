@@ -65,7 +65,7 @@ const SORT_OPTIONS: { value: LibrarySort; label: string; chip: string; note: str
   { value: 'returned', label: 'Just returned', chip: 'Just returned', note: 'New arrivals first, then games just checked back in' },
   // BoardGameGeek (2026-12-15), sorted on the phone. "Highest rated" is the shopper's word for it
   // (Baymard: sort by user rating is one of the sorts people expect).
-  { value: 'rating', label: 'Highest rated', chip: 'Top rated', note: 'BoardGameGeek average rating (games with few ratings go last)' },
+  { value: 'rating', label: 'Highest rated', chip: 'Top rated', note: 'BoardGameGeek’s Geek rating: games rated by few people don’t jump ahead' },
   { value: 'rank', label: 'BGG rank', chip: 'BGG rank', note: 'BoardGameGeek’s overall board game ranking' },
 ];
 
