@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { User } from '../model/user.model';
 import { Observable, tap } from 'rxjs';
 import { Auth, authState, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithEmailAndPassword, sendPasswordResetEmail, signInWithPopup, signOut, User as AuthUser, UserCredential } from '@angular/fire/auth';
+import { browserPopupRedirectResolver } from 'firebase/auth';
 import { FirestoreService } from './firestore.service';
 import { UserGameListRef } from '../model/user-gamelist-ref.model';
 
@@ -139,7 +140,9 @@ export class UserService {
     provider.setCustomParameters({
       prompt: "select_account"
   })
-    return signInWithPopup(this.auth, provider);
+    // The pop-up helper is given here, not at startup (app.config.ts), so Google's sign-in
+    // scripts load only when someone actually signs in with Google.
+    return signInWithPopup(this.auth, provider, browserPopupRedirectResolver);
   }
 
   signUserOut(): Promise<void> {

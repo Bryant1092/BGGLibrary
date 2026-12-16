@@ -235,6 +235,39 @@
                          [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag" [minRating]="filters().minRating"
                          [listIds]="listGameIds()" [busyIds]="busyIds()" [listName]="signedIn() ? currentList()?.name : undefined"
                          (open)="openDetails($event)" (listToggle)="toggleGame($event)" />
+    } @else if (previewRows().length) {
+      <!--
+        The first page from the phone's saved list while Tabletop.Events answers (speed audit
+        2026-12-16): real names, covers, shelves and facts right away; only the status pill
+        shimmers until the live page replaces these rows (same games, same order). Same row
+        layout as below so nothing shifts at the swap.
+      -->
+      <div aria-busy="true">
+        @for (row of previewRows(); track row.item.id) {
+          <div class="bl-row bl-row-float">
+            <button type="button" class="bl-row-main" (click)="openPreview(row.item)">
+              <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" />
+              <span class="bl-row-text">
+                <span class="bl-float-gap" aria-hidden="true"></span>
+                <span class="bl-name">{{ row.item.name }}</span>
+                <span class="bl-status-line">
+                  <!-- Shimmer while availability loads; screen readers hear "Checking availability". -->
+                  <span class="bl-pill pending"><span class="visually-hidden">Checking availability</span></span>
+                  <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ row.shelf }}</span>
+                </span>
+                <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" />
+                @if (row.hot) {
+                  <span class="bl-row-extra"><span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span></span>
+                }
+              </span>
+            </button>
+            <button type="button" class="bl-add" [class.on]="row.inList" [disabled]="row.busy"
+                    [attr.aria-label]="row.addLabel" (click)="togglePreview(row.item)">
+              <bl-icon [name]="row.inList ? 'check' : 'plus'" [stroke]="2.5" />
+            </button>
+          </div>
+        }
+      </div>
     } @else if (loading() && items().length === 0) {
       <!-- Placeholder rows instead of a spinner, so the page doesn't jump when results arrive. -->
       @for (n of [1, 2, 3, 4, 5, 6]; track n) {

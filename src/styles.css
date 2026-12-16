@@ -21,6 +21,8 @@
      the page, meeting WCAG 1.4.11 (3:1). --bl-hair was 1.27:1, too faint to find. */
   --bl-control-border: #8a837d;
   --bl-field: #f1efec;
+  /* The light band that sweeps across loading placeholders (.bl-pill.pending). */
+  --bl-shimmer: rgba(255, 255, 255, .85);
   --bl-accent: #c2410c;
   --bl-accent-text: #c2410c;
   /* Lightened from #f8e8e2 so the orange "LOCATION" label on it passes 4.5:1 (was 4.35:1). */
@@ -102,6 +104,7 @@
     --bl-hair: #2f2d2a;
     --bl-control-border: #77716b;
     --bl-field: #272523;
+    --bl-shimmer: rgba(255, 255, 255, .13);
     --bl-accent-text: #dd9779;
     --bl-accent-soft: #482414;
     --bl-avail-bg: #4ade80;
@@ -411,6 +414,17 @@ body {
 .bl-when { flex: none; font-size: 12px; color: var(--bl-muted); }
 /* Last known status shown while the fresh one loads. */
 .bl-pill.checking { background: var(--bl-field); color: var(--bl-muted); box-shadow: inset 0 0 0 1px var(--bl-control-border); }
+/*
+ * Availability still loading (Library preview rows, 2026-12-16): a pill-sized placeholder with
+ * a light band sweeping across, the usual "loading" shimmer (iOS / Material skeletons). Same
+ * size as the "Available" pill so the row doesn't shift when the real status replaces it.
+ * Reduced motion: a still placeholder.
+ */
+.bl-pill.pending { width: 74px; padding: 0; position: relative; overflow: hidden; background: var(--bl-field); box-shadow: inset 0 0 0 1px var(--bl-hair); }
+.bl-pill.pending::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--bl-shimmer), transparent); animation: bl-shimmer 1.3s ease-in-out infinite; }
+@keyframes bl-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .bl-pill.pending::after { animation: none; display: none; } }
 /* "New arrival" in the Just returned sort: blue, like other informational states. */
 .bl-pill.new { background: var(--bl-due-bg); color: var(--bl-due-fg); box-shadow: inset 0 0 0 1px var(--bl-due-border); }
 /* Hot Games result card at the top of a matching search. */

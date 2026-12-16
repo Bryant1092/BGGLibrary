@@ -13,7 +13,9 @@ import { initializeFirestore, provideFirestore } from '@angular/fire/firestore';
 // rely on AngularFire's transitive copy).
 import { persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { environment } from '../environments/environment';
-import { getAuth, provideAuth } from '@angular/fire/auth';
+import { initializeAuth, provideAuth } from '@angular/fire/auth';
+// Same reason: the persistence settings come from the Firebase SDK directly.
+import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence } from 'firebase/auth';
 import { provideServiceWorker } from '@angular/service-worker';
 
 export const appConfig: ApplicationConfig = {
@@ -58,7 +60,16 @@ export const appConfig: ApplicationConfig = {
     // (instant when a copy is saved on the phone; see service/convention-sync.ts).
     provideAppInitializer(syncConventions),
     provideFirebaseApp(() => initializeApp(environment.firebase)),
-    provideAuth(() => getAuth()),
+    /*
+     * initializeAuth instead of getAuth (speed audit 2026-12-16). getAuth also sets up Google's
+     * pop-up sign-in helper, which loads ~130 KB from three Google servers (apis.google.com
+     * scripts plus a hidden firebaseapp.com iframe) at every launch, even for guests. The helper
+     * is now passed only when someone taps "Continue with Google" (UserService.signUserInWithGoogle).
+     * Same saved-sign-in storage, in the same order, as getAuth uses, so nobody gets signed out.
+     */
+    provideAuth(() => initializeAuth(getApp(), {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+    })),
     /*
      * Persistent (IndexedDB) Firestore cache so saved lists still load with no
      * signal, and so they render instantly from cache on startup before the

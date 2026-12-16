@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injectable, OnDestroy, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap } from 'rxjs';
+import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap, timeout } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
 import { UserGameListRef } from '../model/user-gamelist-ref.model';
 import { BggService, LibrarySearch, LibrarySort, PlayTimeFilter } from '../service/bgg.service';
@@ -26,7 +26,7 @@ import { MapService } from '../service/map.service';
 import { UpNextComponent } from '../shared/up-next.component';
 import { ConPopularComponent } from '../shared/con-popular.component';
 import { LocalResultsComponent } from './local-results.component';
-import { LocalSearchService } from '../service/local-search.service';
+import { LocalSearchService, SearchGame } from '../service/local-search.service';
 import { ConCheckoutsService } from '../service/con-checkouts.service';
 import { revealControls, scrolledPast, scrollToTop } from '../util/scrolled';
 import { PrizeService } from '../service/prize.service';
@@ -445,6 +445,56 @@ export class LibraryComponent implements OnInit, OnDestroy {
   });
 
   /**
+   * The first page drawn from the phone's saved list while Tabletop.Events answers (speed
+   * audit 2026-12-16). Measured on the live site: the saved list is ready at ~0.45 s, but
+   * Tabletop.Events took 1.4 s for the first 12 games A–Z (much longer on con Wi-Fi), and the
+   * covers couldn't start loading until then. Names, covers, shelves, players and times are
+   * all in the saved list; only Available / Out is live, so that pill shimmers until it comes.
+   *
+   * Only for A–Z (the sort the app opens on) with no search or filters: the saved list in
+   * savedByTteOrder matches Tabletop.Events exactly there (checked: same 9,106 games, first 100
+   * in the same order), so the live rows replace these without anything moving. Not Z–A: its
+   * end of the list is Chinese, Japanese and Korean titles, which Tabletop.Events orders differently. Filters like Players use
+   * Tabletop.Events' own rules (preferred_players), which the phone can't copy exactly.
+   */
+  /**
+   * The saved list in Tabletop.Events' A–Z order. The saved list itself ignores punctuation
+   * ("¡Adiós Calavera!" under A), but Tabletop.Events puts names starting with punctuation first
+   * ("-60°", "¡Adiós…", "…and then…"); a plain case-insensitive compare matches it (checked
+   * against the live list). Sorted once, only when a preview is needed.
+   */
+  private savedByTteOrder = computed(() => {
+    const collator = new Intl.Collator('en', { sensitivity: 'base' });
+    return [...this.localSearch.all()].sort((a, b) => collator.compare(a.name, b.name));
+  });
+
+  previewRows = computed(() => {
+    if (!this.loading() || this.items().length || this.localMode() || this.conMode()) return [];
+    const f = this.filters();
+    if (f.query || f.shelf || f.availableOnly || f.players || f.playTime || this.bggActive()) return [];
+    if (f.sort !== 'name') return [];
+    const all = this.savedByTteOrder();
+    const page = all.slice(0, PAGE_SIZE);
+    const ids = this.listGameIds();
+    const busy = this.busyIds();
+    const list = this.currentList()?.name;
+    const now = this.now();
+    return page.map(g => {
+      const item = itemFromSaved(g);
+      return {
+        item,
+        shelf: shelfText(item),
+        players: playersText(item),
+        minutes: minutesText(item),
+        hot: isHotGame(item.name, now),
+        inList: ids.has(item.id),
+        busy: busy.has(item.id),
+        addLabel: ids.has(item.id) ? `Remove ${item.name} from ${list}` : `Add ${item.name} to ${list || 'a list'}`,
+      };
+    });
+  });
+
+  /**
    * Recently viewed games, shown above the results while the search box is
    * empty. Uses the last known details instantly and marks each "Checking…"
    * until its fresh status arrives (see checkRecent).
@@ -743,6 +793,22 @@ export class LibraryComponent implements OnInit, OnDestroy {
     this.recentChecked.update(ids => new Set(ids).add(item.id));
   }
 
+  /**
+   * A tap on a preview row (previewRows) before the live page arrives: opens or adds the game
+   * with its live record (one quick request), so the pop-up shows the real status. Falls back to
+   * the saved details after 3 s (marked status unknown), like the on-phone search results.
+   */
+  openPreview(item: BggItem): void { this.withLive(item, live => this.openDetails(live)); }
+  togglePreview(item: BggItem): void { this.withLive(item, live => this.toggleGame(live)); }
+
+  private withLive(item: BggItem, then: (live: BggItem) => void): void {
+    this.setBusy(item.id, true);
+    this.bggService.getBggGameInfo(item.id).pipe(timeout(3000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => { this.setBusy(item.id, false); then(r?.result?.id ? r.result : item); },
+      error: () => { this.setBusy(item.id, false); then(item); },
+    });
+  }
+
   isInList(item: BggItem): boolean {
     return this.listGameIds().has(item.id);
   }
@@ -872,6 +938,20 @@ export function weekLabel(addedMs: number, now: number): string {
   return a.getMonth() === b.getMonth()
     ? `${month(a)} ${a.getDate()}–${b.getDate()}`
     : `${month(a)} ${a.getDate()} – ${month(b)} ${b.getDate()}`;
+}
+
+/**
+ * A game record built from the phone's saved list (previewRows), until the live one arrives.
+ * status_unknown: the saved list has no Available / Out, so nothing may claim either.
+ */
+export function itemFromSaved(g: SearchGame): BggItem {
+  return {
+    id: g.id, name: g.name, bgg_icon_uri: g.thumb, bgg_id: g.bggId,
+    min_players: g.minPlayers, max_players: g.maxPlayers, min_play_time: g.minMinutes, max_play_time: g.maxMinutes,
+    custom_fields: { Location: g.shelf } as BggItem['custom_fields'],
+    checkout_count: g.checkouts, is_checked_out: 0, last_checkout_date: '', last_checkin_date: '',
+    status_unknown: true,
+  } as BggItem;
 }
 
 /** "Added Wed · 2 copies" (this week) or "Added Nov 3". */
