@@ -1,4 +1,4 @@
-import { itemFromSaved } from './library.component';
+import { firstInTteOrder, itemFromSaved } from './library.component';
 import { SearchGame } from '../service/local-search.service';
 import { playersText, shelfText } from '../util/game-format';
 
@@ -32,5 +32,11 @@ describe('preview order (matches Tabletop.Events A–Z)', () => {
     const names = ['1 A.M. Jailbreak', '¡Adiós Calavera!', 'Azul', '-60° (English edition)', '...and then, we held hands.'];
     expect([...names].sort(collator.compare)).toEqual(
       ['-60° (English edition)', '¡Adiós Calavera!', '...and then, we held hands.', '1 A.M. Jailbreak', 'Azul']);
+  });
+  it('picks the same first page as sorting the whole list (firstInTteOrder)', () => {
+    const names = ['Zoo', 'azul', '-60°', 'Catan', '¡Adiós!', '1 A.M.', 'Ark Nova', 'Écrit', 'abc', 'Bang', '"Normal" Human', '(May Cause)', 'Dune', 'carcassonne'];
+    const games = names.map((name, i) => ({ ...saved, id: 'G' + i, name }));
+    const full = [...games].sort((a, b) => collator.compare(a.name, b.name)).slice(0, 5).map(g => g.name);
+    expect(firstInTteOrder(games, 5).map(g => g.name)).toEqual(full);
   });
 });

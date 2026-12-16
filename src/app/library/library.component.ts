@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injectable, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injectable, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap, timeout } from 'rxjs';
@@ -48,6 +48,8 @@ import { TYPE_GROUPS, typeLabel } from './bgg-types';
  * "Load more" covers browsing.
  */
 const PAGE_SIZE = 12;
+/** Preview rows from the saved list while the first page loads (previewRows): enough to fill a tall phone. */
+const PREVIEW_ROWS = 6;
 const SEARCH_DEBOUNCE_MS = 350;
 
 const PLAY_TIME_LABELS: Record<PlayTimeFilter, string> = {
@@ -445,36 +447,44 @@ export class LibraryComponent implements OnInit, OnDestroy {
   });
 
   /**
-   * The first page drawn from the phone's saved list while Tabletop.Events answers (speed
-   * audit 2026-12-16). Measured on the live site: the saved list is ready at ~0.45 s, but
-   * Tabletop.Events took 1.4 s for the first 12 games A–Z (much longer on con Wi-Fi), and the
-   * covers couldn't start loading until then. Names, covers, shelves, players and times are
-   * all in the saved list; only Available / Out is live, so that pill shimmers until it comes.
-   *
-   * Only for A–Z (the sort the app opens on) with no search or filters: the saved list in
-   * savedByTteOrder matches Tabletop.Events exactly there (checked: same 9,106 games, first 100
-   * in the same order), so the live rows replace these without anything moving. Not Z–A: its
-   * end of the list is Chinese, Japanese and Korean titles, which Tabletop.Events orders differently. Filters like Players use
-   * Tabletop.Events' own rules (preferred_players), which the phone can't copy exactly.
+   * The first games in Tabletop.Events' A–Z order, from the saved list. The saved list itself
+   * ignores punctuation ("¡Adiós Calavera!" under A), but Tabletop.Events puts names starting
+   * with punctuation first ("-60°", "¡Adiós…", "…and then…"); a plain case-insensitive compare
+   * matches it (checked against the live list). Picked in one pass (firstInTteOrder), not by
+   * sorting all 9,106 names.
    */
+  private savedByTteOrder = computed(() => firstInTteOrder(this.localSearch.all(), PREVIEW_ROWS));
+
   /**
-   * The saved list in Tabletop.Events' A–Z order. The saved list itself ignores punctuation
-   * ("¡Adiós Calavera!" under A), but Tabletop.Events puts names starting with punctuation first
-   * ("-60°", "¡Adiós…", "…and then…"); a plain case-insensitive compare matches it (checked
-   * against the live list). Sorted once, only when a preview is needed.
+   * True one task after the saved list is ready, so the preview rows render in their own step
+   * instead of the same one that processes the 9,106-game list. Together they blocked a slow
+   * phone for ~220 ms (Lighthouse blocking time 50 → 280–320 ms in an A/B test, Dec 16 2026).
    */
-  private savedByTteOrder = computed(() => {
-    const collator = new Intl.Collator('en', { sensitivity: 'base' });
-    return [...this.localSearch.all()].sort((a, b) => collator.compare(a.name, b.name));
+  private previewReady = signal(false);
+  private previewReadyWhenSaved = effect(() => {
+    if (this.localSearch.ready() && !untracked(this.previewReady)) setTimeout(() => this.previewReady.set(true));
   });
 
+  /**
+   * The top of the first page drawn from the phone's saved list while Tabletop.Events answers
+   * (speed audit 2026-12-16). Measured on the live site: the saved list is ready at ~0.45 s, but
+   * Tabletop.Events took 1.4 s for the first 12 games A–Z (much longer on con Wi-Fi), and the
+   * covers couldn't start loading until then. Names, covers, shelves, players and times are all
+   * in the saved list; only Available / Out is live, so that pill shimmers until it comes.
+   *
+   * Only for A–Z (the sort the app opens on) with no search or filters: savedByTteOrder matches
+   * Tabletop.Events exactly there (checked: same 9,106 games, first 100 in the same order), so
+   * the live rows replace these without anything on screen moving. Not Z–A: its end of the list
+   * is Chinese, Japanese and Korean titles, which Tabletop.Events orders differently. Filters
+   * like Players use Tabletop.Events' own rules (preferred_players), which the phone can't copy.
+   * PREVIEW_ROWS (6) fill a tall phone's screen; the rest of the page arrives with the live rows.
+   */
   previewRows = computed(() => {
-    if (!this.loading() || this.items().length || this.localMode() || this.conMode()) return [];
+    if (!this.previewReady() || !this.loading() || this.items().length || this.localMode() || this.conMode()) return [];
     const f = this.filters();
     if (f.query || f.shelf || f.availableOnly || f.players || f.playTime || this.bggActive()) return [];
     if (f.sort !== 'name') return [];
-    const all = this.savedByTteOrder();
-    const page = all.slice(0, PAGE_SIZE);
+    const page = this.savedByTteOrder();
     const ids = this.listGameIds();
     const busy = this.busyIds();
     const list = this.currentList()?.name;
@@ -938,6 +948,24 @@ export function weekLabel(addedMs: number, now: number): string {
   return a.getMonth() === b.getMonth()
     ? `${month(a)} ${a.getDate()}–${b.getDate()}`
     : `${month(a)} ${a.getDate()} – ${month(b)} ${b.getDate()}`;
+}
+
+/**
+ * The first `count` games in Tabletop.Events' A–Z order (punctuation first, case and accents
+ * ignored), without sorting the whole list: one pass keeping the best `count` so far. Games with
+ * the same name keep their saved-list order.
+ */
+export function firstInTteOrder(games: SearchGame[], count: number): SearchGame[] {
+  const collator = new Intl.Collator('en', { sensitivity: 'base' });
+  const top: SearchGame[] = [];
+  for (const g of games) {
+    if (top.length === count && collator.compare(g.name, top[count - 1].name) >= 0) continue;
+    let i = top.length;
+    while (i > 0 && collator.compare(g.name, top[i - 1].name) < 0) i--;
+    top.splice(i, 0, g);
+    if (top.length > count) top.pop();
+  }
+  return top;
 }
 
 /**
