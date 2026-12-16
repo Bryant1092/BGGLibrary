@@ -136,6 +136,8 @@ import { InViewDirective } from './in-view.directive';
     .desc.open { display: block; -webkit-line-clamp: unset; }
     .about .bl-link-btn { align-self: flex-start; margin: -10px 0 -6px -2px; }
     .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-group { display: flex; flex-direction: column; gap: 6px; }
+    .tag-group h3.sub { margin: 0; }
     .tag-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 18px; font: inherit; font-size: 14px; font-weight: 600;
       border: 1.5px solid var(--bl-control-border); background: var(--bl-surface); color: var(--bl-text); cursor: pointer; }
     .tag-chip.more { border-style: dashed; color: var(--bl-muted); }
@@ -443,15 +445,23 @@ import { InViewDirective } from './in-view.directive';
           }
         </section>
       }
-      <!-- Categories and mechanics: tap one to see the library's games of that type. -->
-      @if (typeTags().length) {
-        <div class="tags" role="list" aria-label="Type of game">
-          @for (t of shownTags(); track t.id) {
-            <button type="button" role="listitem" class="tag-chip" (click)="openType(t.id)" [attr.aria-label]="'Show ' + t.label + ' games in the library'">{{ t.label }}</button>
-          }
-          @if (!tagsOpen() && typeTags().length > tagLimit) {
-            <button type="button" class="tag-chip more" (click)="tagsOpen.set(true)">+{{ typeTags().length - tagLimit }} more</button>
-          }
+      <!--
+        BGG's two kinds of tags, labeled (owner, 2026-12-16: the chips had no label, so nothing said
+        what they were): Categories = what kind of game (Card Game, Fantasy), Mechanics = how it
+        plays (Hand Management, Ladder Climbing). BGG's own names, which BGG users know. Up to 4 of
+        each until "+N more". Tap one to see the library's games of that type.
+      -->
+      @for (group of tagGroups(); track group.title) {
+        <div class="tag-group">
+          <h3 class="sub">{{ group.title }}</h3>
+          <div class="tags" role="list" [attr.aria-label]="group.title">
+            @for (t of group.shown; track t.id) {
+              <button type="button" role="listitem" class="tag-chip" (click)="openType(t.id)" [attr.aria-label]="'Show ' + t.label + ' games in the library'">{{ t.label }}</button>
+            }
+            @if (group.hidden) {
+              <button type="button" class="tag-chip more" (click)="tagsOpen.set(true)">+{{ group.hidden }} more</button>
+            }
+          </div>
         </div>
       }
 
@@ -633,7 +643,6 @@ export class GameSheetComponent {
   descOpen = signal(false);
   tagsOpen = signal(false);
   expOpen = signal(false);
-  readonly tagLimit = 6;
   readonly expLimit = 4;
   /** "Ages 14+ · 2017 · Isaac Childres" */
   facts = computed(() => {
@@ -663,7 +672,18 @@ export class GameSheetComponent {
     const tags = s.tags.filter(id => id !== 1042).map(id => ({ id, label: typeLabel(id, this.bggData.tagName(id)), cat: this.bggData.isCategory(id) })).filter(t => t.label);
     return [...tags.filter(t => t.cat), ...tags.filter(t => !t.cat)];
   });
-  shownTags = computed(() => this.tagsOpen() ? this.typeTags() : this.typeTags().slice(0, this.tagLimit));
+  /** Categories, then Mechanics, each with what shows before "+N more". */
+  tagGroups = computed(() => {
+    const all = this.typeTags(), open = this.tagsOpen(), limit = 4;
+    return [
+      { title: 'Categories', tags: all.filter(t => t.cat) },
+      { title: 'Mechanics', tags: all.filter(t => !t.cat) },
+    ].filter(g => g.tags.length).map(g => ({
+      title: g.tags.length === 1 ? g.title.replace(/ies$/, 'y').replace(/s$/, '') : g.title,
+      shown: open ? g.tags : g.tags.slice(0, limit),
+      hidden: open ? 0 : Math.max(0, g.tags.length - limit),
+    }));
+  });
   /** One row per expansion in the library (the first copy), A–Z. */
   expansionRows = computed(() => (this.stats()?.expansions ?? [])
     .map(id => this.localSearch.copiesOfBgg(id)[0]).filter((g): g is SearchGame => !!g)
