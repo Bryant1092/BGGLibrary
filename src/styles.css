@@ -363,7 +363,9 @@ body {
 /* My Lists: shelf badge + Played (56 + 8 + 52) beside the name, then full width. The game name is
    the row's tap target, stretched over the whole row (::after), so the Notify button can sit inside
    the row; Notify, Played, the pick circle and the rating line sit above it. */
-.bl-float-gap.side { width: 124px; height: 56px; }
+/* 64 = the 56 pt badge + 8 pt of space, so the facts line below never touches the badge
+   (Raas, a 1-line name, had its weight right under the badge corner; owner, 2026-12-16). */
+.bl-float-gap.side { width: 124px; height: 64px; }
 .bl-row-side { position: absolute; top: 12px; right: 8px; z-index: 1; display: flex; align-items: center; gap: 8px; }
 .bl-row-side .bl-shelf-badge { pointer-events: none; } /* a tap on the badge opens the game */
 /* An invisible button over the whole row, labeled with the game name (the visible name is plain
