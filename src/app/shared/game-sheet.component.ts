@@ -153,8 +153,16 @@ import { InViewDirective } from './in-view.directive';
     .like-card { flex: none; width: 112px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none;
       font: inherit; color: inherit; text-align: left; cursor: pointer; }
     .like-card strong { font-size: 14px; line-height: 18px; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-    .like-card span { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--bl-muted); }
-    .like-card span bl-icon[name="starFilled"] { color: var(--bl-star, #b7791f); }
+    /*
+     * Rating and shelf as two pieces that wrap whole (2026-12-16): "★ 7.8 · 📍 CARD RACK" is wider
+     * than the 112 pt card and broke mid-way with a dangling "·". Now they share a line when they
+     * fit and the shelf moves under the rating when they don't; "CARD RACK NEW" wraps after its pin.
+     */
+    .like-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; line-height: 17px; color: var(--bl-muted); }
+    .like-rating { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+    .like-rating bl-icon { color: var(--bl-star, #b7791f); }
+    .like-shelf { display: inline-flex; align-items: flex-start; gap: 3px; min-width: 0; }
+    .like-shelf bl-icon { flex: none; margin-top: 2px; }
     /* Sharp cover over the 150 px one, faded in once loaded (2026-12-16). */
     .like-card .like-pic { position: relative; display: block; width: 112px; height: 112px; }
     .like-hd { position: absolute; inset: 0; width: 112px; height: 112px; border-radius: 12px; object-fit: cover; opacity: 0; transition: opacity .2s ease-out; }
@@ -494,7 +502,10 @@ import { InViewDirective } from './in-view.directive';
                   }
                 </span>
                 <strong>{{ g.game.name }}</strong>
-                <span>@if (g.rating) { <bl-icon name="starFilled" [size]="13" />{{ g.rating }} · }<bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.game.shelf || '?' }}</span>
+                <span class="like-meta">
+                  @if (g.rating) { <span class="like-rating"><bl-icon name="starFilled" [size]="13" /><span class="visually-hidden">Rating</span>{{ g.rating }}</span> }
+                  <span class="like-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span><span>{{ g.game.shelf || '?' }}</span></span>
+                </span>
               </button>
             }
           </div>
