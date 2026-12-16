@@ -33,15 +33,20 @@ jobs:
           BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
           BGG_TEST_IDS: ${{ inputs.test_ids }}
         run: node scripts/bgg-ratings.mjs
+      # The search and shelf lists use the new BGG file to fill player counts / times the library
+      # left blank (2026-12-15), so they're rebuilt right after it (~5 min, Tabletop.Events only).
+      - name: Rebuild the search and shelf lists
+        if: inputs.test_ids == ''
+        run: node scripts/build-shelf-index.mjs
       - name: Save to the app
         if: inputs.test_ids == ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # ratings.json + details/ (game descriptions etc., added 2026-12-15)
-          git add public/bgg/
+          git add public/bgg/ public/shelves/
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "BGG ratings refreshed $(date -u +%Y-%m-%d)"
+          git commit -m "BGG data and shelf lists refreshed $(date -u +%Y-%m-%d)"
           git push origin HEAD:feature/redesign
       - name: Publish the app with the new ratings
         if: inputs.test_ids == ''

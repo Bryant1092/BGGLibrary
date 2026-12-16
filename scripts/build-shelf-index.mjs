@@ -19,7 +19,7 @@
  *
  *   npm run shelves        (then build and deploy as usual)
  */
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 
 const LIBRARY = 'https://tabletop.events/api/library/0AEB11DA-2B7D-11EC-B400-855F800FD618/librarygames';
 const PAGE_SIZE = 100; // Tabletop.Events' maximum; larger values silently fall back to 25.
@@ -73,6 +73,28 @@ for (let start = 2; start <= pages; start += PARALLEL) {
   process.stdout.write(`\r  ${Math.min(start + PARALLEL - 1, pages)}/${pages} pages`);
 }
 console.log();
+
+/*
+ * Blanks filled from BoardGameGeek (2026-12-15). A library record with no maximum player count
+ * (Tabletop.Events then shows "2+") or no play time matches no Players / Play time filter. BGG's
+ * box numbers (public/bgg/ratings.json, scripts/bgg-ratings.mjs) fill them; the library's own
+ * numbers always win when present. The app's hand corrections (util/game-corrections.ts) still
+ * apply on top for games BGG doesn't know.
+ */
+let bggBox = {};
+try {
+  const file = JSON.parse(await readFile(new URL('../public/bgg/ratings.json', import.meta.url), 'utf8'));
+  for (const [id, row] of Object.entries(file.games)) if (Array.isArray(row[12])) bggBox[id] = row[12];
+} catch { bggBox = {}; /* no BGG file yet: nothing to fill */ }
+let filled = 0;
+for (const g of items) {
+  const box = bggBox[Number(g.bgg_id)];
+  if (!box) continue;
+  const [minP, maxP, minT, maxT] = box;
+  if (!(Number(g.max_players) > 0) && maxP > 0) { g.min_players = minP || g.min_players; g.max_players = maxP; filled++; }
+  if (!(Number(g.max_play_time) > 0) && maxT > 0) { g.min_play_time = minT || g.min_play_time; g.max_play_time = maxT; filled++; }
+}
+if (Object.keys(bggBox).length) console.log(`Filled ${filled} blank player counts / play times from BoardGameGeek`);
 
 const byShelf = new Map();
 for (const g of items) {

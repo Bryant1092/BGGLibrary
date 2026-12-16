@@ -13,13 +13,14 @@
 //
 // Output (2026-12-15: categories, mechanics, expansions and details added for the game pop-up):
 //  public/bgg/ratings.json  { fetchedAt, source, fields, games: { "<bggId>": [avgRating, weight, rank, bestMin,
-//     bestMax, ratings, isExpansion, tags, expansions, bases] }, tags: { "<tagId>": [name, 'c' | 'm'] } }
+//     bestMax, ratings, isExpansion, tags, expansions, bases, geekRating, weightVotes, [minPlayers, maxPlayers,
+//     minMinutes, maxMinutes], kindRanks, series] }, tags: { "<tagId>": [name, 'c' | 'm'] }, series: { "<id>": name } }
 //     avgRating 0–10 (1 decimal), weight 1–5 (2 decimals), rank 0 = not ranked, best* 0 = no poll result;
 //     tags = category and mechanic ids; expansions = this game's expansions that are IN the library (BGG lists
 //     every promo ever made, up to hundreds); bases = the base games an expansion needs. Loaded at start,
 //     because the Library's filters and sorts need every game's numbers.
-//  public/bgg/details/<bggId % 32>.json  { "<bggId>": { d, age, year, img, lang, des, bn } } — description,
-//     minimum age, year, full-size cover, language dependence (BGG poll, 1–5), designers, base game names.
+//  public/bgg/details/<bggId % 32>.json  { "<bggId>": { pa, d, age, year, img, lang, des, bn } } — players'
+//     suggested age (median vote), description, minimum age on the box, year, full-size cover, language dependence (BGG poll, 1–5), designers, base game names.
 //     Split in 32 files so opening a game downloads ~1/32 of the text, not all 8 MB.
 // Test without saving (prints what was parsed): BGG_TEST_IDS=13,822 node scripts/bgg-ratings.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -89,6 +90,7 @@ function shortDesc(text) {
   return (end > DESC_MAX / 2 ? cut.slice(0, end + 1) : cut.trimEnd() + '…');
 }
 const tagNames = {};
+const seriesNames = {};
 const details = {};
 let libraryIdSet = new Set();
 function parse(xml, out) {
@@ -113,7 +115,7 @@ function parse(xml, out) {
     const bestMin = votes >= 10 && best.length ? Math.min(...best) : 0;
     const bestMax = votes >= 10 && best.length ? Math.max(...best) : 0;
     // Categories (Party Game, Fantasy…) and mechanics (Cooperative Game, Deck Building…) as ids + one name list.
-    const links = [...item.matchAll(/<link type="(boardgamecategory|boardgamemechanic|boardgameexpansion|boardgamedesigner)" id="(\d+)" value="([^"]*)"( inbound="true")?/g)];
+    const links = [...item.matchAll(/<link type="(boardgamecategory|boardgamemechanic|boardgameexpansion|boardgamedesigner|boardgamefamily)" id="(\d+)" value="([^"]*)"( inbound="true")?/g)];
     const tags = [];
     for (const [, type, tid, name] of links) {
       if (type !== 'boardgamecategory' && type !== 'boardgamemechanic') continue;
@@ -124,7 +126,30 @@ function parse(xml, out) {
     // On a base game, expansion links point to its expansions; on an expansion, inbound links point to its base games.
     const exps = links.filter(l => l[1] === 'boardgameexpansion' && !l[4] && (TEST_IDS.length || libraryIdSet.has(Number(l[2])))).map(l => Number(l[2]));
     const baseLinks = isExp ? links.filter(l => l[1] === 'boardgameexpansion' && l[4]).slice(0, 6) : [];
-    out[id] = [Math.round(avg * 10) / 10, Math.round(weight * 100) / 100, rank, bestMin, bestMax, ratings, isExp, tags, exps, baseLinks.map(l => Number(l[2]))];
+    // Added 2026-12-15 (owner's picks 1–6 from the "what else" report):
+    // Geek rating: BGG's average pulled toward ~5.5 until a game has many ratings (what BGG ranks by);
+    // fairer than a raw average for "Highest rated".
+    const bayes = Math.round((Number(attr(item, /<bayesaverage value="([\d.]+)"/)) || 0) * 100) / 100;
+    // How many people voted on the weight: a weight from 3 votes is flagged in the app.
+    const weightVotes = Number(attr(item, /<numweights value="(\d+)"/)) || 0;
+    // BGG's own box numbers, to fill the library's blanks (players / minutes).
+    const num = name => Number(attr(item, new RegExp(`<${name} value="(\\d+)"`))) || 0;
+    const box = [num('minplayers'), num('maxplayers'), num('minplaytime'), num('maxplaytime')];
+    // Ranks within BGG's kinds ("#3 in Party Games"): { strategygames: 12, … }.
+    const kindRanks = {};
+    for (const r of item.matchAll(/<rank type="family"[^>]*name="(\w+)"[^>]*value="(\d+)"/g)) kindRanks[r[1]] = Number(r[2]);
+    // Series ("Game: Catan", "Series: Exit: The Game"): family links of those two kinds only (BGG's other
+    // families are themes, components, countries… not a series).
+    const series = [];
+    for (const [, type, fid, name] of links) {
+      if (type !== 'boardgamefamily') continue;
+      const n = decode(name);
+      if (!/^(Game|Series): /.test(n)) continue;
+      seriesNames[fid] = n.replace(/^(Game|Series): /, '');
+      series.push(Number(fid));
+    }
+    out[id] = [Math.round(avg * 10) / 10, Math.round(weight * 100) / 100, rank, bestMin, bestMax, ratings, isExp, tags, exps,
+      baseLinks.map(l => Number(l[2])), bayes, weightVotes, box, kindRanks, series];
     // Language dependence: the level most voters picked (1 = no text needed … 5 = unplayable in another language).
     const lpoll = item.match(/<poll name="language_dependence"[\s\S]*?<\/poll>/)?.[0] ?? '';
     let lang = 0, top = 0, lvotes = 0;
@@ -132,7 +157,17 @@ function parse(xml, out) {
       const n = Number(r[2]); lvotes += n;
       if (n > top) { top = n; lang = Number(r[1]); }
     }
+    // Age from players' votes ("players say 10+"): the median vote, from 10 votes or more.
+    const apoll = item.match(/<poll name="suggested_playerage"[\s\S]*?<\/poll>/)?.[0] ?? '';
+    const ages = [...apoll.matchAll(/<result value="(\d+)[^"]*" numvotes="(\d+)"/g)].map(r => [Number(r[1]), Number(r[2])]);
+    const ageVotes = ages.reduce((n, [, v]) => n + v, 0);
+    let playerAge = 0;
+    if (ageVotes >= 10) {
+      let seen = 0;
+      for (const [age, v] of ages) { seen += v; if (seen >= ageVotes / 2) { playerAge = age; break; } }
+    }
     details[id] = {
+      pa: playerAge,
       d: shortDesc(attr(item, /<description>([\s\S]*?)<\/description>/)),
       age: Number(attr(item, /<minage value="(\d+)"/)) || 0,
       year: Number(attr(item, /<yearpublished value="(-?\d+)"/)) || 0,
@@ -161,7 +196,7 @@ const got = Object.keys(games).length;
 if (TEST_IDS.length) {
   // Test run: show what was parsed, save nothing.
   for (const id of TEST_IDS) console.log(id, JSON.stringify(games[id]), JSON.stringify({ ...details[id], d: details[id]?.d.slice(0, 120) }));
-  console.log('tags', Object.keys(tagNames).length, JSON.stringify(Object.entries(tagNames).slice(0, 8)));
+  console.log('tags', Object.keys(tagNames).length, 'series', JSON.stringify(seriesNames));
   process.exit(0);
 }
 if (got < ids.length * 0.9) { console.error(`Only ${got} of ${ids.length} games came back (${failed} batches failed); not saving.`); process.exit(1); }
@@ -169,7 +204,9 @@ mkdirSync(new URL('../public/bgg/', import.meta.url), { recursive: true });
 const fetchedAt = new Date().toISOString();
 writeFileSync(new URL('../public/bgg/ratings.json', import.meta.url), JSON.stringify({
   fetchedAt, source: 'BoardGameGeek XML API',
-  fields: ['rating', 'weight', 'rank', 'bestMin', 'bestMax', 'ratings', 'isExpansion', 'tags', 'expansions', 'bases'], games, tags: tagNames,
+  fields: ['rating', 'weight', 'rank', 'bestMin', 'bestMax', 'ratings', 'isExpansion', 'tags', 'expansions', 'bases',
+    'geekRating', 'weightVotes', 'box [minPlayers, maxPlayers, minMinutes, maxMinutes]', 'kindRanks', 'series'],
+  games, tags: tagNames, series: seriesNames,
 }));
 const dir = new URL('../public/bgg/details/', import.meta.url);
 mkdirSync(dir, { recursive: true });
