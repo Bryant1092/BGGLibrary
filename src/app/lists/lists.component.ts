@@ -520,7 +520,8 @@ export class ListsComponent implements OnInit, OnDestroy {
       })
       .catch(err => {
         console.error('Failed to create list', err);
-        this.toast.error("Couldn't create the list. Check your connection and try again.");
+        // Offline: say so (signed-in outage tests, 2026-12-16).
+        this.toast.error(navigator.onLine ? "Couldn't create the list. Check your connection and try again." : "You're offline. Creating a list needs a connection.");
       })
       .finally(() => this.busy.set(false));
   }
@@ -638,17 +639,19 @@ export class ListsComponent implements OnInit, OnDestroy {
     // Right after playing is when the group says whether they liked it, so ask then.
     if (!game.played) { this.rating.set(game); this.sheet.set('rate'); }
     // Your bell for it goes off once you've played it; unticking (a mistake) lets it come back.
-    if (!game.played) {
+    // Confirmed only after the save (signed-in outage tests, 2026-12-16): with Firebase unreachable,
+    // "Moved to Played" showed at once, the row didn't move, and an error came 10 s later. Now the
+    // message and the bell change wait for the save, and a failed save leaves the bell as it was.
+    const played = !game.played;
+    const moved = played && this.filter() === 'all' ? 'Moved to Played' : '';
+    this.gameService.setPlayed(list.id, game.id!, played).then(() => {
+      if (!played) { this.watch.unmuteForPlayed(game.id!); return; }
       // Under All the row leaves for the collapsed Played section, so say where it went.
       const bellWasOn = this.watch.muteForPlayed(game.id!);
-      const moved = this.filter() === 'all' ? 'Moved to Played' : '';
       const bell = bellWasOn ? 'your alert is off (tap its bell to turn it back on)' : '';
       const text = [moved, bell].filter(Boolean).join('. ');
       if (text) this.toast.show({ text: text.charAt(0).toUpperCase() + text.slice(1) + '.' });
-    } else {
-      this.watch.unmuteForPlayed(game.id!);
-    }
-    this.gameService.setPlayed(list.id, game.id!, !game.played).catch(err => {
+    }).catch(err => {
       console.error('Failed to update played', err);
       this.toast.error(navigator.onLine ? "Couldn't save that. Try again." : "You're offline. Changes to lists need a connection.");
     });

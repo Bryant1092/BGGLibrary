@@ -45,14 +45,14 @@ export class FirestoreService {
    */
   transactUpdate<T>(computeUpdate: (current: T) => Partial<T>, ...pathSegments: string[]): Promise<string> {
     const ref = doc(this.firestore, pathSegments.shift()!, ...pathSegments);
-    return runTransaction(this.firestore, async transaction => {
+    return needsServer(() => runTransaction(this.firestore, async transaction => {
       const snapshot = await transaction.get(ref);
       if (!snapshot.exists()) {
         throw new Error(`Document not found: ${ref.path}`);
       }
       transaction.update(ref, computeUpdate(snapshot.data() as T) as DocumentData);
       return ref.id;
-    });
+    }));
   }
 
   /**
@@ -68,7 +68,7 @@ export class FirestoreService {
     const batch = writeBatch(this.firestore);
     batch.set(ref, data as DocumentData);
     batch.set(doc(this.firestore, segments.shift()!, ...segments), refData(ref.id) as DocumentData);
-    return batch.commit().then(() => ref.id);
+    return needsServer(() => batch.commit()).then(() => ref.id);
   }
 
   docExists(...pathSegments: string[]): Promise<boolean> {
@@ -104,4 +104,25 @@ export class FirestoreService {
       return docRef.id;
     });
   }
+}
+
+/** How long a change that must reach the server may wait before the app says it failed. */
+const SERVER_WAIT_MS = 10_000;
+
+/**
+ * Changes that must reach the server (transactions, creating a list). Offline, or with Firebase
+ * unreachable, Firestore doesn't fail these: it keeps waiting, so adding a game showed no message
+ * at all (signed-in outage tests, 2026-12-16). Now they fail at once when the phone is offline, and
+ * after SERVER_WAIT_MS otherwise; callers already show "You're offline…" / "Couldn't … Try again."
+ * Safe to retry: adding and removing are keyed by game id, so a late first try can't duplicate.
+ */
+export function needsServer<T>(work: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return Promise.reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error('Firebase did not answer'), { code: 'deadline-exceeded' })), SERVER_WAIT_MS);
+  });
+  return Promise.race([work(), late]).finally(() => clearTimeout(timer));
 }

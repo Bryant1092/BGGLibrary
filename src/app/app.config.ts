@@ -7,13 +7,16 @@ import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { tteResilience } from './service/network-health';
 import { provideFirebaseApp, initializeApp, getApp } from '@angular/fire/app';
-import { initializeFirestore, provideFirestore } from '@angular/fire/firestore';
+import { connectFirestoreEmulator, initializeFirestore, provideFirestore } from '@angular/fire/firestore';
 // AngularFire doesn't re-export the cache settings helpers, so they come from
 // the Firebase SDK directly (declared in package.json so this import doesn't
 // rely on AngularFire's transitive copy).
 import { persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { environment } from '../environments/environment';
-import { initializeAuth, provideAuth } from '@angular/fire/auth';
+
+/** Only the emulator build (environment.emulators.ts) has useEmulators; every other build: false. */
+const USE_EMULATORS = 'useEmulators' in environment && environment.useEmulators === true;
+import { connectAuthEmulator, initializeAuth, provideAuth } from '@angular/fire/auth';
 // Same reason: the persistence settings come from the Firebase SDK directly.
 import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence } from 'firebase/auth';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -67,9 +70,14 @@ export const appConfig: ApplicationConfig = {
      * is now passed only when someone taps "Continue with Google" (UserService.signUserInWithGoogle).
      * Same saved-sign-in storage, in the same order, as getAuth uses, so nobody gets signed out.
      */
-    provideAuth(() => initializeAuth(getApp(), {
-      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
-    })),
+    provideAuth(() => {
+      const auth = initializeAuth(getApp(), {
+        persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+      });
+      // Emulator build only (environment.emulators.ts): sign-in goes to this computer, not Google.
+      if (USE_EMULATORS) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+      return auth;
+    }),
     /*
      * Persistent (IndexedDB) Firestore cache so saved lists still load with no
      * signal, and so they render instantly from cache on startup before the
@@ -83,9 +91,14 @@ export const appConfig: ApplicationConfig = {
      * those actions still fail offline and show their error message, rather
      * than being queued and possibly overwriting a friend's changes later.
      */
-    provideFirestore(() => initializeFirestore(getApp(), {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-    })),
+    provideFirestore(() => {
+      const db = initializeFirestore(getApp(), {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      });
+      // Emulator build only: the database is the local emulator, with the real firestore.rules.
+      if (USE_EMULATORS) connectFirestoreEmulator(db, '127.0.0.1', 8080);
+      return db;
+    }),
     // Analytics is started lazily after the first render; see util/analytics.ts.
   ]
 };

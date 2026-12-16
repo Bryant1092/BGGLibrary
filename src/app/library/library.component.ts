@@ -931,7 +931,8 @@ export class LibraryComponent implements OnInit, OnDestroy {
       .then(id => this.pickList({ id, name, owner: this.uid() }))
       .catch(err => {
         console.error('Failed to create list', err);
-        this.toast.error("Couldn't create the list. Try again.");
+        // Offline: say so (signed-in outage tests, 2026-12-16).
+        this.toast.error(navigator.onLine ? "Couldn't create the list. Try again." : "You're offline. Creating a list needs a connection.");
       });
   }
 

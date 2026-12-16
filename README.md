@@ -297,6 +297,16 @@ allowance; a $1 budget alert is set). See [After the convention](#after-the-conv
   iPhone mode, checking results against the real data (Tabletop.Events, Firestore), not just the
   screen. Those scripts aren't in the repo; the approach is described in
   [ARCHITECTURE.md](ARCHITECTURE.md#testing-approach).
+- **Signed-in features without real accounts** (added Dec 16, 2026): the app can run against
+  Firebase's local emulators, so lists, bells, likes and friends can be tested with throwaway accounts
+  that exist only on your computer (the `demo-bgglibrary` project id never reaches a real project;
+  the real `firestore.rules` apply). Needs Java 11+.
+  ```bash
+  npx firebase-tools emulators:start --only auth,firestore --project demo-bgglibrary   # ports in firebase.json
+  npx ng build --configuration production,emulators --base-href=/                     # then serve dist/ on localhost
+  ```
+  The emulator setup is `src/environments/environment.emulators.ts` and `USE_EMULATORS` in
+  `app.config.ts`; every other build is unaffected. Server jobs (Cloud Functions) aren't emulated.
 - Things only a real iPhone can confirm: push notifications, Home Screen install, and reopening the
   app in Airplane Mode.
 
@@ -635,6 +645,7 @@ Built from an iPhone during the con (Nov 18–22). Newest first; the commit hist
 
 | Date | Change |
 |---|---|
+| Dec 16 | **Signed-in outage tests** (local Firebase emulators, 2 throwaway accounts: lists, adding from 5 places, Played, bells, Select → Remove, Buy list, likes, new lists, a friend request; online, Tabletop.Events failing, Firebase unreachable, offline, back online): changes that must reach the server (adding / removing games, Played, new lists, Meeple code, accepting / removing friends) now fail with a message at once offline and within 10 s when Firebase can't be reached (before: no message at all); "Moved to Played" only shows once it's saved; offline wording for new lists. Lists, opening games, the Buy list, bells and likes keep working throughout. |
 | Dec 16 | Desk-down switch on plus a `notice.json` message: one banner (your message plus "Since …") instead of two saying the same thing |
 | Dec 16 | **Outage tests** (Tabletop.Events hanging and returning errors, BGG images down, Firebase blocked, each with the phone online): opening or adding a game never dead-ends any more (search, shelf rows, Top 100 / Most played, Friends' picks, links and notifications all use the live record within 4 s, else what the phone has); a hanging Tabletop.Events now greys statuses and shows the bar within ~10 s (was ~50 s); BGG images down: covers already seen still show (the browser keeps them; BGG allows 5 years), never-seen ones show letter tiles (Tabletop.Events’ covers are BGG’s images too, so there’s no second copy); Firebase down leaves the Library, Events, maps and Top 100 working. |
 | Dec 16 | **Offline, round 3**: slow Wi-Fi where Tabletop.Events only answers from the saved copy (~8 s) now greys statuses too, with the "Wi-Fi is struggling" bar; Account says "Not saved for offline" if iPhone cleared the saved files (no false "Ready offline"); a "game is back" notification or shared game link opens offline from saved data; from two weeks before a con the "About" details of your list games and the Hot Games are saved for offline. |

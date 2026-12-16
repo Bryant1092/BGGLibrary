@@ -1,3 +1,4 @@
+import { needsServer } from './firestore.service';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -197,12 +198,13 @@ export class FriendsService {
     for (let attempt = 0; attempt < 6; attempt++) {
       const code = randomCode();
       const codeRef = doc(this.firestore, 'codes', code);
-      const claimed = await runTransaction(this.firestore, async tx => {
+      // needsServer: offline or Firebase unreachable, fail with a message instead of waiting forever.
+      const claimed = await needsServer(() => runTransaction(this.firestore, async tx => {
         if ((await tx.get(codeRef)).exists()) return false;
         tx.set(codeRef, { uid });
         tx.set(profileRef, { name, code });
         return true;
-      });
+      }));
       if (claimed) { this.saveCode(uid, code); return { code, name }; }
     }
     throw new Error('Could not create a Meeple code. Try again.');
@@ -256,7 +258,8 @@ export class FriendsService {
     const batch = writeBatch(this.firestore);
     batch.update(doc(this.firestore, 'users', uid, 'friends', other), { status: 'friends', at: serverTimestamp() });
     batch.update(doc(this.firestore, 'users', other, 'friends', uid), { status: 'friends', at: serverTimestamp() });
-    return batch.commit();
+    // Time-limited like sending (signed-in outage tests, 2026-12-16): offline, a plain commit waited forever.
+    return this.conn.write(batch.commit());
   }
 
   /** Declines or cancels a request, or removes a friend: both sides go. */
@@ -265,7 +268,7 @@ export class FriendsService {
     const batch = writeBatch(this.firestore);
     batch.delete(doc(this.firestore, 'users', uid, 'friends', other));
     batch.delete(doc(this.firestore, 'users', other, 'friends', uid));
-    return batch.commit();
+    return this.conn.write(batch.commit());
   }
 
   /** Name and code for a uid (from a Meeple code lookup). */
