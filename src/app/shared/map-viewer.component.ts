@@ -86,6 +86,9 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
  * the transform straight to the element, so moving the map stays smooth on phones. Only
  * crossing a zoom step (for the detail levels above) updates the template.
  */
+/** How long after the map stops moving it's redrawn sharp at the new zoom (apply, .stage.moving). */
+const SETTLE_MS = 200;
+
 @Component({
   selector: 'app-map-viewer',
   standalone: true,
@@ -110,7 +113,15 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .chip .dot { width: 10px; height: 10px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, .25); }
 
     .viewport { position: relative; flex: 1; overflow: hidden; touch-action: none; background: var(--bl-surface); cursor: grab; }
-    .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+    /*
+     * Sharp at any zoom (owner's report 2026-12-16: labels, numbers and icons blurry and pixelated
+     * at max zoom on iPhone). will-change: transform makes the browser draw the map once and only
+     * stretch that picture while it moves, smooth but never redrawn, so zooming in magnified the
+     * pixels. Now it's set only while the map moves (.moving, see apply()); ~0.2 s after a gesture
+     * ends it comes off and Safari redraws the map, text, icons and the floor drawing at the new zoom.
+     */
+    .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .stage.moving { will-change: transform; }
     .floor-img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
     /* Dark mode: the plans are drawn dark-on-white, so they're inverted (hue kept) rather than redrawn. */
     :host-context([data-theme="dark"]) .floor-img { filter: invert(.9) hue-rotate(180deg) brightness(.95); }
@@ -461,6 +472,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   service = inject(MapService);
   private events = inject(EventsService);
   private zone = inject(NgZone);
+  /** Takes "moving" off the map once it stops (apply). */
+  private settleTimer?: ReturnType<typeof setTimeout>;
   private viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   private stage = viewChild<ElementRef<HTMLElement>>('stage');
   private cardEl = viewChild<ElementRef<HTMLElement>>('cardEl');
@@ -980,6 +993,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.cleanup.forEach(fn => fn());
     clearInterval(this.ticker);
+    clearTimeout(this.settleTimer);
     document.body.style.overflow = '';
     this.returnFocusTo?.focus?.({ preventScroll: true });
   }
@@ -1147,6 +1161,10 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     this.x = clamp(this.x, w, el.clientWidth);
     this.y = clamp(this.y, h, el.clientHeight);
     stage.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
+    // Smooth while moving, redrawn sharp when it stops (see .stage.moving).
+    stage.classList.add('moving');
+    clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => stage.classList.remove('moving'), SETTLE_MS);
     stage.style.setProperty('--inv', String(1 / this.scale));
     const step = Math.round(this.scale / this.fitScale() * 4) / 4;
     if (step !== this.zoomStep()) this.zone.run(() => this.zoomStep.set(step));
