@@ -145,7 +145,10 @@ import { InViewDirective } from './in-view.directive';
     .mini-text strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mini-text span { font-size: 13px; color: var(--bl-muted); display: inline-flex; align-items: center; gap: 3px; }
     /* The pin icon instead of the word "Shelf" (the app's design rule; fixed 2026-12-16). */
-    .mini-text .visually-hidden, .like-card .visually-hidden { position: absolute; }
+    /* Each card holds its own screen-reader labels: positioned against the pop-up, the hidden labels
+       of cards scrolled off to the right made the whole pop-up 1,100+ pt wide, so it slid sideways
+       (owner, 2026-12-16). */
+    .like-card, .mini { position: relative; }
     .mini-list { display: flex; flex-direction: column; gap: 6px; }
     /* Sideways row of cards, the pattern app stores use for "You might also like". */
     .like { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; }

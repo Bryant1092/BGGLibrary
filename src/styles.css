@@ -487,6 +487,10 @@ body {
   border-radius: 20px 20px 0 0; padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
   background: var(--bl-surface); color: var(--bl-text); display: flex; flex-direction: column; gap: 16px;
   max-height: 90dvh; overflow-y: auto; box-shadow: 0 -8px 30px rgba(0, 0, 0, .2);
+  /* Scrolls up and down only. Rows that run edge to edge (the More like this cards, the pinned
+     action bar) counted as 20 pt of sideways overflow, so on iPhone the whole sheet could be
+     dragged sideways (owner, 2026-12-16). Those rows still scroll sideways on their own. */
+  overflow-x: hidden;
   /* Open/close motion is in SheetComponent. */
 }
 /* A sheet with a pinned action bar (game sheet): the bar carries the bottom padding instead. */
