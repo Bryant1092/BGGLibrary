@@ -119,7 +119,13 @@ import { ThumbComponent } from './thumb.component';
     .bgg-stat small { font-size: 12px; line-height: 16px; color: var(--bl-muted); }
     .bgg-stat small.few { color: var(--bl-late-fg); font-weight: 600; }
     .bgg-credit { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; font-size: 12px; font-weight: 700; color: var(--bl-muted); text-decoration: none; letter-spacing: .02em; }
-    .bgg-credit img { height: 20px; width: auto; display: block; }
+    /* BGG's official logo (their SVG files, Dec 2026): the regular one on light, the "reversed" one
+       (white lettering) on dark, following the app's theme setting, not just the phone's. */
+    .bgg-credit { min-height: 36px; }
+    .bgg-credit img { height: 22px; width: auto; display: block; }
+    .bgg-credit .on-dark { display: none; }
+    :host-context([data-theme="dark"]) .bgg-credit .on-light { display: none; }
+    :host-context([data-theme="dark"]) .bgg-credit .on-dark { display: block; }
     .about { display: flex; flex-direction: column; gap: 8px; }
     .about h3.sub { margin: 0; }
     .facts { margin: 0; font-size: 14px; color: var(--bl-muted); }
@@ -238,8 +244,8 @@ import { ThumbComponent } from './thumb.component';
               }
             </div>
             <a class="bgg-credit" [href]="bgg()" target="_blank" rel="noopener" aria-label="Powered by BoardGameGeek (opens BoardGameGeek)">
-              <img [src]="poweredLogo" alt="Powered by BGG" (error)="logoMissing.set(true)" [hidden]="logoMissing()" />
-              @if (logoMissing()) { Powered by BoardGameGeek }
+              <img class="on-light" src="bgg/powered-by-bgg.svg" alt="Powered by BGG" width="99" height="22" />
+              <img class="on-dark" src="bgg/powered-by-bgg-dark.svg" alt="Powered by BGG" width="99" height="22" />
             </a>
           </section>
         }
@@ -552,9 +558,6 @@ export class GameSheetComponent {
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
   readonly minRatings = MIN_RATINGS;
-  /** BGG's official "Powered by BGG" image (required by the API license); text until the file is added. */
-  readonly poweredLogo = 'bgg/powered-by-bgg.png';
-  logoMissing = signal(false);
   count = countText;
   stats = computed(() => this.bggData.stats(this.game().bgg_id));
   best = computed(() => { const s = this.stats(); return s ? bestText(s) : ''; });

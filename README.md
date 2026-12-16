@@ -517,9 +517,9 @@ them before building.
         Dec 14, 2026) controls only the live card.
 - [x] **BGG ratings, weight, rank and best player count.** *Built Dec 15, 2026* (BGG XML API
       approved Dec 15; token in the GitHub secret `BGG_TOKEN`, never in the app). See
-      "BoardGameGeek data" under Keeping library data fresh. Still to do: the official
-      **"Powered by BGG" logo** file at `public/bgg/powered-by-bgg.png` (required by the API
-      license; until it's there the pop-up shows the words "Powered by BoardGameGeek").
+      "BoardGameGeek data" under Keeping library data fresh. The required **"Powered by
+      BGG" logo** is BGG's own SVG (`public/bgg/powered-by-bgg.svg`, `-dark.svg` for dark mode),
+      added Dec 16, 2026 from the files BGG sent; it links to the game's BGG page.
 - [ ] **More BGG ideas, not built:** BGG wishlist import (needs a server to call BGG per
       user) and "The Hotness" (what's trending on BGG that the library has).
 - [ ] **BGG.Spring 2027 venue map** (May 27–31, 2027, Thu–Mon). It's at the **Hyatt Regency DFW
