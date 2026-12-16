@@ -142,7 +142,9 @@ import { ThumbComponent } from './thumb.component';
       font: inherit; color: inherit; text-align: left; cursor: pointer; }
     .mini-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .mini-text strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mini-text span { font-size: 13px; color: var(--bl-muted); }
+    .mini-text span { font-size: 13px; color: var(--bl-muted); display: inline-flex; align-items: center; gap: 3px; }
+    /* The pin icon instead of the word "Shelf" (the app's design rule; fixed 2026-12-16). */
+    .mini-text .visually-hidden, .like-card .visually-hidden { position: absolute; }
     .mini-list { display: flex; flex-direction: column; gap: 6px; }
     /* Sideways row of cards, the pattern app stores use for "You might also like". */
     .like { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; }
@@ -151,7 +153,7 @@ import { ThumbComponent } from './thumb.component';
       font: inherit; color: inherit; text-align: left; cursor: pointer; }
     .like-card strong { font-size: 14px; line-height: 18px; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .like-card span { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--bl-muted); }
-    .like-card span bl-icon { color: var(--bl-star, #b7791f); }
+    .like-card span bl-icon[name="starFilled"] { color: var(--bl-star, #b7791f); }
     .cover-full { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; border-radius: 12px; background: var(--bl-field); min-height: 200px; }
     .hot { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bl-accent-soft); font-size: 14px; line-height: 19px; display: flex; gap: 10px; align-items: flex-start; }
     .hot > bl-icon { color: var(--bl-accent-text); }
@@ -397,7 +399,7 @@ import { ThumbComponent } from './thumb.component';
             @for (g of baseRows(); track g.id) {
               <button type="button" class="mini" (click)="openGame(g)">
                 <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
-                <span class="mini-text"><strong>{{ g.name }}</strong><span>Base game · Shelf {{ g.shelf || '?' }}</span></span>
+                <span class="mini-text"><strong>{{ g.name }}</strong><span>Base game · <bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span></span>
                 <bl-icon name="chevronRight" [size]="18" />
               </button>
             }
@@ -443,7 +445,7 @@ import { ThumbComponent } from './thumb.component';
           @for (g of shownExpansions(); track g.id) {
             <button type="button" class="mini" (click)="openGame(g)">
               <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
-              <span class="mini-text"><strong>{{ g.name }}</strong><span>Shelf {{ g.shelf || '?' }}</span></span>
+              <span class="mini-text"><strong>{{ g.name }}</strong><span class="mini-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span></span>
               <bl-icon name="chevronRight" [size]="18" />
             </button>
           }
@@ -460,7 +462,7 @@ import { ThumbComponent } from './thumb.component';
           @for (g of shownSeries(); track g.id) {
             <button type="button" class="mini" (click)="openGame(g)">
               <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
-              <span class="mini-text"><strong>{{ g.name }}</strong><span>Shelf {{ g.shelf || '?' }}</span></span>
+              <span class="mini-text"><strong>{{ g.name }}</strong><span class="mini-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span></span>
               <bl-icon name="chevronRight" [size]="18" />
             </button>
           }
@@ -479,7 +481,7 @@ import { ThumbComponent } from './thumb.component';
               <button type="button" class="like-card" (click)="openGame(g.game)">
                 <app-thumb [src]="g.game.thumb" [name]="g.game.name" [size]="112" [radius]="12" />
                 <strong>{{ g.game.name }}</strong>
-                <span>@if (g.rating) { <bl-icon name="starFilled" [size]="13" />{{ g.rating }} · }Shelf {{ g.game.shelf || '?' }}</span>
+                <span>@if (g.rating) { <bl-icon name="starFilled" [size]="13" />{{ g.rating }} · }<bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.game.shelf || '?' }}</span>
               </button>
             }
           </div>
