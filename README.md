@@ -153,7 +153,7 @@ filters and sorts; `details/0–31.json` load when a game is opened). Phones nev
   can't), ★ rating on each row, and in a game's pop-up: rating with its count, weight, rank,
   "Best 3–4" under Players, About (description, age, year, designer, reading warning),
   type chips (tap one = Library filtered to it), expansions in the library with shelves, "needs
-  the base game" on expansions, More like this, and the full cover (tap the box picture).
+  the base game" on expansions, More like this, and the full cover (tap the box picture). The pop-up cover itself swaps in BGG's original once loaded (same picture only; list rows keep the 100 px one).
 
 ## Deploying
 

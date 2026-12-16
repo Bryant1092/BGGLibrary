@@ -101,6 +101,11 @@ import { ThumbComponent } from './thumb.component';
     .cond .muted-note { font-size: 13px; line-height: 18px; color: var(--bl-muted); }
     /* ---- BoardGameGeek (2026-12-15) ---- */
     .cover-btn { flex: none; padding: 0; border: 0; background: none; border-radius: 14px; cursor: zoom-in; position: relative; }
+    /* Sharp cover (2026-12-15): BGG's original laid over the 100 px thumbnail and faded in once loaded. */
+    .cover-btn .hd { position: absolute; inset: 0; width: 112px; height: 112px; border-radius: 14px; object-fit: cover;
+      opacity: 0; transition: opacity .2s ease-out; }
+    .cover-btn .hd.ready { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { .cover-btn .hd { transition: none; } }
     .cover-btn .zoom { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 13px;
       background: rgba(0, 0, 0, .55); color: #fff; }
     .tile-sub { font-size: 13px; font-weight: 600; color: var(--bl-accent-text); }
@@ -154,6 +159,10 @@ import { ThumbComponent } from './thumb.component';
         @if (coverUrl()) {
           <button type="button" class="cover-btn" (click)="coverOpen.set(true)" [attr.aria-label]="'Show the box cover of ' + game().name">
             <app-thumb [src]="game().bgg_icon_uri" [name]="game().name" [size]="112" [radius]="14" [lazy]="false" />
+            <!-- The sharp version on top, shown only once it has fully loaded: on slow Wi-Fi the small one just stays. -->
+            @if (hdUrl(); as hd) {
+              <img class="hd" [class.ready]="hdReady()" [src]="hd" alt="" decoding="async" [style.object-position]="hdPosition()" (load)="hdLoaded($event)" />
+            }
             <span class="zoom" aria-hidden="true"><bl-icon name="search" [size]="15" [stroke]="2.4" /></span>
           </button>
         } @else {
@@ -527,6 +536,40 @@ export class GameSheetComponent {
     switchMap(id => id ? this.bggData.details(id) : of(null))), { initialValue: null as BggDetails | null });
   coverUrl = computed(() => { const img = this.info()?.img; return img ? this.bggData.imageUrl(img) : ''; });
   coverOpen = signal(false);
+
+  /**
+   * The pop-up's cover in full resolution. Tabletop.Events only has a 100×100 picture, soft on a
+   * 112-point cover (an iPhone draws it with ~336 pixels). BGG's API has just two sizes, a ~150 px
+   * thumbnail and the original (450–2,150 px, ~250 KB on average, Dec 2026), so the original is
+   * used, for this one picture only, when the pop-up opens (owner's choice 2026-12-15; list rows
+   * keep the small one: originals there would be ~10 MB a screen).
+   *
+   * Only when it's the same picture ("pic123.jpg" in both links): for 389 of ~9,000 games BGG's
+   * main image is a different one (another edition's box), which would change the box on screen.
+   */
+  hdUrl = computed(() => {
+    const big = this.coverUrl(), small = this.game().bgg_icon_uri || '';
+    const pic = (url: string) => url.match(/pic\d+/)?.[0];
+    return big && pic(big) && pic(big) === pic(small) ? big : '';
+  });
+  hdReady = signal(false);
+  hdPosition = signal('50% 50%');
+  /**
+   * The small picture is a square cut from the original at a spot in its link
+   * ("/0x226:1854x2080/" = left x top : right x bottom). Placing the original the same way keeps
+   * the picture from shifting when the sharp one fades in.
+   */
+  hdLoaded(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    const crop = (this.game().bgg_icon_uri || '').match(/\/(\d+)x(\d+):(\d+)x(\d+)\//);
+    if (crop && img.naturalWidth && img.naturalHeight) {
+      const [x1, y1, x2, y2] = crop.slice(1).map(Number);
+      const free = (size: number, from: number, to: number) => size - (to - from);
+      const at = (start: number, room: number) => room > 0 ? Math.min(100, Math.max(0, start / room * 100)) : 50;
+      this.hdPosition.set(`${at(x1, free(img.naturalWidth, x1, x2))}% ${at(y1, free(img.naturalHeight, y1, y2))}%`);
+    }
+    this.hdReady.set(true);
+  }
   descOpen = signal(false);
   tagsOpen = signal(false);
   expOpen = signal(false);
@@ -629,6 +672,7 @@ export class GameSheetComponent {
     if (!this.game()) return; // reads the game, so this runs again for each new one
     // Another game opened in this same sheet: start at its top, everything folded again.
     this.descOpen.set(false); this.tagsOpen.set(false); this.expOpen.set(false); this.coverOpen.set(false);
+    this.hdReady.set(false); this.hdPosition.set('50% 50%');
     this.host.nativeElement.querySelector('.bl-sheet')?.scrollTo({ top: 0 });
   }, { allowSignalWrites: true });
   players = computed(() => playersText(this.game()));
