@@ -144,8 +144,15 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .vm-mark bl-pictogram { box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0, 0, 0, .35); }
     .vm-mark.on bl-pictogram { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--bl-accent), 0 2px 8px rgba(0, 0, 0, .35); }
     .card-picto { margin-top: 2px; }
-    .key-btn { position: absolute; left: 12px; z-index: 2; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; border: 0; border-radius: 24px; font-size: 15px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
-    .hint { position: absolute; left: 12px; right: 72px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 6px 4px 6px 14px; border-radius: 14px; font-size: 14px; line-height: 19px; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+    /*
+     * Map controls sit 16 pt from the screen's sides (was 12) plus any notch inset when the phone is
+     * sideways, and 16 pt above the bottom plus the iPhone home-bar area (controlsBottom). 16 is the
+     * standard phone edge margin (Material Design's 16 dp; Apple's iPhone layout margins); at 12 /
+     * 14 they looked cramped and could sit under the home bar in the Home Screen app (owner,
+     * 2026-12-16).
+     */
+    .key-btn { position: absolute; left: calc(16px + env(safe-area-inset-left)); z-index: 2; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; border: 0; border-radius: 24px; font-size: 15px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+    .hint { position: absolute; left: calc(16px + env(safe-area-inset-left)); right: calc(80px + env(safe-area-inset-right)); z-index: 2; display: flex; align-items: center; gap: 4px; padding: 6px 4px 6px 14px; border-radius: 14px; font-size: 14px; line-height: 19px; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
     .hint span { flex: 1; }
     .hint .icon-btn { color: var(--bl-toast-fg); }
     .key-scrim { position: absolute; inset: 0; z-index: 5; border: 0; padding: 0; background: rgba(0, 0, 0, .45); }
@@ -161,7 +168,7 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     .key-tap { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--bl-hair); background: transparent; color: var(--bl-text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; }
     .key-show { margin-left: auto; display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--bl-accent-text); }
     /* "More places to play": same spot as the highlight pill, quieter (surface with accent text). */
-    .more-btn { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 144px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .more-btn { position: absolute; left: calc(76px + env(safe-area-inset-left)); top: 46px; z-index: 2; max-width: calc(100% - 152px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .note { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--bl-hair); }
     .note strong { font-size: 17px; }
     .note span { font-size: 15px; line-height: 20px; color: var(--bl-text); }
@@ -177,7 +184,7 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     @media (prefers-reduced-motion: reduce) { .pin::after { animation: none; } }
     .floor-name { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 5px 12px; border-radius: 14px; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 1px 6px rgba(0, 0, 0, .2); z-index: 2; pointer-events: none; }
     /* Fixed spot just under the floor-name pill: high enough that the card never covers it. */
-    .floors { position: absolute; left: 12px; top: 56px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); background: var(--bl-surface); z-index: 2; }
+    .floors { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: 56px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); background: var(--bl-surface); z-index: 2; }
     .floors button { position: relative; width: 48px; height: 48px; border: 0; font-size: 17px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); }
     .floors button.on { background: var(--bl-accent); color: #fff; }
     /* Phone held sideways (~393pt tall): smaller floor buttons so all four fit, E included. */
@@ -187,7 +194,7 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
     }
     /* A selected place on another floor: a dot on that floor's button. */
     .floors button .has { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 4px; background: var(--bl-accent); box-shadow: 0 0 0 2px var(--bl-surface); }
-    .zoom { position: absolute; right: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+    .zoom { position: absolute; right: calc(16px + env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 8px; z-index: 2; }
     .zoom button { width: 48px; height: 48px; border-radius: 24px; border: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; background: var(--bl-surface); color: var(--bl-text); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
 
     /* "vm-" names: Bootstrap (loaded globally) styles .card, .card-title, .row and .mark. */
@@ -329,18 +336,18 @@ const tidy = (s: string) => s.toLowerCase().replace(/(^|[\s/(-])([a-zà-ü’'])
       </div>
       <!-- Map key: what each icon and room color means (a legend; also the text cue WCAG 1.4.1 asks for). -->
       @if (!card()) {
-        <button type="button" class="key-btn" [style.bottom.px]="controlsBottom()" (click)="keyOpen.set(true)">
+        <button type="button" class="key-btn" [style.bottom]="controlsBottom()" (click)="keyOpen.set(true)">
           <bl-icon name="info" [size]="20" [stroke]="2.2" /> Map key
         </button>
       }
       <!-- First visit: how to use the map, once (a lot of its detail only shows when zoomed in). -->
       @if (hintOpen() && !card()) {
-        <div class="hint" role="status" [style.bottom.px]="controlsBottom() + 62">
+        <div class="hint" role="status" [style.bottom]="hintBottom()">
           <span>Pinch or double-tap to zoom. Tap a room or icon to see what it is.</span>
           <button type="button" class="icon-btn" aria-label="Got it" (click)="dismissHint()"><bl-icon name="close" [size]="18" /></button>
         </div>
       }
-      <div class="zoom" [style.bottom.px]="controlsBottom()">
+      <div class="zoom" [style.bottom]="controlsBottom()">
         <button type="button" aria-label="Zoom in" (click)="zoomBy(1.6)">+</button>
         <button type="button" aria-label="Zoom out" (click)="zoomBy(1 / 1.6)">−</button>
         <button type="button" [attr.aria-label]="card() ? 'Center on ' + card()!.title : 'Show the whole floor'" (click)="card() ? focusSelection() : fitFloor()">
@@ -606,7 +613,10 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private selectedRooms = computed(() => { const ids = this.selection(); return this.maps.rooms.filter(r => ids.includes('room:' + r.id)); });
   private selectedBooths = computed(() => { const ids = this.selection(); return this.maps.booths.filter(b => ids.includes('booth:' + b.num)); });
   cardHeight = signal(0);
-  controlsBottom = computed(() => this.cardHeight() + 14);
+  /** Above the place card when it's open (it already clears the home bar), else above the home bar. */
+  controlsBottom = computed(() => this.cardHeight() ? `${this.cardHeight() + 16}px` : 'calc(16px + env(safe-area-inset-bottom))');
+  /** The first-time "pinch to zoom" hint, just above the Map key. */
+  hintBottom = computed(() => this.cardHeight() ? `${this.cardHeight() + 78}px` : 'calc(78px + env(safe-area-inset-bottom))');
 
   roomViews = computed(() => {
     const P = this.P(); const sel = new Set(this.selection()); const kinds = FILTERS.find(f => f.key === this.filter())?.kinds ?? null;
