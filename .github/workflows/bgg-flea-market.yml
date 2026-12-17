@@ -1,0 +1,38 @@
+# BGG.CON Virtual Flea Market (manual): downloads the con's BGG GeekLists with the app's BGG token
+# (scripts/bgg-flea-market.mjs). For now a probe: the raw lists go into a short-lived download
+# (1 day) so their format can be studied; the log prints counts only (this repo's logs are public).
+name: BGG flea market (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 'GeekList ids, comma-separated (e.g. 383945,363504)'
+        required: true
+        default: '383945'
+
+permissions:
+  contents: read
+
+jobs:
+  flea:
+    if: github.repository == 'Bryant1092/BGGLibrary'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the lists from BGG
+        env:
+          BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+          FLEA_IDS: ${{ inputs.ids }}
+        run: node scripts/bgg-flea-market.mjs
+      - name: Keep the raw lists for 1 day
+        uses: actions/upload-artifact@v4
+        with:
+          name: flea-raw
+          path: data/flea-raw/
+          retention-days: 1
+          if-no-files-found: warn

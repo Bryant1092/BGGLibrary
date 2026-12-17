@@ -48,3 +48,6 @@ Thumbs.db
 firebase-debug*.log
 firestore-debug*.log
 ui-debug*.log
+
+# Raw BGG flea market downloads (scripts/bgg-flea-market.mjs), studied locally, not committed
+data/flea-raw/
