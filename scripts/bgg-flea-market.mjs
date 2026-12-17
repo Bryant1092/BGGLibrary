@@ -4,7 +4,7 @@
 // Step 1 (now): probe. Downloads the lists and saves the raw XML to data/flea-raw/ so the format
 // can be studied; prints only counts (this repo's Actions logs are public).
 //
-// Uses the app's approved BGG XML API token (BGG_TOKEN, a GitHub Actions secret; never written
+// Run from the BGG ratings workflow (flea_ids option). Uses the app's approved BGG XML API token (BGG_TOKEN, a GitHub Actions secret; never written
 // anywhere). Gentle like bgg-ratings.mjs: one request at a time, 5 s apart, waits on 202/429.
 //   BGG_TOKEN=... FLEA_IDS=383945,363504 node scripts/bgg-flea-market.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';

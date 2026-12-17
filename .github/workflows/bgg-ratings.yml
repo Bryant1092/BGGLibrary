@@ -16,6 +16,12 @@ on:
         description: 'Only refresh edition pictures (reuses the saved BGG data)'
         type: boolean
         default: false
+      # 2026-12-16: BGG.CON Virtual Flea Market GeekLists (scripts/bgg-flea-market.mjs). When set, only
+      # those lists are downloaded (kept 1 day as a download); nothing else runs or is saved.
+      flea_ids:
+        description: 'Flea market only: GeekList ids (e.g. 383945,363504)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -34,6 +40,7 @@ jobs:
         with:
           node-version: 22
       - name: Download from BGG
+        if: inputs.flea_ids == ''
         env:
           BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
           BGG_TEST_IDS: ${{ inputs.test_ids }}
@@ -42,10 +49,10 @@ jobs:
       # The search and shelf lists use the new BGG file to fill player counts / times the library
       # left blank (2026-12-15), so they're rebuilt right after it (~5 min, Tabletop.Events only).
       - name: Rebuild the search and shelf lists
-        if: inputs.test_ids == ''
+        if: inputs.test_ids == '' && inputs.flea_ids == ''
         run: node scripts/build-shelf-index.mjs
       - name: Save to the app
-        if: inputs.test_ids == ''
+        if: inputs.test_ids == '' && inputs.flea_ids == ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -55,7 +62,21 @@ jobs:
           git commit -m "BGG data and shelf lists refreshed $(date -u +%Y-%m-%d)"
           git push origin HEAD:feature/redesign
       - name: Publish the app with the new ratings
-        if: inputs.test_ids == ''
+        if: inputs.test_ids == '' && inputs.flea_ids == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy-pages.yml --ref feature/redesign
+      - name: Flea market lists from BGG
+        if: inputs.flea_ids != ''
+        env:
+          BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+          FLEA_IDS: ${{ inputs.flea_ids }}
+        run: node scripts/bgg-flea-market.mjs
+      - name: Keep the raw flea market lists for 1 day
+        if: inputs.flea_ids != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: flea-raw
+          path: data/flea-raw/
+          retention-days: 1
+          if-no-files-found: warn
