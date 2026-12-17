@@ -65,6 +65,15 @@
   <span>{{ updated() }}</span>
 </div>
 
+<!-- The envelope planner, once anything is saved (FleaEnvelopesComponent). -->
+@if (envSummary(); as s) {
+  <button type="button" class="fm-env" (click)="envelopesOpen.set(true)">
+    <bl-icon name="envelope" [size]="22" />
+    <span class="fm-env-text"><strong>Envelopes</strong><small>{{ s }}</small></span>
+    <bl-icon name="chevronRight" [size]="18" />
+  </button>
+}
+
 <!-- The listings: Library row layout (A). -->
 <div class="fm-list">
   @if (flea.listings() === null && flea.error()) {
@@ -126,6 +135,10 @@
     <p class="fm-credit">Listings from BoardGameGeek's Virtual Flea Market list. Buying happens on BGG.</p>
   }
 </div>
+
+@if (envelopesOpen()) {
+  <app-flea-envelopes (closed)="envelopesOpen.set(false)" (openListing)="envelopesOpen.set(false); open.set($event)" />
+}
 
 <!-- A listing, opened. -->
 @if (open(); as l) {

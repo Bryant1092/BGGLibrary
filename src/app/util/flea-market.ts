@@ -190,6 +190,65 @@ export function nextBid(l: FleaListing): number {
   return l.bid ? Math.floor(l.bid) + 1 : l.price;
 }
 
+// ---------- Saved listings and the envelope planner (2026-12-16) ----------
+
+/**
+ * What you did with one listing: saved it (s), agreed to buy it (b), for how much (pay, when it
+ * differs from the listing's price, e.g. an auction won), and picked it up (got).
+ * Short keys: a person's whole flea market fits in one small Firestore document.
+ */
+export interface FleaPick { s?: 1; b?: boolean; pay?: number; got?: boolean }
+/** Per flea market list: picks by listing id, and the table each seller got (A1–H10). */
+export interface FleaMine { items: Record<string, FleaPick>; tables: Record<string, string> }
+export const emptyMine = (): FleaMine => ({ items: {}, tables: {} });
+
+/** What you'd pay for a listing unless you typed another amount: its price, or the latest bid. */
+export function defaultPay(l: FleaListing): number {
+  return l.kind === 'a' ? Math.max(l.price, l.bid) : l.price || l.bid;
+}
+
+export interface Envelope {
+  seller: string;
+  table: string;
+  /** Your saved listings from this seller (buying or not), with the amount for each. */
+  items: { listing: FleaListing; pick: FleaPick; amount: number }[];
+  /** Exact cash: the amounts of the ones you're buying. */
+  total: number;
+  buying: number;
+  /** Every listing you're buying from this seller is picked up. */
+  done: boolean;
+}
+
+/**
+ * The envelope planner (BGG.CON flea market rules 2.2.7-2.2.8: one envelope per seller, marked
+ * with their username, table and items, with exact change). Sellers you're buying from come first,
+ * by table (A1, A2 … H10, the room's own order) then name; sellers you only saved from go last.
+ */
+export function envelopesFrom(listings: FleaListing[], mine: FleaMine): Envelope[] {
+  const byId = new Map(listings.map(l => [l.id, l]));
+  const groups = new Map<string, Envelope>();
+  for (const [id, pick] of Object.entries(mine.items)) {
+    const listing = byId.get(Number(id));
+    if (!listing || !(pick.s || pick.b)) continue;
+    const env = groups.get(listing.seller) || { seller: listing.seller, table: mine.tables[listing.seller] || '', items: [], total: 0, buying: 0, done: true };
+    const amount = pick.pay ?? defaultPay(listing);
+    env.items.push({ listing, pick, amount });
+    if (pick.b) { env.total += amount; env.buying++; if (!pick.got) env.done = false; }
+    groups.set(listing.seller, env);
+  }
+  const tableKey = (t: string) => { const m = t.toUpperCase().match(/^([A-Z])(\d{1,2})$/); return m ? `${m[1]}${m[2].padStart(2, '0')}` : 'ZZZ'; };
+  return [...groups.values()]
+    .map(e => ({ ...e, done: e.buying > 0 && e.done, total: Math.round(e.total * 100) / 100,
+      items: e.items.sort((a, b) => +!!b.pick.b - +!!a.pick.b || a.listing.name.localeCompare(b.listing.name)) }))
+    .sort((a, b) => +!a.buying - +!b.buying || tableKey(a.table).localeCompare(tableKey(b.table)) || a.seller.localeCompare(b.seller));
+}
+
+/** The text to write on (or copy for) an envelope: seller, table, items and the total. */
+export function envelopeLabel(e: Envelope): string {
+  const items = e.items.filter(i => i.pick.b).map(i => `${i.listing.name} ${money(i.amount)}`);
+  return `${e.seller}${e.table ? ` · Table ${e.table}` : ''} · ${items.join(', ')} · Total ${money(e.total)}`;
+}
+
 /** BGG's page for one listing (where people comment to buy or bid). */
 export function listingUrl(listId: string, itemId: number): string {
   return `https://boardgamegeek.com/geeklist/${listId}/item/${itemId}#item${itemId}`;

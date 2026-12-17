@@ -1,4 +1,4 @@
-import { FleaFilters, FleaListFile, filterListings, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts } from './flea-market';
+import { envelopeLabel, envelopesFrom, FleaFilters, FleaListFile, filterListings, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts } from './flea-market';
 
 // BGG.CON Virtual Flea Market helpers (2026-12-16), on listings shaped like the 2026 list.
 describe('flea market', () => {
@@ -76,5 +76,33 @@ describe('flea market', () => {
     expect(nextBid(all[0])).toBe(14);
     expect(nextBid({ ...all[1], bid: 0 })).toBe(60);
     expect(listingUrl('383945', 13268401)).toBe('https://boardgamegeek.com/geeklist/383945/item/13268401#item13268401');
+  });
+});
+
+describe('flea market envelopes', () => {
+  const file: FleaListFile = {
+    listId: '1', games: { 1: ['Furnace', '', 0, 0, 0, 0, 0, 0], 2: ['Azul', '', 0, 0, 0, 0, 0, 0], 3: ['Brass', '', 0, 0, 0, 0, 0, 0] },
+    rows: [
+      [10, 1, '', 20, 'b', '', 0, 13, 'dlandrum', 0, 0],
+      [11, 2, '', 25, 'b', '', 0, 0, 'dlandrum', 0, 0],
+      [12, 3, '', 60, 'a', '', 0, 75, 'zed', 0, 0],
+      [13, 2, '', 18, 'b', '', 0, 0, 'amy', 0, 0],
+    ],
+  };
+  const listings = listingsFrom(file);
+
+  it('groups buying listings by seller with exact totals; agreed amounts and auctions\' latest bids count', () => {
+    const envs = envelopesFrom(listings, { items: { 10: { s: 1, b: true, pay: 15 }, 11: { s: 1, b: true }, 12: { s: 1, b: true }, 13: { s: 1 } }, tables: { zed: 'a3', dlandrum: 'C4' } });
+    expect(envs.map(e => e.seller)).toEqual(['zed', 'dlandrum', 'amy'], 'by table (A3 before C4), only-saved last');
+    expect(envs[1].total).toBe(40);
+    expect(envs[0].total).toBe(75);
+    expect(envs[2].buying).toBe(0);
+    expect(envelopeLabel(envs[1])).toBe('dlandrum · Table C4 · Azul $25, Furnace $15 · Total $40');
+  });
+
+  it('an envelope is done when everything bought from that seller is picked up', () => {
+    const envs = envelopesFrom(listings, { items: { 10: { s: 1, b: true, got: true }, 11: { s: 1, b: true, got: true } }, tables: {} });
+    expect(envs[0].done).toBeTrue();
+    expect(envelopesFrom(listings, { items: { 10: { s: 1, b: true, got: true }, 11: { s: 1, b: true } }, tables: {} })[0].done).toBeFalse();
   });
 });

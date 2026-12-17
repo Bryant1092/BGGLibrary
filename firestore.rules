@@ -127,6 +127,17 @@ service cloud.firestore {
           && (!('room' in request.resource.data) || (request.resource.data.room is string && request.resource.data.room.size() <= 200))
           && (!('remindAt' in request.resource.data) || request.resource.data.remindAt is timestamp);
       }
+      // Virtual Flea Market (2026-12-16): one document per flea market list with the listings you
+      // saved, the ones you're buying and for how much, picked up or not, and the sellers' table
+      // numbers, for the envelope planner. Only you can read or change it.
+      match /fleaMarkets/{listId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && listId.size() <= 20
+          && request.resource.data.keys().hasOnly(['items', 'tables', 'updatedAt'])
+          && (!('items' in request.resource.data) || (request.resource.data.items is map && request.resource.data.items.size() <= 1000))
+          && (!('tables' in request.resource.data) || (request.resource.data.tables is map && request.resource.data.tables.size() <= 300));
+      }
       match /pushSubs/{subId} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
         allow create, update: if signedIn() && request.auth.uid == uid

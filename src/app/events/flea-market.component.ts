@@ -9,9 +9,10 @@ import { ToastService } from '../service/toast.service';
 import { IconComponent } from '../shared/icon.component';
 import { InViewDirective } from '../shared/in-view.directive';
 import { SheetComponent } from '../shared/sheet.component';
+import { FleaEnvelopesComponent } from './flea-envelopes.component';
 import { ThumbComponent } from '../shared/thumb.component';
 import {
-  CONDITION_CHOICES, FleaCondition, FleaFilters, FleaListing, FleaPrice, FleaSort, filterListings, inSeason, isGone, listingUrl,
+  CONDITION_CHOICES, envelopesFrom, FleaCondition, FleaFilters, FleaListing, FleaPrice, FleaSort, filterListings, inSeason, isGone, listingUrl,
   money, nextBid, PRICE_CHOICES, pricePill, SORT_CHOICES, struckParts,
 } from '../util/flea-market';
 import { formatLibraryTime } from '../util/library-time';
@@ -34,7 +35,7 @@ const PAGE = 40;
   selector: 'app-flea-market',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, InViewDirective, SheetComponent, ThumbComponent],
+  imports: [IconComponent, InViewDirective, SheetComponent, ThumbComponent, FleaEnvelopesComponent],
   styleUrl: './flea-market.component.css',
   templateUrl: './flea-market.component.html',
 })
@@ -125,6 +126,17 @@ export class FleaMarketComponent implements OnDestroy {
   sortLabel = computed(() => SORT_CHOICES.find(c => c.value === this.sort())?.label ?? 'Newest');
   /** The phone says it has no connection (the empty state then says why). */
   isOffline(): boolean { return typeof navigator !== 'undefined' && !navigator.onLine; }
+
+  /** The envelope planner card's line: "3 sellers · $85 cash" or "4 saved · tick what you're buying". */
+  envelopesOpen = signal(false);
+  envSummary = computed(() => {
+    // Only once the list is here: before that, buying picks can't be matched to listings yet.
+    if (!this.flea.saved().size || !this.flea.listings()) return '';
+    const envs = envelopesFrom(this.flea.listings() || [], this.flea.mine()).filter(e => e.buying);
+    if (!envs.length) return `${this.flea.saved().size} saved · tick what you're buying`;
+    const cash = envs.reduce((s, e) => s + e.total, 0);
+    return `${envs.length} ${envs.length === 1 ? 'seller' : 'sellers'} · ${money(Math.round(cash * 100) / 100)} cash`;
+  });
 
   more(): void { this.shown.update(n => n + PAGE); }
   clearFilters(): void {

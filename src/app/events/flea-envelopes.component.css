@@ -1,0 +1,48 @@
+/* Envelope planner (2026-12-16): cards per seller, on the app's tokens and sizes. */
+.env { display: flex; flex-direction: column; gap: 14px; padding-bottom: 12px; }
+.env-head { display: flex; align-items: flex-start; gap: 8px; }
+.env-head > div { flex: 1; min-width: 0; }
+.env-head h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 800; }
+.env-sub { margin: 4px 0 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
+.env-head .bl-icon-btn { margin: -8px -10px 0 0; }
+.env-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bl-accent-soft); }
+.env-sum > div { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.env-cash { font-size: 26px; line-height: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.env-sum span { font-size: 14px; color: var(--bl-text); }
+.env-progress { font-weight: 600; white-space: nowrap; }
+.env-note { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--bl-field); font-size: 14px; line-height: 19px; }
+.env-note bl-icon { color: var(--bl-muted); margin-top: 1px; }
+.env-note a { color: var(--bl-accent-text); font-weight: 700; }
+
+.env-card { border: 1.5px solid var(--bl-hair); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bl-surface); }
+.env-card.done { border-color: var(--bl-avail-bg); background: var(--bl-field); }
+.env-card.quiet { border-style: dashed; }
+.env-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.env-seller { flex: 1; min-width: 120px; display: flex; align-items: center; gap: 6px; font-size: 17px; }
+.env-seller strong { overflow-wrap: anywhere; }
+.env-table { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--bl-text); text-transform: uppercase; letter-spacing: .04em; }
+.env-table input { width: 64px; height: 44px; box-sizing: border-box; border: 1.5px solid var(--bl-control-border); border-radius: 10px; background: var(--bl-field); color: var(--bl-text);
+  font-size: 17px; /* 16+: iOS doesn't zoom */ font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: .04em; }
+.env-total { margin-left: auto; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+
+.env-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.env-items li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--bl-hair); }
+.env-items li:first-child { border-top: 0; }
+.env-check { flex: none; width: 28px; height: 28px; margin: 8px; border-radius: 8px; border: 2px solid var(--bl-control-border); background: var(--bl-surface);
+  color: var(--bl-on-accent); display: inline-flex; align-items: center; justify-content: center; padding: 0; position: relative; }
+/* 44 pt touch area around the 28 pt box. */
+.env-check::before { content: ""; position: absolute; inset: -8px; }
+.env-check[aria-checked="true"] { background: var(--bl-accent); border-color: var(--bl-accent); }
+.env-name { flex: 1; min-width: 0; border: 0; background: none; padding: 10px 0; text-align: left; color: var(--bl-text); font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
+.env-name small { color: var(--bl-muted); font-size: 13px; }
+.off .env-name { color: var(--bl-muted); }
+.env-price { flex: none; color: var(--bl-muted); font-variant-numeric: tabular-nums; }
+.env-amount { flex: none; display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
+.env-amount input { width: 72px; height: 40px; box-sizing: border-box; border: 1.5px solid var(--bl-control-border); border-radius: 10px; background: var(--bl-field); color: var(--bl-text);
+  font-size: 17px; font-weight: 700; text-align: right; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.env-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.env-actions .bl-btn { flex: 1 1 140px; min-height: 44px; border-radius: 12px; font-size: 15px; }
+.env-card.done .env-actions .bl-btn[aria-pressed="true"] { color: var(--bl-avail-text); border-color: var(--bl-avail-bg); }
+
+.env-h { margin: 8px 0 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
+.env-hint { margin: -6px 0 0; font-size: 14px; color: var(--bl-muted); }

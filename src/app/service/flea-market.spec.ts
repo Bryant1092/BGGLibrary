@@ -7,6 +7,8 @@ import { FleaMarketService } from './flea-market.service';
 import { FriendsService } from './friends.service';
 import { ReactionsService } from './reactions.service';
 import { LocalSearchService } from './local-search.service';
+import { UserService } from './user.service';
+import { Firestore } from '@angular/fire/firestore';
 
 // The flea market's loading (2026-12-16): the game pop-up loads the list only in flea season.
 describe('FleaMarketService', () => {
@@ -21,6 +23,9 @@ describe('FleaMarketService', () => {
       { provide: FriendsService, useValue: { myGames$: () => of([{ bgg_id: 318084 }]) } },
       { provide: ReactionsService, useValue: { buyList: signal([]) } },
       { provide: LocalSearchService, useValue: { bggIdOf: () => 0 } },
+      // Signed out: picks live on the phone (localStorage), so Firestore isn't touched.
+      { provide: UserService, useValue: { checkAuth: () => of(null) } },
+      { provide: Firestore, useValue: {} },
     ] });
     flea = TestBed.inject(FleaMarketService);
     http = TestBed.inject(HttpTestingController);
@@ -49,5 +54,45 @@ describe('FleaMarketService', () => {
     flea.details(75).subscribe(); // 75 % 32 = 11, the same file as 43
     http.expectOne('flea/d/11.json').flush({ 43: { d: 'Very good', c: [] } });
     expect(got).toEqual({ d: 'Very good', c: [] });
+  });
+});
+
+// Saves and the envelope planner while signed out (on the phone), 2026-12-16.
+describe('FleaMarketService picks (signed out)', () => {
+  let flea: FleaMarketService;
+  beforeEach(() => {
+    try { localStorage.removeItem('bgglibrary.flea.mine.383945'); localStorage.setItem('bgglibrary.flea.saved', '[7]'); } catch { /* */ }
+    TestBed.configureTestingModule({ providers: [
+      provideHttpClient(), provideHttpClientTesting(),
+      { provide: FriendsService, useValue: { myGames$: () => of([]) } },
+      { provide: ReactionsService, useValue: { buyList: signal([]) } },
+      { provide: LocalSearchService, useValue: { bggIdOf: () => 0 } },
+      { provide: UserService, useValue: { checkAuth: () => of(null) } },
+      { provide: Firestore, useValue: {} },
+    ] });
+    flea = TestBed.inject(FleaMarketService);
+    flea.index.set({ listId: '383945', title: '', savedAt: '', listEditedAt: 0, total: 0, sellers: 0, detailChunks: 32 });
+    TestBed.flushEffects();
+  });
+  afterEach(() => { try { localStorage.removeItem('bgglibrary.flea.mine.383945'); localStorage.removeItem('bgglibrary.flea.saved'); } catch { /* */ } });
+
+  it('keeps saves made by the first version, and saves on the phone', () => {
+    expect(flea.storage()).toBe('phone');
+    expect(flea.saved().has(7)).toBeTrue();
+    flea.toggleSaved(11);
+    expect(JSON.parse(localStorage.getItem('bgglibrary.flea.mine.383945')!).items['11']).toEqual({ s: 1 });
+  });
+
+  it('buying, an agreed amount, picked up, a table; stopping goes back to just saved', () => {
+    flea.setBuying(11, true);
+    flea.setPay(11, 13);
+    flea.setGot([11], true);
+    flea.setTable('dlandrum', ' c4 ');
+    expect(flea.mine().items['11']).toEqual({ s: 1, b: true, pay: 13, got: true });
+    expect(flea.mine().tables['dlandrum']).toBe('C4');
+    flea.setBuying(11, false);
+    expect(flea.mine().items['11']).toEqual({ s: 1 });
+    flea.toggleSaved(11);
+    expect(flea.mine().items['11']).toBeUndefined();
   });
 });

@@ -1,0 +1,86 @@
+<app-sheet label="Flea market envelopes" (closed)="closed.emit()">
+  <div class="env">
+    <div class="env-head">
+      <div>
+        <h2>Envelopes</h2>
+        <p class="env-sub">One per seller: their name, table and items, with exact cash.@if (handover()) { Pick up {{ handover() }}. }</p>
+      </div>
+      <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closed.emit()"><bl-icon name="close" [size]="22" /></button>
+    </div>
+
+    @if (buyingFrom().length) {
+      <div class="env-sum" aria-live="polite">
+        <div><strong class="env-cash">{{ money(cash()) }}</strong><span>cash in {{ buyingFrom().length }} {{ buyingFrom().length === 1 ? 'envelope' : 'envelopes' }}</span></div>
+        <span class="env-progress">{{ pickedUp() }} of {{ buyingFrom().length }} picked up</span>
+      </div>
+    }
+    @if (flea.storage() === 'phone') {
+      <p class="env-note"><bl-icon name="info" [size]="18" /><span>Saved on this phone only. <a routerLink="/account" (click)="closed.emit()">Sign in</a> to keep it on your account and see it on another phone.</span></p>
+    }
+
+    @for (e of buyingFrom(); track e.seller) {
+      <section class="env-card" [class.done]="e.done" [attr.aria-label]="'Envelope for ' + e.seller">
+        <div class="env-card-head">
+          <div class="env-seller"><bl-icon name="user" [size]="18" /><strong>{{ e.seller }}</strong></div>
+          <label class="env-table">
+            <span>Table</span>
+            <input #t type="text" maxlength="4" placeholder="C4" autocapitalize="characters" autocomplete="off" enterkeyhint="done"
+                   [value]="e.table" (change)="setTable(e.seller, t)" (keydown.enter)="t.blur()" [attr.aria-label]="'Table for ' + e.seller">
+          </label>
+          <strong class="env-total">{{ money(e.total) }}</strong>
+        </div>
+        <ul class="env-items">
+          @for (i of e.items; track i.listing.id) {
+            <li [class.off]="!i.pick.b">
+              <button type="button" class="env-check" role="checkbox" [attr.aria-checked]="!!i.pick.b" [attr.aria-label]="'Buying ' + i.listing.name" (click)="toggleBuying(i.listing, !i.pick.b)">
+                @if (i.pick.b) { <bl-icon name="check" [size]="18" [stroke]="3" /> }
+              </button>
+              <button type="button" class="env-name" (click)="openListing.emit(i.listing)">{{ i.listing.name }}@if (gone(i.listing) && !i.pick.b) { <small>· sold?</small> }</button>
+              @if (i.pick.b) {
+                <label class="env-amount"><span aria-hidden="true">$</span>
+                  <input #a type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" [value]="amountText(i.amount)"
+                         (change)="setAmount(i.listing, a)" (keydown.enter)="a.blur()" [attr.aria-label]="'Amount for ' + i.listing.name">
+                </label>
+              } @else {
+                <span class="env-price">{{ i.amount ? money(i.amount) : '–' }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <div class="env-actions">
+          <button type="button" class="bl-btn secondary" (click)="copy(e)"><bl-icon [name]="copied() === e.seller ? 'check' : 'copy'" [size]="18" /> {{ copied() === e.seller ? 'Copied' : 'Copy label' }}</button>
+          <!-- A toggle: pressed (with a check) once everything in this envelope is picked up. -->
+          <button type="button" class="bl-btn" [class.secondary]="e.done" [attr.aria-pressed]="e.done" [attr.aria-label]="(e.done ? 'Picked up: ' : 'Mark picked up: ') + e.seller" (click)="pickedUpToggle(e)">
+            @if (e.done) { <bl-icon name="check" [size]="18" /> }Picked up
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (onlySaved().length) {
+      <h3 class="env-h">Saved, not buying yet</h3>
+      <p class="env-hint">Agreed with the seller on BGG? Tick it to add it to their envelope.</p>
+      @for (e of onlySaved(); track e.seller) {
+        <section class="env-card quiet" [attr.aria-label]="'Saved from ' + e.seller">
+          <div class="env-card-head"><div class="env-seller"><bl-icon name="user" [size]="18" /><strong>{{ e.seller }}</strong></div></div>
+          <ul class="env-items">
+            @for (i of e.items; track i.listing.id) {
+              <li class="off">
+                <button type="button" class="env-check" role="checkbox" aria-checked="false" [attr.aria-label]="'Buying ' + i.listing.name" (click)="toggleBuying(i.listing, true)"></button>
+                <button type="button" class="env-name" (click)="openListing.emit(i.listing)">{{ i.listing.name }}@if (gone(i.listing)) { <small>· sold?</small> }</button>
+                <span class="env-price">{{ i.amount ? money(i.amount) : '–' }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+
+    @if (!envelopes().length) {
+      <div class="bl-empty">
+        <p class="title">No envelopes yet</p>
+        <p>Save listings with the bookmark, then tick the ones you've agreed to buy.</p>
+      </div>
+    }
+  </div>
+</app-sheet>
