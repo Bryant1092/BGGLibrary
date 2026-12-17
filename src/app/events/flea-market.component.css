@@ -102,3 +102,7 @@
 .fm-back { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 6px; border: 0; border-radius: 12px; background: transparent;
   color: var(--bl-accent-text); font-size: 16px; font-weight: 700; }
 .fm-seller-text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
+
+/* Line 4 (2026-12-17): tags and "Listed …", the Library tag line's size and color. */
+.fm-line4 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; line-height: 18px; color: var(--bl-muted); }
+.fm-listed { font-variant-numeric: tabular-nums; }

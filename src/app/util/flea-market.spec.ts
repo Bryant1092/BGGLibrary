@@ -1,4 +1,4 @@
-import { envelopeLabel, envelopesFrom, FleaFilters, FleaListFile, filterListings, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts } from './flea-market';
+import { envelopeLabel, envelopesFrom, FleaFilters, FleaListFile, filterListings, listedLong, listedText, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts } from './flea-market';
 
 // BGG.CON Virtual Flea Market helpers (2026-12-16), on listings shaped like the 2026 list.
 describe('flea market', () => {
@@ -105,5 +105,22 @@ describe('flea market envelopes', () => {
     const envs = envelopesFrom(listings, { items: { 10: { s: 1, b: true, got: true }, 11: { s: 1, b: true, got: true } }, tables: {} });
     expect(envs[0].done).toBeTrue();
     expect(envelopesFrom(listings, { items: { 10: { s: 1, b: true, got: true }, 11: { s: 1, b: true } }, tables: {} })[0].done).toBeFalse();
+  });
+});
+
+describe('flea market: when it was listed', () => {
+  // 2026-10-03 9:15 PM in Dallas (UTC-5 in October) = 02:15 UTC on Oct 4.
+  const posted = Date.UTC(2026, 9, 4, 2, 15);
+  it('minutes and hours within a day, then the date and time in Dallas', () => {
+    expect(listedText(posted, posted + 25 * 60000)).toBe('Listed 25 min ago');
+    expect(listedText(posted, posted + 20 * 1000)).toBe('Listed 1 min ago');
+    expect(listedText(posted, posted + 3 * 3600000)).toBe('Listed 3 h ago');
+    expect(listedText(posted, posted + 3 * 864e5).replace(/\s/g, ' ')).toBe('Listed Oct 3, 9:15 PM');
+  });
+  it('keeps "PM" with its time (no-break space)', () => {
+    expect(listedText(posted, posted + 3 * 864e5)).toContain('9:15 PM');
+  });
+  it('the opened listing says the day of the week too', () => {
+    expect(listedLong(posted).replace(/\s/g, ' ')).toBe('Listed Sat, Oct 3 at 9:15 PM');
   });
 });

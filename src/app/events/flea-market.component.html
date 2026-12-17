@@ -121,12 +121,12 @@
               @if (l.rating) { <span class="bl-bgg-meta"><bl-icon name="starFilled" [size]="14" /><span class="visually-hidden">BoardGameGeek rating</span>{{ l.rating }}</span> }
               @if (weight(l); as w) { <span [class]="'bl-weight ' + w.band"><bl-icon name="weight" [size]="15" /><span class="visually-hidden">Weight</span>{{ w.text }}</span> }
             </span>
-            @if (onMine(l) || isNew(l)) {
-              <span class="bl-row-extra">
-                @if (onMine(l)) { <span class="tag fm-mine">On your lists</span> }
-                @if (isNew(l)) { <span class="bl-new-tag">NEW</span> }
-              </span>
-            }
+            <!-- Line 4 (2026-12-17): tags, then when it was listed, small and grey like the Library's tag line. -->
+            <span class="fm-line4">
+              @if (onMine(l)) { <span class="fm-mine">On your lists</span> }
+              @if (isNew(l)) { <span class="bl-new-tag">NEW</span> }
+              <span class="fm-listed">{{ listed(l) }}</span>
+            </span>
           </span>
         </button>
         <button type="button" class="bl-add fm-save" [class.on]="isSaved(l)" [attr.aria-pressed]="isSaved(l)" [attr.aria-label]="(isSaved(l) ? 'Saved: ' : 'Save ') + l.name" (click)="toggleSave(l)">
@@ -165,6 +165,7 @@
           <div class="fm-head-sub">
             {{ l.kind === 'a' ? 'Auction' : l.kind === 'b' ? 'Buy it now' : 'Price not given' }}@if (l.cond) { · {{ l.cond }} }
           </div>
+          <div class="fm-head-sub">{{ listedLong(l.posted) }}</div>
         </div>
         <button type="button" class="bl-icon-btn fm-close" aria-label="Close" (click)="open.set(null)"><bl-icon name="close" [size]="22" /></button>
       </div>

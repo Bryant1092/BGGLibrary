@@ -14,7 +14,7 @@ import { FleaEnvelopesComponent } from './flea-envelopes.component';
 import { ThumbComponent } from '../shared/thumb.component';
 import {
   CONDITION_CHOICES, envelopesFrom, FleaCondition, FleaFilters, FleaListing, FleaPrice, FleaSort, filterListings, inSeason, isGone, listingUrl,
-  money, nextBid, PRICE_CHOICES, pricePill, SORT_CHOICES, struckParts,
+  listedLong, listedText, money, nextBid, PRICE_CHOICES, pricePill, SORT_CHOICES, struckParts,
 } from '../util/flea-market';
 import { formatLibraryTime } from '../util/library-time';
 import { playTimeText } from '../util/game-format';
@@ -66,6 +66,9 @@ export class FleaMarketComponent implements OnDestroy {
   readonly money = money;
   readonly pill = pricePill;
   readonly gone = isGone;
+  readonly listedLong = listedLong;
+  /** "Listed 3 h ago" / "Listed Oct 3, 9:15 PM" (2026-12-17). */
+  listed(l: FleaListing): string { return listedText(l.posted, this.now()); }
 
   query = signal('');
   mine = signal(false);

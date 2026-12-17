@@ -252,6 +252,29 @@ export function envelopeLabel(e: Envelope): string {
   return `${e.seller}${e.table ? ` · Table ${e.table}` : ''} · ${items.join(', ')} · Total ${money(e.total)}`;
 }
 
+// ---------- When it was listed (owner's request, 2026-12-17) ----------
+const dallasDay = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric' });
+const dallasLong = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric' });
+const dallasClockFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
+/** "9:15 PM" with a no-break space, so "PM" never wraps onto a line of its own. */
+const dallasClock = { format: (ms: number) => dallasClockFormat.format(ms).replace(/\s(AM|PM)$/, ' $1') };
+
+/**
+ * For a row: "Listed 25 min ago" / "Listed 3 h ago" within a day (people check for fresh ones),
+ * then "Listed Oct 3, 9:15 PM" (Dallas time, like every time in the app).
+ */
+export function listedText(posted: number, now: number): string {
+  const mins = Math.max(0, Math.round((now - posted) / 60000));
+  if (mins < 60) return `Listed ${Math.max(1, mins)} min ago`;
+  if (mins < 24 * 60) return `Listed ${Math.round(mins / 60)} h ago`;
+  return `Listed ${dallasDay.format(posted)}, ${dallasClock.format(posted)}`;
+}
+
+/** For the opened listing: "Listed Sat, Oct 3 at 9:15 PM". */
+export function listedLong(posted: number): string {
+  return `Listed ${dallasLong.format(posted)} at ${dallasClock.format(posted)}`;
+}
+
 /** BGG's page for one listing (where people comment to buy or bid). */
 export function listingUrl(listId: string, itemId: number): string {
   return `https://boardgamegeek.com/geeklist/${listId}/item/${itemId}#item${itemId}`;
