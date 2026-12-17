@@ -133,6 +133,8 @@ export interface FleaFilters {
   showGone: boolean;
   /** One game (from the game pop-up's "For sale at the flea market"). */
   bggId: number;
+  /** One seller (the listing's "See all", 2026-12-17); '' = everyone. */
+  seller: string;
 }
 
 /**
@@ -144,6 +146,7 @@ export function filterListings(all: FleaListing[], f: FleaFilters, ctx: { myBggI
   const out = all.filter(l =>
     (f.showGone || !isGone(l)) &&
     (!f.bggId || l.bggId === f.bggId) &&
+    (!f.seller || l.seller === f.seller) &&
     (!f.mine || (l.bggId > 0 && ctx.myBggIds.has(l.bggId))) &&
     (!f.newOnly || l.posted > ctx.seenAt) &&
     (!f.saved || ctx.saved.has(l.id)) &&

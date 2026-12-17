@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnDestroy, signal, untracked } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Location } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { of, switchMap } from 'rxjs';
 import { FleaMarketService } from '../service/flea-market.service';
 import { LocalSearchService } from '../service/local-search.service';
@@ -20,6 +21,17 @@ import { playTimeText } from '../util/game-format';
 
 /** Rows drawn at first and per "load more" (10,000+ listings would be slow to draw at once). */
 const PAGE = 40;
+
+/** The page's scroll offset, also while a sheet pins it (body position: fixed; top: -offset). */
+function pageScrollY(): number {
+  const body = document.body;
+  return body.style.position === 'fixed' ? Math.max(0, -parseFloat(body.style.top || '0')) : window.scrollY;
+}
+/** Runs fn once no sheet pins the page (a closing sheet restores the old offset when it lets go). */
+function whenPageFree(fn: () => void, waited = 0): void {
+  if (document.body.style.position !== 'fixed' || waited > 1500) { fn(); return; }
+  setTimeout(() => whenPageFree(fn, waited + 50), 50);
+}
 
 /**
  * The BGG.CON Virtual Flea Market (Events → Exhibitors → Flea market; built 2026-12-16 from the
@@ -45,6 +57,8 @@ export class FleaMarketComponent implements OnDestroy {
   private localSearch = inject(LocalSearchService);
   private toast = inject(ToastService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private location = inject(Location);
 
   readonly priceChoices = PRICE_CHOICES;
   readonly conditionChoices = CONDITION_CHOICES;
@@ -65,9 +79,11 @@ export class FleaMarketComponent implements OnDestroy {
   private since = this.flea.newSince();
   now = signal(Date.now());
 
+  /** One seller's listings (the listing's "See all"); '' = everyone. Set from the address (?seller=). */
+  seller = signal('');
   private filters = computed<FleaFilters>(() => ({
     query: this.query(), mine: this.mine(), newOnly: this.newOnly(), saved: this.savedOnly(), price: this.price(),
-    cond: this.cond(), sort: this.sort(), showGone: this.showGone(), bggId: this.flea.focusGame(),
+    cond: this.cond(), sort: this.sort(), showGone: this.showGone(), bggId: this.flea.focusGame(), seller: this.seller(),
   }));
   results = computed(() => {
     const all = this.flea.listings();
@@ -86,13 +102,17 @@ export class FleaMarketComponent implements OnDestroy {
   });
   shown = signal(PAGE);
   visible = computed(() => (this.results() || []).slice(0, this.shown()));
-  /** A new search or filter starts again from the top. */
-  private resetPaging = effect(() => { this.filters(); untracked(() => this.shown.set(PAGE)); });
+  /** A new search or filter starts again from the top (except when coming back from a seller). */
+  private keepPaging = false;
+  private resetPaging = effect(() => {
+    this.filters();
+    untracked(() => { if (this.keepPaging) this.keepPaging = false; else this.shown.set(PAGE); });
+  });
   focusName = computed(() => {
     const id = this.flea.focusGame();
     return id ? (this.flea.listings() || []).find(l => l.bggId === id)?.name ?? 'this game' : '';
   });
-  anyFilter = computed(() => !!(this.query() || this.mine() || this.newOnly() || this.savedOnly() || this.price() || this.cond() || this.flea.focusGame()));
+  anyFilter = computed(() => !!(this.query() || this.mine() || this.newOnly() || this.savedOnly() || this.price() || this.cond() || this.flea.focusGame() || this.seller()));
 
   /** The handover card: "Thu 7–8 PM · Reunion EFGH", or that it's over. */
   handover = computed(() => {
@@ -113,7 +133,64 @@ export class FleaMarketComponent implements OnDestroy {
 
   constructor() {
     this.flea.load();
+    // The seller view is a step in the browser's history (?seller=name), so the in-app Back, the
+    // iPhone back swipe and the browser's back button all return to the full list the same way.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      const name = params.get('seller') || '';
+      if (name === this.seller()) return;
+      if (name) this.enterSeller(name); else this.leaveSeller();
+    });
   }
+
+  // ---------- One seller's listings (owner's request, 2026-12-17) ----------
+
+  /** Where the person was before "See all": filters, how many rows were drawn, scroll position. */
+  private before: { query: string; mine: boolean; newOnly: boolean; saved: boolean; price: FleaPrice; cond: FleaCondition; sort: FleaSort;
+    showGone: boolean; focusGame: number; shown: number; scrollY: number } | null = null;
+
+  /** The listing's "See all": remember the place, then step into the seller's listings. */
+  showSeller(seller: string): void {
+    // Read before closing the sheet: while a sheet is open the page is pinned (SheetComponent, for
+    // iPhone Safari) and window.scrollY reads 0; the real offset is the pinned body's top.
+    const scrollY = pageScrollY();
+    this.open.set(null);
+    this.before = {
+      query: this.query(), mine: this.mine(), newOnly: this.newOnly(), saved: this.savedOnly(), price: this.price(), cond: this.cond(),
+      sort: this.sort(), showGone: this.showGone(), focusGame: this.flea.focusGame(), shown: this.shown(), scrollY,
+    };
+    this.router.navigate([], { relativeTo: this.route, queryParams: { seller }, queryParamsHandling: 'merge' });
+  }
+
+  private enterSeller(name: string): void {
+    // A fresh list for the seller: other filters off (they're restored on the way back).
+    this.query.set(''); this.mine.set(false); this.newOnly.set(false); this.savedOnly.set(false);
+    this.price.set(''); this.cond.set(''); this.flea.focusGame.set(0);
+    this.seller.set(name);
+    // To the top once the sheet has let go of the page (it puts the old offset back when it closes).
+    whenPageFree(() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }));
+  }
+
+  private leaveSeller(): void {
+    this.seller.set('');
+    const b = this.before;
+    this.before = null;
+    if (!b) return;
+    this.keepPaging = true;
+    this.query.set(b.query); this.mine.set(b.mine); this.newOnly.set(b.newOnly); this.savedOnly.set(b.saved);
+    this.price.set(b.price); this.cond.set(b.cond); this.sort.set(b.sort); this.showGone.set(b.showGone); this.flea.focusGame.set(b.focusGame);
+    this.shown.set(b.shown);
+    // Back to the same spot once the rows are drawn again (twice: the first frame may be early).
+    const go = () => window.scrollTo({ top: b.scrollY, behavior: 'instant' as ScrollBehavior });
+    whenPageFree(() => { requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 250); });
+  }
+
+  /** The banner's Back: the same as the phone's back (one step in history), else just leave. */
+  backFromSeller(): void {
+    if (this.before) this.location.back();
+    else this.router.navigate([], { relativeTo: this.route, queryParams: { seller: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+  /** "119": how many of the seller's items match (for the banner). */
+  sellerViewCount = computed(() => (this.results()?.length ?? 0).toLocaleString());
 
   ngOnDestroy(): void {
     this.flea.markSeen();
@@ -193,11 +270,6 @@ export class FleaMarketComponent implements OnDestroy {
     return days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 30 ? `${days} days ago` : new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
-  showSeller(seller: string): void {
-    this.open.set(null);
-    this.clearFilters();
-    this.query.set(seller);
-  }
   openInLibrary(id: string): void {
     this.open.set(null);
     this.router.navigate(['/library'], { queryParams: { game: id } });

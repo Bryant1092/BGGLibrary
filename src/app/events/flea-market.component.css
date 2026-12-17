@@ -96,3 +96,9 @@
 .fm-env > bl-icon { color: var(--bl-accent-text); }
 .fm-env-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .fm-env-text strong { font-size: 16px; } .fm-env-text small { font-size: 14px; color: var(--bl-muted); }
+
+/* One seller's listings (2026-12-17): a clear "where am I" bar with Back, like an iOS navigation bar. */
+.fm-seller-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 4px; border-radius: 14px; background: var(--bl-accent-soft); color: var(--bl-text); min-height: 52px; }
+.fm-back { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 6px; border: 0; border-radius: 12px; background: transparent;
+  color: var(--bl-accent-text); font-size: 16px; font-weight: 700; }
+.fm-seller-text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }

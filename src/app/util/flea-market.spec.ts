@@ -15,7 +15,7 @@ describe('flea market', () => {
     ],
   };
   const all = listingsFrom(file);
-  const base: FleaFilters = { query: '', mine: false, newOnly: false, saved: false, price: '', cond: '', sort: 'new', showGone: false, bggId: 0 };
+  const base: FleaFilters = { query: '', mine: false, newOnly: false, saved: false, price: '', cond: '', sort: 'new', showGone: false, bggId: 0, seller: '' };
   const ctx = { myBggIds: new Set([254708]), saved: new Set([4]), seenAt: 1790850000 * 1000 };
   const ids = (f: Partial<FleaFilters>) => filterListings(all, { ...base, ...f }, ctx).map(l => l.id);
 
@@ -51,6 +51,7 @@ describe('flea market', () => {
     expect(ids({ bggId: 318084 })).toEqual([6, 1]);
     expect(ids({ query: 'furnace' })).toEqual([6, 1]);
     expect(ids({ query: 'carl' })).toEqual([2]);
+    expect(ids({ seller: 'dlandrum' })).toEqual([1], 'one seller (exact name, not a search)');
   });
 
   it('sorts by price with unpriced listings last, and by name', () => {

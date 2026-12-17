@@ -1,5 +1,16 @@
+<!--
+  One seller's listings (the listing's "See all", 2026-12-17): says whose listings these are, with
+  Back to the full list where you were (also the phone's back swipe: the view is a history step).
+-->
+@if (seller()) {
+  <div class="fm-seller-bar" role="status">
+    <button type="button" class="fm-back" (click)="backFromSeller()" aria-label="Back to all listings"><bl-icon name="chevronLeft" [size]="20" />Back</button>
+    <span class="fm-seller-text">Now seeing only <strong>{{ seller() }}</strong>'s items · {{ sellerViewCount() }}</span>
+  </div>
+}
+
 <!-- The handover: when and where games change hands (from the list's rules, config/conventions.ts). -->
-@if (handover(); as h) {
+@if (!seller() && handover(); as h) {
   <div class="fm-info" [class.over]="h.over">
     <bl-icon name="tag" [size]="22" />
     <div class="fm-info-text">
@@ -66,7 +77,7 @@
 </div>
 
 <!-- The envelope planner, once anything is saved (FleaEnvelopesComponent). -->
-@if (envSummary(); as s) {
+@if (!seller() && envSummary(); as s) {
   <button type="button" class="fm-env" (click)="envelopesOpen.set(true)">
     <bl-icon name="envelope" [size]="22" />
     <span class="fm-env-text"><strong>Envelopes</strong><small>{{ s }}</small></span>
