@@ -1,0 +1,91 @@
+/*
+ * Flea market (2026-12-16). Rows reuse the Library row classes from styles.css (bl-row, bl-name,
+ * bl-status-line, bl-pill, bl-shelf, bl-meta): only what's new for listings is styled here, on the
+ * same sizes (status line 13 pt, facts 14 pt), so the two lists look like one app.
+ */
+:host { display: flex; flex-direction: column; gap: 12px; }
+
+/* The handover card. */
+.fm-info { display: flex; gap: 12px; align-items: center; padding: 10px 6px 10px 14px; border-radius: 14px; background: var(--bl-accent-soft); color: var(--bl-text); min-height: 44px; }
+.fm-info > bl-icon { color: var(--bl-accent-text); }
+.fm-info.over { background: var(--bl-field); }
+.fm-info.over > bl-icon { color: var(--bl-muted); }
+.fm-info-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fm-info-text strong { font-size: 15px; line-height: 20px; }
+.fm-info-text span { font-size: 13px; line-height: 18px; color: var(--bl-muted); }
+.fm-info-map { color: var(--bl-accent-text); }
+
+/* Filter chips scroll sideways, edge to edge like the Library's. */
+.fm-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.fm-chips::-webkit-scrollbar { display: none; }
+/* Price / Condition / Sort: a chip with the phone's own picker laid invisibly over it. */
+.fm-pick { position: relative; }
+.fm-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; /* 16 pt: iOS doesn't zoom */ cursor: pointer; }
+.fm-pick:focus-within { outline: 2px solid var(--bl-accent-text); outline-offset: 2px; }
+
+/* The list runs edge to edge like other lists (the page has 16 pt side padding). */
+.fm-list { margin: 0 -16px; }
+
+/* Price pill: in the "Available" pill's place and size; neutral so the name stays the lead. */
+.fm-pp { background: var(--bl-field); color: var(--bl-text); font-weight: 700; font-variant-numeric: tabular-nums; gap: 4px; }
+.fm-pp.auction { background: var(--bl-accent-soft); color: var(--bl-accent-text); }
+.fm-pp.gone, .fm-pp.ask { color: var(--bl-muted); font-weight: 600; }
+.fm-bid { display: inline-flex; align-items: center; gap: 3px; color: var(--bl-accent-text); font-weight: 600; }
+.fm-claimed { color: var(--bl-muted); font-weight: 600; }
+.fm-mine { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; background: var(--bl-accent-soft); color: var(--bl-accent-text); }
+.fm-gone app-thumb { opacity: .45; }
+.fm-gone .bl-name { color: var(--bl-muted); }
+/* Save: the round button + label every list row has, with "Save" for this one. */
+.fm-save::after { content: "Save"; }
+.fm-save.on::after { content: "Saved"; }
+
+.fm-skel { display: flex; gap: 12px; padding: 12px 16px; }
+.fm-skel-thumb { width: 52px; height: 52px; border-radius: 10px; flex: none; }
+.fm-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+.fm-skel-lines .bl-skel { height: 14px; } .fm-skel-lines .bl-skel:first-child { width: 70%; } .fm-skel-lines .bl-skel:last-child { width: 45%; }
+.fm-more { display: flex; justify-content: center; padding: 16px; }
+.fm-credit { margin: 8px 16px 24px; font-size: 13px; color: var(--bl-muted); text-align: center; }
+
+/* ---------- The opened listing ---------- */
+.fm-sheet { display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
+.fm-head { display: flex; gap: 14px; align-items: flex-start; }
+.fm-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fm-head h2 { margin: 0; font-size: 20px; line-height: 25px; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
+.fm-head-price { display: inline-flex; align-items: center; gap: 6px; font-size: 24px; line-height: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fm-head-price bl-icon { color: var(--bl-accent-text); }
+.fm-head-price.gone { color: var(--bl-muted); font-size: 18px; }
+.fm-head-sub { font-size: 14px; color: var(--bl-muted); }
+.fm-close { margin: -8px -10px 0 0; }
+.fm-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fm-tiles div { border-radius: 12px; padding: 10px 6px; background: var(--bl-field); text-align: center; min-width: 0; }
+.fm-tiles small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
+.fm-tiles b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.fm-card { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--bl-tonal); color: var(--bl-text); text-align: left; font-size: 15px; line-height: 20px; }
+.fm-card > bl-icon { color: var(--bl-accent-text); }
+.fm-card span { flex: 1; }
+.fm-seller { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--bl-hair); border-bottom: 1px solid var(--bl-hair); font-size: 15px; }
+.fm-seller > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.fm-seller strong { overflow-wrap: anywhere; }
+.fm-h { margin: 6px 0 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); display: flex; justify-content: space-between; gap: 8px; }
+.fm-h-note { font-weight: 600; letter-spacing: 0; text-transform: none; }
+.fm-desc { margin: 0; font-size: 15px; line-height: 21px; white-space: pre-line; overflow-wrap: anywhere; }
+.fm-muted { color: var(--bl-muted); }
+.fm-desc s, .fm-comment s { color: var(--bl-muted); }
+.fm-bidcard { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bl-accent-soft); font-size: 15px; }
+.fm-bidcard bl-icon { color: var(--bl-accent-text); }
+.fm-comment { padding: 10px 0; border-bottom: 1px solid var(--bl-hair); }
+.fm-comment-head { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.fm-comment-head strong { overflow-wrap: anywhere; }
+.fm-when { margin-left: auto; color: var(--bl-muted); flex: none; }
+.fm-comment p { margin: 2px 0 0; font-size: 15px; line-height: 21px; white-space: pre-line; overflow-wrap: anywhere; }
+.fm-badge { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: var(--bl-accent-soft); color: var(--bl-accent-text); }
+.fm-copy { display: flex; flex-wrap: wrap; gap: 8px; }
+.fm-note { margin: 0; font-size: 13px; color: var(--bl-muted); text-align: center; }
+
+/* Pinned bar, like the game pop-up's. */
+.action-bar { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px; margin: 0 -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bl-surface); border-top: 1px solid var(--bl-hair); box-shadow: 0 -6px 16px rgba(0, 0, 0, .06); }
+.action-bar .bl-btn { margin: 0; }
+.fm-save-btn { flex: none; padding: 0 18px; }
+.fm-save-btn.on { color: var(--bl-accent-text); border-color: var(--bl-accent-text); }
+.fm-bgg { flex: 1; text-decoration: none; }

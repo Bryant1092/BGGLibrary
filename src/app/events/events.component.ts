@@ -11,6 +11,8 @@ import { ConEvent, EventsService, Exhibitor, Prototype } from '../service/events
 import { MapRequest, MapService } from '../service/map.service';
 import { ToastService } from '../service/toast.service';
 import { IconComponent } from '../shared/icon.component';
+import { FleaMarketComponent } from './flea-market.component';
+import { FleaMarketService } from '../service/flea-market.service';
 import { UpNextComponent } from '../shared/up-next.component';
 import { OfflineBarComponent } from '../shared/offline-bar.component';
 import { SheetComponent } from '../shared/sheet.component';
@@ -35,12 +37,14 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 type EventsView = 'schedule' | 'exhibitors' | 'info';
+/** Exhibitors view: exhibitors, playtest prototypes, or the Virtual Flea Market (2026-12-16). */
+type ExhibitorMode = 'exhibitors' | 'playtest' | 'flea';
 
 /** Prototype stages in plain words (Tabletop.Events says "final_testing", "middling"…). */
 const STAGE_TEXT: Record<Prototype['stage'], string> = { final: 'Final testing', nearly: 'Nearly done', mid: 'Mid-design', early: 'Early idea' };
 
 /** Page choices kept while the app is open, so switching tabs doesn't reset them. */
-const pageState = { view: 'schedule' as EventsView, exhibitorMode: 'exhibitors' as 'exhibitors' | 'playtest', exhibitorQuery: '', day: '', query: '', hasSeats: true, starredOnly: false, types: [] as string[], showEarlier: false };
+const pageState = { view: 'schedule' as EventsView, exhibitorMode: 'exhibitors' as ExhibitorMode, exhibitorQuery: '', day: '', query: '', hasSeats: true, starredOnly: false, types: [] as string[], showEarlier: false };
 
 interface EventRow {
   event: ConEvent;
@@ -68,7 +72,7 @@ interface EventRow {
 @Component({
   selector: 'app-events',
   standalone: true,
-  imports: [IconComponent, SheetComponent, OfflineBarComponent, RichTextComponent, ConHtmlComponent, UpNextComponent],
+  imports: [IconComponent, SheetComponent, OfflineBarComponent, RichTextComponent, ConHtmlComponent, UpNextComponent, FleaMarketComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './events.component.html',
   styleUrl: './events.component.css',
@@ -350,7 +354,9 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadForView();
   }
 
-  setExhibitorMode(mode: 'exhibitors' | 'playtest'): void {
+  private flea = inject(FleaMarketService);
+
+  setExhibitorMode(mode: ExhibitorMode): void {
     this.exhibitorMode.set(mode);
     window.scrollTo(0, 0);
     this.loadForView();
@@ -367,6 +373,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
     const convention = this.convention();
     if (!convention) return;
     if (this.view() === 'exhibitors') {
+      if (this.exhibitorMode() === 'flea') return; // FleaMarketComponent loads its own list
       if (this.exhibitorMode() === 'playtest') this.service.loadPrototypes(convention);
       else this.service.loadExhibitors(convention);
     }
@@ -455,6 +462,14 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
         this.router.navigate([], { queryParams: { event: null }, queryParamsHandling: 'merge', replaceUrl: true });
         return;
       }
+      const fleaGame = Number(params.get('flea'));
+      if (fleaGame) {
+        this.flea.focusGame.set(fleaGame);
+        this.exhibitorMode.set('flea');
+        this.setView('exhibitors');
+        this.router.navigate([], { queryParams: { flea: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        return;
+      }
       if (params.get('view') !== 'info') return;
       this.setView('info');
       const id = params.get('post');
@@ -530,7 +545,13 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.refreshing.set(true);
     const minSpin = new Promise(r => setTimeout(r, 600));
     let text: string;
-    if (this.view() === 'info') {
+    if (this.view() === 'exhibitors' && this.exhibitorMode() === 'flea') {
+      const before = this.flea.index()?.savedAt;
+      this.flea.load(true);
+      await new Promise<void>(r => { const t = setInterval(() => { if (!this.flea.loading()) { clearInterval(t); r(); } }, 100); });
+      text = this.flea.error() ? "Couldn't check the flea market. Check your connection."
+        : this.flea.index()?.savedAt !== before ? 'Flea market updated' : 'The flea market is up to date';
+    } else if (this.view() === 'info') {
       const before = this.info.unreadCount();
       this.info.loadPages(true);
       const ok = await this.info.checkNews();

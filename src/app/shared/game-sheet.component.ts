@@ -18,6 +18,8 @@ import { MapService } from '../service/map.service';
 import { DeskActivity } from '../service/desk-activity.service';
 import { PlayHistoryService } from '../service/play-history.service';
 import { TimeEstimate } from '../util/play-estimate';
+import { FleaMarketService } from '../service/flea-market.service';
+import { inSeason, money } from '../util/flea-market';
 import { IconComponent } from './icon.component';
 import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
@@ -85,6 +87,13 @@ const LONG_TITLE = 30;
     .tile-btn { border: 0; font: inherit; cursor: pointer; }
     .tile-link { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; }
     .cond.quiet { border: 0; padding: 0 2px; }
+    /* Flea market card (2026-12-16): a whole-card button, tonal like the other "good to know" cards. */
+    .flea-card { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 14px; border: 0; border-radius: 14px;
+      background: var(--bl-tonal); color: var(--bl-text); text-align: left; font-size: 15px; line-height: 20px; }
+    .flea-card > bl-icon { color: var(--bl-accent-text); }
+    .flea-card > span:nth-of-type(1) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .flea-card small { font-size: 14px; color: var(--bl-muted); }
+    .flea-see { color: var(--bl-accent-text); font-weight: 700; }
     /* Pinned to the sheet's bottom edge. The sheet's own bottom padding moves into the bar
        (styles.css, .bl-sheet:has(.action-bar)): iPhone Safari keeps sticky items clear of the
        scroller's padding, so with it the bar floated ~60pt up with rows showing below (2026-11-20). */
@@ -373,6 +382,19 @@ const LONG_TITLE = 30;
             }
           </div>
         </div>
+      }
+
+      <!--
+        For sale at the BGG.CON Virtual Flea Market (2026-12-16): shown on any game someone is
+        selling while the list is current, so people see it on games they already care about.
+      -->
+      @if (fleaSale(); as f) {
+        <button type="button" class="flea-card" (click)="openFlea()">
+          <bl-icon name="tag" [size]="20" />
+          <span><strong>For sale at the flea market</strong>
+            <small>{{ f.count }} {{ f.count === 1 ? 'listing' : 'listings' }}{{ f.from ? ', from ' + f.from : '' }}{{ f.when ? ' · pick up ' + f.when : '' }}</small></span>
+          <span class="flea-see">See</span>
+        </button>
       }
 
       <!--
@@ -895,6 +917,24 @@ export class GameSheetComponent {
   minutes = computed(() => minutesText(this.game()));
   /** "90–120m" in the narrow tile; "3–6 hr" from 2 hours up (minutesText). */
   tileMinutes = computed(() => this.minutes().replace(' min', 'm'));
+  private flea = inject(FleaMarketService);
+  private fleaRouter = inject(Router);
+  /** Starts loading the flea market list when a game opens, only during flea season. */
+  private fleaLoad = effect(() => { if (this.game()?.bgg_id) untracked(() => this.flea.loadIfInSeason()); });
+  /** "2 listings, from $18 · pick up Thu 7–8 PM" when someone is selling this game. */
+  fleaSale = computed(() => {
+    const id = Number(this.game()?.bgg_id);
+    const listings = id ? this.flea.byBgg().get(id) : undefined;
+    const x = this.flea.exchange();
+    if (!listings?.length || !inSeason(x, this.now())) return null;
+    const prices = listings.map(l => l.kind === 'a' ? Math.max(l.price, l.bid) : l.price).filter(p => p > 0);
+    const day = x ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short' }).format(x.start) : '';
+    const when = x && x.end > this.now() ? `${day} ${formatLibraryTime(x.start, x.start).replace(/ (AM|PM)$/, '')}–${formatLibraryTime(x.end, x.start)}` : '';
+    return { count: listings.length, from: prices.length ? money(Math.min(...prices)) : '', when };
+  });
+  openFlea(): void {
+    this.fleaRouter.navigate(['/events'], { queryParams: { flea: this.game()?.bgg_id } });
+  }
   private playHistory = inject(PlayHistoryService);
   /** Typical time out / on the shelf (null until the history files load). */
   playEstimate = computed(() => this.playHistory.estimateFor(this.game()));

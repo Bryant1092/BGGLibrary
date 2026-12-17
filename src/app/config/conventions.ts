@@ -48,6 +48,18 @@ export interface Convention {
   exhibitHallClose?: Record<string, string>;
 }
 
+/**
+ * BGG.CON Virtual Flea Markets (2026-12-16), by BGG GeekList number (boardgamegeek.com/geeklist/<id>/…):
+ * the hour games change hands, from each list's rules (1.2 Date & Location), Dallas time. Kept
+ * apart from CONVENTIONS on purpose: that list is rebuilt from Tabletop.Events at start-up
+ * (convention-sync.ts) and drops older cons, but a list's handover never changes. The list itself
+ * is downloaded by the BGG ratings workflow (flea_ids) into public/flea/. Add each con's list here.
+ */
+export const FLEA_MARKETS: Record<number, { con: string; date: string; start: string; end: string; room: string }> = {
+  // "Held in Reunion EFGH Thursday evening (6p-7p VFM Seller Setup, 7p-8p VFM)".
+  383945: { con: 'BGG.CON 2026', date: '2026-11-19', start: '19:00', end: '20:00', room: 'Reunion EFGH' },
+};
+
 export const CONVENTIONS: Convention[] = [
   {
     name: 'BGG.CON 2026',

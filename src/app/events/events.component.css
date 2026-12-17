@@ -134,3 +134,8 @@ button.hours-row:active { background: var(--bl-hair); }
 .food-detail { font-size: 14px; line-height: 19px; }
 .food-actions { display: flex; flex-wrap: wrap; gap: 0 16px; margin: -6px 0 -10px -2px; }
 .food-actions a { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+
+/* Exhibitors | Playtest | Flea market (2026-12-16): each label on one line; 14 pt on the narrowest
+   iPhones (320 pt), where "Flea market" otherwise wrapped onto two lines. */
+.ev-controls .bl-view-switch button { white-space: nowrap; padding: 0 4px; }
+@media (max-width: 350px) { .ev-controls .bl-view-switch button { font-size: 14px; } }

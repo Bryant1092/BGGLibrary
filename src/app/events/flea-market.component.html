@@ -1,0 +1,208 @@
+<!-- The handover: when and where games change hands (from the list's rules, config/conventions.ts). -->
+@if (handover(); as h) {
+  <div class="fm-info" [class.over]="h.over">
+    <bl-icon name="tag" [size]="22" />
+    <div class="fm-info-text">
+      <strong>{{ h.over ? h.title : 'Pick up ' + h.when }}</strong>
+      <span>{{ h.over ? 'Handover was ' + h.when + ' · prices stay here for reference' : 'Buy on BGG, then pay and pick up in ' + h.room }}</span>
+    </div>
+    @if (mapRequest() && !h.over) {
+      <button type="button" class="bl-icon-btn fm-info-map" (click)="showMap()" [attr.aria-label]="'Show ' + h.room + ' on the map'"><bl-icon name="map" /></button>
+    }
+  </div>
+}
+
+<div class="bl-search" role="search">
+  <label class="visually-hidden" for="flea-search">Search games or sellers</label>
+  <bl-icon name="search" />
+  <input #q id="flea-search" type="search" placeholder="Search games or sellers" autocomplete="off" enterkeyhint="search"
+         [value]="query()" (input)="query.set(q.value)" (keydown.enter)="q.blur()">
+  @if (query()) {
+    <button type="button" class="bl-icon-btn" aria-label="Clear search" (click)="query.set(''); q.focus()"><bl-icon name="close" [size]="18" /></button>
+  }
+</div>
+
+<!-- Filters: on/off chips, then the phone's own pickers for price, condition and order. Scrolls sideways. -->
+<div class="fm-chips" role="group" aria-label="Filters">
+  @if (focusName()) {
+    <button type="button" class="bl-chip on" (click)="flea.focusGame.set(0)" [attr.aria-label]="'Showing only ' + focusName() + '. Show all'">
+      {{ focusName() }} <bl-icon name="close" [size]="16" />
+    </button>
+  }
+  <button type="button" class="bl-chip" [class.on]="mine()" [attr.aria-pressed]="mine()" (click)="mine.set(!mine())">On my lists · {{ counts().mine }}</button>
+  <button type="button" class="bl-chip" [class.on]="newOnly()" [attr.aria-pressed]="newOnly()" (click)="newOnly.set(!newOnly())">New · {{ counts().fresh }}</button>
+  <button type="button" class="bl-chip" [class.on]="savedOnly()" [attr.aria-pressed]="savedOnly()" (click)="savedOnly.set(!savedOnly())">
+    <bl-icon name="bookmark" [size]="16" /> Saved · {{ counts().saved }}
+  </button>
+  <label class="bl-chip fm-pick" [class.on]="!!price()">
+    <span>{{ price() ? priceLabel() : 'Price' }}</span><bl-icon name="chevronDown" [size]="16" />
+    <select aria-label="Price" [value]="price()" (change)="price.set($any($event.target).value)">
+      @for (c of priceChoices; track c.value) { <option [value]="c.value" [selected]="c.value === price()">{{ c.label }}</option> }
+    </select>
+  </label>
+  <label class="bl-chip fm-pick" [class.on]="!!cond()">
+    <span>{{ cond() ? condLabel() : 'Condition' }}</span><bl-icon name="chevronDown" [size]="16" />
+    <select aria-label="Condition" [value]="cond()" (change)="cond.set($any($event.target).value)">
+      @for (c of conditionChoices; track c.value) { <option [value]="c.value" [selected]="c.value === cond()">{{ c.label }}</option> }
+    </select>
+  </label>
+  <label class="bl-chip fm-pick">
+    <bl-icon name="sort" [size]="16" /><span>{{ sortLabel() }}</span>
+    <select aria-label="Sort" [value]="sort()" (change)="sort.set($any($event.target).value)">
+      @for (c of sortChoices; track c.value) { <option [value]="c.value" [selected]="c.value === sort()">{{ c.label }}</option> }
+    </select>
+  </label>
+  <button type="button" class="bl-chip" [class.on]="showGone()" [attr.aria-pressed]="showGone()" (click)="showGone.set(!showGone())">Show sold</button>
+</div>
+
+<div class="bl-subrow" aria-live="polite">
+  <span>
+    @if (results(); as r) {
+      @if (anyFilter()) { {{ r.length.toLocaleString() }} of {{ counts().forSale.toLocaleString() }} for sale }
+      @else { {{ counts().forSale.toLocaleString() }} for sale }
+    } @else { Flea market }
+  </span>
+  <span>{{ updated() }}</span>
+</div>
+
+<!-- The listings: Library row layout (A). -->
+<div class="fm-list">
+  @if (flea.listings() === null && flea.error()) {
+    <div class="bl-empty">
+      <p class="title">{{ isOffline() ? "The flea market isn't saved on this phone yet" : "Couldn't load the flea market" }}</p>
+      <p>{{ isOffline() ? 'Open it once with a connection and it stays for offline use.' : 'Check the connection and try again.' }}</p>
+      <button type="button" class="bl-btn" (click)="flea.load(true)">Try again</button>
+    </div>
+  } @else if (flea.listings() === null) {
+    @for (n of [1, 2, 3, 4, 5]; track n) {
+      <div class="bl-row fm-skel" aria-hidden="true"><span class="bl-skel fm-skel-thumb"></span><span class="fm-skel-lines"><span class="bl-skel"></span><span class="bl-skel"></span><span class="bl-skel"></span></span></div>
+    }
+  } @else {
+    @for (l of visible(); track l.id) {
+      <div class="bl-row bl-row-float" [class.fm-gone]="gone(l)">
+        <button type="button" class="bl-row-main" (click)="open.set(l)" [attr.aria-label]="rowLabel(l)">
+          <app-thumb [src]="l.thumb" [name]="l.name" />
+          <span class="bl-row-text">
+            <span aria-hidden="true" class="bl-float-gap"></span>
+            <span class="bl-name">{{ l.name }}</span>
+            <span class="bl-status-line">
+              <span class="bl-pill fm-pp" [class]="'bl-pill fm-pp ' + pill(l).tone">
+                @if (pill(l).tone === 'auction') { <bl-icon name="gavel" [size]="14" /> }{{ pill(l).text }}
+              </span>
+              @if (!gone(l)) {
+                @if (l.cond) { <span class="bl-shelf">{{ l.cond }}</span> }
+                @if (l.bid && l.kind !== 'a') { <span class="fm-bid"><bl-icon name="gavel" [size]="13" />Bid {{ money(l.bid) }}</span> }
+                @if (l.claimed) { <span class="fm-claimed">Claimed?</span> }
+              }
+            </span>
+            <span class="bl-meta">
+              <span><bl-icon name="user" [size]="15" /><span class="visually-hidden">Seller</span>{{ l.seller }}</span>
+              <span><bl-icon name="chat" [size]="15" /><span class="visually-hidden">Comments</span>{{ l.comments }}</span>
+              @if (l.rating) { <span class="bl-bgg-meta"><bl-icon name="starFilled" [size]="14" /><span class="visually-hidden">BoardGameGeek rating</span>{{ l.rating }}</span> }
+              @if (weight(l); as w) { <span [class]="'bl-weight ' + w.band"><bl-icon name="weight" [size]="15" /><span class="visually-hidden">Weight</span>{{ w.text }}</span> }
+            </span>
+            @if (onMine(l) || isNew(l)) {
+              <span class="bl-row-extra">
+                @if (onMine(l)) { <span class="tag fm-mine">On your lists</span> }
+                @if (isNew(l)) { <span class="bl-new-tag">NEW</span> }
+              </span>
+            }
+          </span>
+        </button>
+        <button type="button" class="bl-add fm-save" [class.on]="isSaved(l)" [attr.aria-pressed]="isSaved(l)" [attr.aria-label]="(isSaved(l) ? 'Saved: ' : 'Save ') + l.name" (click)="toggleSave(l)">
+          <bl-icon [name]="isSaved(l) ? 'bookmarkFilled' : 'bookmark'" />
+        </button>
+      </div>
+    } @empty {
+      <div class="bl-empty">
+        <p class="title">{{ savedOnly() && !counts().saved ? 'Nothing saved yet' : 'No listings match' }}</p>
+        <p>{{ savedOnly() && !counts().saved ? 'Tap the bookmark on a listing to keep it here.' : 'Try fewer filters or another search.' }}</p>
+        @if (anyFilter()) { <button type="button" class="bl-btn" (click)="clearFilters()">Clear filters</button> }
+      </div>
+    }
+    @if ((results()?.length || 0) > shown()) {
+      <div class="fm-more" (blInView)="more()"><button type="button" class="bl-btn" (click)="more()">Show more</button></div>
+    }
+    <p class="fm-credit">Listings from BoardGameGeek's Virtual Flea Market list. Buying happens on BGG.</p>
+  }
+</div>
+
+<!-- A listing, opened. -->
+@if (open(); as l) {
+  <app-sheet [label]="l.name" (closed)="open.set(null)">
+    <div class="fm-sheet">
+      <div class="fm-head">
+        <app-thumb [src]="l.thumb" [name]="l.name" [size]="112" [radius]="14" [lazy]="false" />
+        <div class="fm-head-text">
+          <h2>{{ l.name }}</h2>
+          <div class="fm-head-price" [class.gone]="gone(l)">
+            @if (l.kind === 'a') { <bl-icon name="gavel" [size]="22" /> }{{ pill(l).text }}
+          </div>
+          <div class="fm-head-sub">
+            {{ l.kind === 'a' ? 'Auction' : l.kind === 'b' ? 'Buy it now' : 'Price not given' }}@if (l.cond) { · {{ l.cond }} }
+          </div>
+        </div>
+        <button type="button" class="bl-icon-btn fm-close" aria-label="Close" (click)="open.set(null)"><bl-icon name="close" [size]="22" /></button>
+      </div>
+
+      @if (l.bggId && (l.players[0] || l.rating)) {
+        <div class="fm-tiles">
+          <div><small>Players</small><b>{{ players(l) }}</b></div>
+          <div><small>Play time</small><b>{{ time(l) }}</b></div>
+          <div><small>BGG</small><b>@if (l.rating) { ★ {{ l.rating }} } @else { – }@if (weight(l); as w) { · {{ w.text }} }</b></div>
+        </div>
+      }
+
+      @if (libraryCopy(); as copy) {
+        <button type="button" class="fm-card" (click)="openInLibrary(copy.id)">
+          <bl-icon name="pin" [size]="20" />
+          <span><strong>In the con library, shelf {{ copy.shelf }}.</strong> Play it before you buy.</span>
+          <bl-icon name="chevronRight" [size]="18" />
+        </button>
+      }
+
+      <div class="fm-seller">
+        <span><bl-icon name="user" [size]="18" /> <strong>{{ l.seller }}</strong> · {{ sellerCount() }} for sale</span>
+        <button type="button" class="bl-link-btn" (click)="showSeller(l.seller)">See all</button>
+      </div>
+
+      <h3 class="fm-h">Seller's description</h3>
+      @if (details(); as d) {
+        <p class="fm-desc">@for (p of descParts(); track $index) { @if (p.struck) { <s>{{ p.text }}</s> } @else { {{ p.text }} } }</p>
+        @if (descLong()) { <button type="button" class="bl-link-btn" (click)="descOpen.set(!descOpen())">{{ descOpen() ? 'Less' : 'More' }}</button> }
+      } @else {
+        <p class="fm-desc fm-muted">Loading…</p>
+      }
+
+      <h3 class="fm-h">Comments · {{ l.comments }} <span class="fm-h-note">{{ updated() }}</span></h3>
+      @if (l.bid && !gone(l)) {
+        <div class="fm-bidcard"><bl-icon name="gavel" [size]="20" /><span><strong>Latest bid {{ money(l.bid) }}</strong>@if (l.kind === 'b' && l.price) { · Buy it now {{ money(l.price) }} }</span></div>
+      }
+      @if (details(); as d) {
+        @for (c of comments(); track $index) {
+          <div class="fm-comment">
+            <div class="fm-comment-head"><strong>{{ c.user }}</strong>@if (c.bySeller) { <span class="fm-badge">Seller</span> }<span class="fm-when">{{ when(c.at) }}</span></div>
+            <p>@for (p of c.parts; track $index) { @if (p.struck) { <s>{{ p.text }}</s> } @else { {{ p.text }} } }</p>
+          </div>
+        } @empty {
+          <p class="fm-desc fm-muted">No comments yet. Be the first on BGG.</p>
+        }
+      }
+      @if (copyChoices().length) {
+        <div class="fm-copy" role="group" aria-label="Copy a reply to paste on BGG">
+          @for (t of copyChoices(); track t) {
+            <button type="button" class="bl-chip" (click)="copy(t)"><bl-icon name="copy" [size]="16" /> Copy “{{ t }}”</button>
+          }
+        </div>
+      }
+      <p class="fm-note">To buy or bid, comment on the listing on BGG (signed in to your BGG account).</p>
+    </div>
+    <!-- Pinned to the sheet's bottom like the game pop-up's (styles.css: .bl-sheet:has(.action-bar)). -->
+    <div class="action-bar">
+      <button type="button" class="bl-btn secondary fm-save-btn" [class.on]="isSaved(l)" [attr.aria-pressed]="isSaved(l)" (click)="toggleSave(l)">
+        <bl-icon [name]="isSaved(l) ? 'bookmarkFilled' : 'bookmark'" /> {{ isSaved(l) ? 'Saved' : 'Save' }}
+      </button>
+      <a class="bl-btn fm-bgg" [href]="url()" target="_blank" rel="noopener"><bl-icon name="chat" /> Comment on BGG</a>
+    </div>
+  </app-sheet>
+}

@@ -57,6 +57,11 @@ export function dallasTimeKey(ms: number): string {
   return `${String(w.h).padStart(2, '0')}:${String(w.mi).padStart(2, '0')}`;
 }
 
+/** The instant of a Dallas date ("2026-11-19") and time ("19:00"), e.g. the flea market handover. */
+export function dallasInstant(date: string, time: string): number {
+  return dayInstant({ date, open: time, close: time }, time);
+}
+
 function dayInstant(day: LibraryDay, time: string): number {
   const [y, m, d] = day.date.split('-').map(Number);
   const [h, mi] = time.split(':').map(Number);

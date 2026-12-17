@@ -1,0 +1,80 @@
+import { FleaFilters, FleaListFile, filterListings, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts } from './flea-market';
+
+// BGG.CON Virtual Flea Market helpers (2026-12-16), on listings shaped like the 2026 list.
+describe('flea market', () => {
+  const file: FleaListFile = {
+    listId: '383945',
+    games: { 318084: ['Furnace', '~a__small/img/x=/pic5934958.png', 7.4, 2.31, 2, 4, 30, 60], 254708: ['Roll Player Adventures', '', 8.1, 2.36, 1, 4, 90, 150] },
+    rows: [
+      [1, 318084, '', 20, 'b', 'Very good', 0, 13, 'dlandrum', 5, 1790831421],
+      [2, 254708, '', 60, 'a', '', 0, 75, 'cardboardcarl', 4, 1790900000],
+      [3, 318084, '', 15, 'b', 'Like new', 1, 0, 'heidi', 2, 1790800000],
+      [4, 0, 'Vizzles Series 11: Garden Party (jigsaw puzzle)', 1, 'b', 'New', 0, 0, 'wendy', 0, 1790700000],
+      [5, 254708, '', 0, '', '', 4, 0, 'sam', 0, 1790600000],
+      [6, 318084, '', 0, '', 'New, sealed', 2, 0, 'kev', 1, 1791000000],
+    ],
+  };
+  const all = listingsFrom(file);
+  const base: FleaFilters = { query: '', mine: false, newOnly: false, saved: false, price: '', cond: '', sort: 'new', showGone: false, bggId: 0 };
+  const ctx = { myBggIds: new Set([254708]), saved: new Set([4]), seenAt: 1790850000 * 1000 };
+  const ids = (f: Partial<FleaFilters>) => filterListings(all, { ...base, ...f }, ctx).map(l => l.id);
+
+  it('reads the compact rows: game names and covers stored once per game', () => {
+    expect(all[0].name).toBe('Furnace');
+    expect(all[0].thumb).toBe('https://cf.geekdo-images.com/a__small/img/x=/pic5934958.png');
+    expect(all[3].name).toContain('Vizzles');
+    expect(all[3].thumb).toBe('');
+    expect(all[2].sold).toBeTrue(); expect(all[4].removed).toBeTrue(); expect(all[5].claimed).toBeTrue();
+  });
+
+  it('price pill: price, auction with the highest bid, sold, removed, no price', () => {
+    expect(pricePill(all[0])).toEqual({ text: '$20', tone: 'price' });
+    expect(pricePill(all[1])).toEqual({ text: 'Bid $75+', tone: 'auction' });
+    expect(pricePill(all[2])).toEqual({ text: '$15 · Sold?', tone: 'gone' });
+    expect(pricePill(all[4]).text).toBe('Removed');
+    expect(pricePill(all[5])).toEqual({ text: 'Ask seller', tone: 'ask' });
+    expect(money(7.5)).toBe('$7.50');
+  });
+
+  it('hides sold and removed unless asked, then lists them last', () => {
+    expect(ids({})).toEqual([6, 2, 1, 4]);
+    expect(ids({ showGone: true }).slice(-2)).toEqual([3, 5]);
+  });
+
+  it('filters: my lists, new, saved, price, condition, one game, search by name or seller', () => {
+    expect(ids({ mine: true })).toEqual([2]);
+    expect(ids({ newOnly: true })).toEqual([6, 2]);
+    expect(ids({ saved: true })).toEqual([4]);
+    expect(ids({ price: 'u10' })).toEqual([4]);
+    expect(ids({ price: '50+' })).toEqual([2], 'an auction counts at its highest bid');
+    expect(ids({ cond: 'new' })).toEqual([6, 4]);
+    expect(ids({ bggId: 318084 })).toEqual([6, 1]);
+    expect(ids({ query: 'furnace' })).toEqual([6, 1]);
+    expect(ids({ query: 'carl' })).toEqual([2]);
+  });
+
+  it('sorts by price with unpriced listings last, and by name', () => {
+    expect(ids({ sort: 'low' })).toEqual([4, 1, 2, 6]);
+    expect(ids({ sort: 'high' })[0]).toBe(2);
+    expect(ids({ sort: 'az' })[0]).toBe(1);
+  });
+
+  it('shows crossed-out parts of a seller\'s text as crossed out', () => {
+    expect(struckParts('~~BIN: $30~~ BIN: $25')).toEqual([{ text: 'BIN: $30', struck: true }, { text: ' BIN: $25', struck: false }]);
+    expect(struckParts('plain')).toEqual([{ text: 'plain', struck: false }]);
+  });
+
+  it('flea season lasts until the day after the handover', () => {
+    const x = { start: Date.UTC(2026, 10, 20, 1), end: Date.UTC(2026, 10, 20, 2), room: 'Reunion EFGH' };
+    expect(inSeason(x, Date.UTC(2026, 10, 10))).toBeTrue();
+    expect(inSeason(x, Date.UTC(2026, 10, 20, 20))).toBeTrue();
+    expect(inSeason(x, Date.UTC(2026, 11, 17))).toBeFalse();
+    expect(inSeason(null, Date.UTC(2026, 10, 10))).toBeFalse();
+  });
+
+  it('suggests the next bid and links to the listing on BGG', () => {
+    expect(nextBid(all[0])).toBe(14);
+    expect(nextBid({ ...all[1], bid: 0 })).toBe(60);
+    expect(listingUrl('383945', 13268401)).toBe('https://boardgamegeek.com/geeklist/383945/item/13268401#item13268401');
+  });
+});

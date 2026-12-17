@@ -193,15 +193,19 @@
       Playtest: the HomeGrown designers' prototypes. Tabletop.Events lists them on a page few people
       find, so they sit next to the exhibitors here.
     -->
-    <div class="ev-controls" role="region" aria-label="Exhibitor and playtest filters">
-      <div class="bl-chips" role="radiogroup" aria-label="Show">
-        <button type="button" class="bl-chip" role="radio" [class.on]="exhibitorMode() === 'exhibitors'" [attr.aria-checked]="exhibitorMode() === 'exhibitors'" (click)="setExhibitorMode('exhibitors')">
-          Exhibitors @if (service.exhibitors()) { · {{ service.exhibitors()!.length }} }
-        </button>
-        <button type="button" class="bl-chip" role="radio" [class.on]="exhibitorMode() === 'playtest'" [attr.aria-checked]="exhibitorMode() === 'playtest'" (click)="setExhibitorMode('playtest')">
-          <bl-icon name="flask" [size]="16" /> Playtest @if (service.prototypes()) { · {{ service.prototypes()!.length }} }
-        </button>
+    <div class="ev-controls" role="region" aria-label="Exhibitor, playtest and flea market">
+      <!--
+        Three equal options (2026-12-16, with the Flea market): a third chip ran off the screen on
+        a 320 pt iPhone, and this is the switch My Lists uses. The counts moved to the line below.
+      -->
+      <div class="bl-view-switch" role="tablist" aria-label="Show">
+        <button type="button" role="tab" [attr.aria-selected]="exhibitorMode() === 'exhibitors'" (click)="setExhibitorMode('exhibitors')">Exhibitors</button>
+        <button type="button" role="tab" [attr.aria-selected]="exhibitorMode() === 'playtest'" (click)="setExhibitorMode('playtest')">Playtest</button>
+        <button type="button" role="tab" [attr.aria-selected]="exhibitorMode() === 'flea'" (click)="setExhibitorMode('flea')">Flea market</button>
       </div>
+      @if (exhibitorMode() === 'flea') {
+        <app-flea-market />
+      } @else {
       <div class="bl-search" role="search">
         <label class="visually-hidden" for="exhibitor-search">{{ exhibitorMode() === 'playtest' ? 'Search prototypes' : 'Search exhibitors' }}</label>
         <bl-icon name="search" />
@@ -216,7 +220,9 @@
       } @else {
         <div class="bl-subrow"><span>{{ prototypeRows().length }} prototypes · most interest first</span></div>
       }
+      }
     </div>
+    @if (exhibitorMode() !== 'flea') {
     <main>
       @if (exhibitorMode() === 'playtest') {
         <!-- Where they're played: a card at the top, since Tabletop.Events doesn't give a room per prototype. -->
@@ -292,6 +298,7 @@
         }
       }
     </main>
+    }
   } @else {
     <!--
       Info: BGG's news posts (also emailed to badge holders) and the convention's guide

@@ -61,6 +61,14 @@ const ICONS: Record<string, string> = {
   weight: '<circle cx="12" cy="5" r="3"/><path fill="currentColor" d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" fill="currentColor"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   bellOutline: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  // Flea market (2026-12-16). The gavel is solid (owner's examples): an outline read as a hammer
+  // at 15 pt. Tilted head, handle, and the block it strikes.
+  gavel: '<g fill="currentColor" stroke="none"><g transform="rotate(35 9.5 8.5)"><rect x="6.6" y="3" width="5.8" height="11" rx="1"/><rect x="5.6" y="2" width="7.8" height="2.6" rx="1.3"/><rect x="5.6" y="12.4" width="7.8" height="2.6" rx="1.3"/></g><rect x="4.4" y="18" width="7.4" height="1.8" rx=".9"/><path d="M2.8 22v-1.2a1.6 1.6 0 0 1 1.6-1.6h7.4a1.6 1.6 0 0 1 1.6 1.6V22z"/></g><path d="M11.2 10.2 20.6 15.4" stroke-width="3.2"/>',
+  tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  bookmarkFilled: '<path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   bellOff: '<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
 };
 
