@@ -1,4 +1,4 @@
-<div class="bl-page">
+<div class="bl-page" [class.bl-page-list]="split()">
   <header class="bl-header">
     <div class="bl-title-row">
       <img src="icons/icon-72x72.png" alt="" width="30" height="30">
@@ -143,12 +143,12 @@
             (.bl-row-open::after), so Notify can sit inside the row; Notify, Played and the rating line
             sit above it.
           -->
-          <div class="bl-row bl-row-float" style="padding-right: 8px" [class.has-rate]="!selecting() && (row.game.played || row.liked !== null || row.buy)"
+          <div class="bl-row bl-row-float" style="padding-right: 8px" [class.bl-row-on]="paneId() && paneId() === row.item?.id" [class.has-rate]="!selecting() && (row.game.played || row.liked !== null || row.buy)"
                [class.picked]="selecting() && picked().has(row.game.id!)">
             <!-- The whole row opens the game (in Select mode a tap picks the row instead): an invisible
                  button under the row's other buttons, labeled with the game's name. -->
             <button type="button" class="bl-row-open" (click)="selecting() ? togglePick(row.game.id!) : openGame(row)" [disabled]="!selecting() && !row.item"
-                    [attr.aria-label]="row.game.name" [attr.role]="selecting() ? 'checkbox' : null" [attr.aria-checked]="selecting() ? picked().has(row.game.id!) : null"></button>
+                    [attr.aria-label]="row.game.name" [attr.aria-current]="paneId() && paneId() === row.item?.id ? 'true' : null" [attr.role]="selecting() ? 'checkbox' : null" [attr.aria-checked]="selecting() ? picked().has(row.game.id!) : null"></button>
             <div class="bl-row-main">
               <!--
                 Box art first: at the shelf you're scanning for the box, so the picture is what you
@@ -318,6 +318,22 @@
     }
   </main>
 </div>
+
+<!-- iPad list-and-details layout (util/two-pane.ts): the chosen game's details beside the list. -->
+@if (split()) {
+  @if (paneOpen() && selectedGame(); as selected) {
+    <app-game-sheet [docked]="true" [game]="selected.item" [now]="now()" [listName]="selectedList()?.name" [inList]="true" [busy]="busy()"
+                    [watched]="watch.isWatched(selected.item.id)" (watchToggle)="toggleWatchItem(selected.item)"
+                    (listToggle)="removeSelected()" (closed)="paneOpen.set(false)">
+      <app-rating-controls [game]="selected.game" />
+    </app-game-sheet>
+  } @else {
+  <aside class="bl-pane-empty" aria-label="Game details">
+    <bl-icon name="box" [size]="40" />
+    <p>Pick a game to see its details here.</p>
+  </aside>
+  }
+}
 
 @switch (sheet()) {
   @case ('lists') {

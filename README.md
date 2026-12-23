@@ -150,6 +150,9 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   the pane was tapped); `util/scrolled.ts` `pageScrollTop`/`pageScrollTo` follow whichever scrolls,
   so back to top, the compact header and scroll memory still work. The docked pane drops its bottom
   padding when it has the pinned "Add to a list" bar, so nothing shows below the bar.
+  Step 6 done Dec 23: the same list-and-details split on **My Lists** (the "My lists" tab when signed
+  in with a list open; Friends' picks and Buy list stay one column, and the Select bar spans only
+  the list column) and **Alerts** (only when there are alerts; an empty page stays centered).
   **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
   scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
   only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than

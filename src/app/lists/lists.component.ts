@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { scrolledPast, scrollToTop } from '../util/scrolled';
+import { twoPane } from '../util/two-pane';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -83,6 +84,8 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy';
   // Select mode (pick several games to remove). Custom names on purpose: never .row / .card,
   // which Bootstrap styles app-wide.
   styles: `
+    /* iPad split view: the Select bar spans the list column only, not the details pane. */
+    .bl-page-list .select-bar { right: auto; width: var(--bl-list-w); }
     /* Filters on the left, Select / Done on the right, centered over the Played column (34px from the edge). */
     .list-tools { display: flex; align-items: flex-end; }
     .list-tools app-play-filters { flex: 1; min-width: 0; }
@@ -206,6 +209,22 @@ export class ListsComponent implements OnInit, OnDestroy {
 
   sheet = signal<ListSheet>(null);
   selectedGame = signal<{ game: Game; item: BggItem } | null>(null);
+  /**
+   * iPad list-and-details layout (util/two-pane.ts, as in the Library): on the "My lists" tab the
+   * chosen game's details sit in a pane beside the list instead of a pop-up. paneOpen = a game is
+   * showing there; turning or resizing the iPad moves it between the pane and the pop-up.
+   */
+  readonly twoPane = twoPane();
+  paneOpen = signal(false);
+  readonly split = computed(() => this.twoPane() && this.view() === 'lists' && !!this.uid() && !!this.selectedList());
+  readonly paneId = computed(() => this.split() && this.paneOpen() ? this.selectedGame()?.item.id ?? null : null);
+  private readonly paneFollowsWidth = effect(() => {
+    const wide = this.split();
+    untracked(() => {
+      if (wide && this.sheet() === 'details') { this.sheet.set(null); this.paneOpen.set(true); }
+      else if (!wide && this.paneOpen()) { this.paneOpen.set(false); if (this.twoPane() === false && this.selectedGame()) this.sheet.set('details'); }
+    });
+  });
   busy = signal(false);
   formValue = signal('');
 
@@ -606,7 +625,7 @@ export class ListsComponent implements OnInit, OnDestroy {
       // Counts toward the Library's "Recently viewed" too.
       this.recent.add(row.item);
       this.selectedGame.set({ game: row.game, item: row.item });
-      this.sheet.set('details');
+      if (this.split()) this.paneOpen.set(true); else this.sheet.set('details');
     }
   }
 
@@ -714,6 +733,7 @@ export class ListsComponent implements OnInit, OnDestroy {
     this.busy.set(true);
     this.gameService.removeGamefromList(list.id, { id: selected.game.id }).then(() => {
       this.sheet.set(null);
+      this.paneOpen.set(false);
       this.toast.show({
         text: `Removed from ${list.name}`,
         actionLabel: 'Undo',

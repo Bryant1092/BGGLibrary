@@ -1,4 +1,5 @@
 import { scrollToTop } from '../util/scrolled';
+import { twoPane } from '../util/two-pane';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -47,7 +48,7 @@ const REFRESH_MS = 2 * 60_000;
   imports: [IconComponent, ThumbComponent, GameSheetComponent, OfflineBarComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="bl-page">
+    <div class="bl-page" [class.bl-page-list]="split()">
       <header class="bl-header">
         <div class="bl-title-row">
           <img src="icons/icon-72x72.png" alt="" width="30" height="30">
@@ -67,7 +68,8 @@ const REFRESH_MS = 2 * 60_000;
                 <div class="burst-head"><strong>{{ g.title }}</strong><span>{{ g.when }}</span></div>
               }
               @for (r of g.rows; track r.alert.id) {
-                <button type="button" class="row" [class.is-new]="r.isNew" (click)="open(r.alert)" [attr.aria-label]="label(r)">
+                <button type="button" class="row" [class.is-new]="r.isNew" [class.bl-row-on]="split() && selected()?.id === r.alert.gameId"
+                        [attr.aria-current]="split() && selected()?.id === r.alert.gameId ? 'true' : null" (click)="open(r.alert)" [attr.aria-label]="label(r)">
                   <span class="dot-slot">@if (r.isNew) { <span class="new-dot" aria-hidden="true"></span> }</span>
                   <app-thumb [src]="r.thumb" [name]="r.alert.name" [size]="44" [radius]="8" />
                   <span class="text">
@@ -95,12 +97,25 @@ const REFRESH_MS = 2 * 60_000;
       </main>
     </div>
 
+    <!-- iPad list-and-details layout (util/two-pane.ts): the game sits in a pane beside the alerts. -->
+    <!-- Separate blocks so turning or resizing the iPad swaps pane and pop-up cleanly. -->
     @if (selected(); as game) {
-      <app-game-sheet [game]="game" [now]="now()" [watched]="watch.isWatched(game.id)"
-                      (watchToggle)="toggleWatch(game)" (closed)="selected.set(null)" />
+      @if (split()) {
+        <app-game-sheet [docked]="true" [game]="game" [now]="now()" [watched]="watch.isWatched(game.id)"
+                        (watchToggle)="toggleWatch(game)" (closed)="selected.set(null)" />
+      } @else {
+        <app-game-sheet [game]="game" [now]="now()" [watched]="watch.isWatched(game.id)"
+                        (watchToggle)="toggleWatch(game)" (closed)="selected.set(null)" />
+      }
+    } @else if (split()) {
+      <aside class="bl-pane-empty" aria-label="Game details">
+        <bl-icon name="box" [size]="40" />
+        <p>Pick a game to see its details here.</p>
+      </aside>
     }
   `,
   styles: `
+    .row.bl-row-on { background: var(--bl-accent-soft); }
     .intro { margin: 0; padding: 12px 16px 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
     .row { display: grid; grid-template-columns: 10px 44px minmax(0, 1fr) minmax(108px, max-content); align-items: center; column-gap: 10px;
       width: 100%; min-height: 64px; padding: 8px 16px 8px 6px; border: 0; background: none; color: inherit; font: inherit;
@@ -145,6 +160,10 @@ export class AlertsComponent implements OnInit, OnDestroy {
 
   now = signal(Date.now());
   selected = signal<BggItem | null>(null);
+  /** iPad list-and-details layout (util/two-pane.ts). */
+  readonly twoPane = twoPane();
+  /** Side by side only when there are alerts to list (an empty page stays centered). */
+  readonly split = computed(() => this.twoPane() && this.sections().length > 0);
   /** Current Tabletop.Events record per game (null = couldn't load). */
   private live = signal(new Map<string, BggItem | null>());
   /** Alerts newer than this were new when you opened the tab (they keep their dot while you're here). */
