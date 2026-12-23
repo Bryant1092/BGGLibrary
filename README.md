@@ -153,6 +153,10 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   Step 6 done Dec 23: the same list-and-details split on **My Lists** (the "My lists" tab when signed
   in with a list open; Friends' picks and Buy list stay one column, and the Select bar spans only
   the list column) and **Alerts** (only when there are alerts; an empty page stays centered).
+  Fix (Dec 23, owner: My Lists scrolling felt jittery): `scrolledPast` no longer looks up the list
+  and its style on every scroll event; it only listens to the page or the `.bl-page-list` list,
+  reads the position from what scrolled, at most once per frame. Keep scroll handlers that light.
+  "Jump to Checked out" now scrolls the list in the split view too.
   **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
   scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
   only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than

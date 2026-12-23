@@ -26,13 +26,24 @@ export function pageScrollTo(top: number, behavior: ScrollBehavior = 'instant' a
 export function scrolledPast(px: number): Signal<boolean> {
   const value = signal(typeof window !== 'undefined' && window.scrollY > px);
   if (typeof window === 'undefined') return value;
-  const onScroll = () => {
-    const next = pageScrollTop() > px;
-    if (next !== value()) value.set(next);
+  // Kept light (owner, Dec 23: My Lists scrolling felt jittery on iPad): only the page or the iPad
+  // Library/My Lists list counts (not the details pane or sideways chip rows), the position comes
+  // straight from what scrolled, with no style lookups, and it's read at most once per frame.
+  let frame = 0;
+  const onScroll = (e: Event) => {
+    const t = e.target;
+    const isPage = t === document;
+    if (!isPage && !(t instanceof HTMLElement && t.classList.contains('bl-page-list'))) return;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const next = (isPage ? window.scrollY : (t as HTMLElement).scrollTop) > px;
+      if (next !== value()) value.set(next);
+    });
   };
-  // Capture: also hears the iPad Library list scrolling by itself (scroll events don't bubble).
+  // Capture: also hears the iPad list scrolling by itself (scroll events don't bubble).
   document.addEventListener('scroll', onScroll, { passive: true, capture: true });
-  inject(DestroyRef).onDestroy(() => document.removeEventListener('scroll', onScroll, { capture: true }));
+  inject(DestroyRef).onDestroy(() => { cancelAnimationFrame(frame); document.removeEventListener('scroll', onScroll, { capture: true }); });
   return value.asReadonly();
 }
 

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
-import { scrolledPast, scrollToTop } from '../util/scrolled';
+import { pageScrollTo, pageScrollTop, scrolledPast, scrollToTop } from '../util/scrolled';
 import { twoPane } from '../util/two-pane';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -350,7 +350,8 @@ export class ListsComponent implements OnInit, OnDestroy {
     const head = document.getElementById('list-sec-out');
     if (!head) return;
     const headerH = ((this.host.nativeElement as HTMLElement).querySelector('.bl-header') as HTMLElement | null)?.offsetHeight ?? 0;
-    window.scrollTo({ top: head.getBoundingClientRect().top + window.scrollY - headerH, behavior: 'smooth' });
+    // pageScroll*: on a wide iPad the list scrolls by itself, not the page (util/scrolled.ts).
+    pageScrollTo(head.getBoundingClientRect().top + pageScrollTop() - headerH, 'smooth');
   }
 
   /**
