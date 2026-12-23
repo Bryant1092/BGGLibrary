@@ -138,6 +138,11 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   Step 4 done Dec 23: at 840+ the tab bar becomes a 232-pt sidebar on the left (same places,
   badges and tap-to-top; stays visible while typing); `--bl-tabbar-h` is 0 there and
   `--bl-side-w` moves the page and full-width bars (My Lists' select bar) beside it.
+  **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
+  scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
+  only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than
+  10px (sampled 4px down). Keep `body::before` in `src/styles.css` (12px, page color) and keep
+  the sidebar the page color. Two earlier tries (0px and 4px strips) didn't work.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started
