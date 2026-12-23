@@ -702,6 +702,11 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 /* Email tables (hours, schedules) scroll sideways instead of widening the page. */
 .bl-con-html table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 15px; }
 .bl-con-html :where(td, th) { padding: 6px 10px; border: 1px solid var(--bl-hair); text-align: left; vertical-align: top; }
+/* Words stay whole in table cells (owner, Dec 23: in the iPad split view "Day" and "Badge Type" broke
+   one letter per line, because the page text may break anywhere). Columns are at least as wide as
+   their longest word and the table scrolls sideways when it doesn't fit. Headers stay on one line. */
+.bl-con-html :where(td, th) { overflow-wrap: normal; word-break: normal; min-width: 3.5em; }
+.bl-con-html th { white-space: nowrap; }
 
 /* ---------- Browse a shelf (ShelfListComponent) ---------- */
 .shelf-head { display: flex; align-items: center; gap: 12px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--bl-hair); }
