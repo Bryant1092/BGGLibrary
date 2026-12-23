@@ -167,6 +167,8 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   under the name on a card, on the right of a row; words, not color alone (WCAG 1.4.1). Nothing shows
   until the status is known (no "Checking…" on small cards). Status comes from ShelfService as they
   come on screen (`GameSheetComponent.availability`).
+- **Icon buttons next to each other** (Dec 23, 2026, owner's pick A): 44 pt each and 12 pt apart (the
+  game and event pop-ups' × and share). Targets want about 8 pt between them; at 4 they looked crowded.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started

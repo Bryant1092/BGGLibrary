@@ -80,7 +80,9 @@ const LONG_TITLE = 30;
     .head .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
     .head h2 { overflow-wrap: anywhere; }
     .head .bl-pill { align-self: flex-start; }
-    .head-actions { display: flex; flex-direction: column; gap: 4px; margin: -6px -10px 0 0; }
+    /* × above share, 12 pt apart (owner's pick A, Dec 23, 2026): both 44 pt; touch targets want about
+       8 pt between them, and at 4 the filled share circle crowded the ×. */
+    .head-actions { display: flex; flex-direction: column; gap: 12px; margin: -6px -10px 0 0; }
     .head-actions .share { color: var(--bl-on-tonal); background: var(--bl-tonal); }
     .note-box { display: flex; gap: 12px; align-items: center; border-radius: 12px; padding: 12px 14px; border: 1.5px solid var(--bl-control-border); }
     .note-box bl-icon { color: var(--bl-muted); }
