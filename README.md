@@ -122,70 +122,46 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   NEW · F, RACK · M (CARD RACK), NEW RACK · W (CARD RACK NEW). Short names because the full
   "CARD RACK NEW" plus a letter doesn't fit the 56 pt badge (measured). Screen readers hear the
   full name and the letter.
-- **iPad and wide windows: lay out by window width, never by device** (started Dec 23, 2026).
-  On iPad the app can be full screen or a resizable window beside other apps, and it isn't told
-  which (Apple HIG > Layout, Multitasking). Breakpoints (Google's window size classes): under 600
-  wide = phone layout; 600-839 = medium; 840+ = expanded. Every iPad rule also needs a window at
-  least 501 tall, so an iPhone on its side (about 844 x 390) keeps the phone layout. Same features
-  at every size; only the arrangement changes. Rules live in `src/styles.css` → "iPad and wider
-  windows"; SheetComponent uses the same test for its motion. Build order: (1) before/after
-  screenshots at 320 · 744 · 820 · 1032 · 1376, (2) base, (3) centered sheets, (4) sidebar at 840+,
-  (5) list and details side by side on Library, (6) My Lists, Alerts, (7) Events and map,
-  (8) keyboard shortcuts and 2-column grids, (9) wrap-up. Steps 1-3 done Dec 23: wider column
-  (720, then 800 at 840+), tab bar with icon beside label grouped in the middle, toasts as a
-  bottom-right card, sheets as a centered card that fades in, hover states for a trackpad.
-  iPhone screenshots were pixel-identical before and after.
-  Step 4 done Dec 23: at 840+ the tab bar becomes a 232-pt sidebar on the left (same places,
-  badges and tap-to-top; stays visible while typing); `--bl-tabbar-h` is 0 there and
-  `--bl-side-w` moves the page and full-width bars (My Lists' select bar) beside it.
-  Step 5 done Dec 23: **Library list and details side by side at 1000+ wide** (every iPad in
-  landscape; iPad Air / Pro 13" in portrait). Not 840: beside the 232-pt sidebar the details
-  would be about 250 wide. List keeps `--bl-list-w` (360-480), the game sheet fills the right as a
-  docked pane (`SheetComponent.docked`: no dimmed background, page lock, swipe or slide, not stacked
-  with pop-ups), the chosen row is highlighted, and an empty pane says "Pick a game". Filter pop-ups
-  still open over everything. Turning or resizing the iPad moves an open game between the pane
-  and the centered pop-up. Breakpoint in `util/two-pane.ts` and styles.css "List and details".
-  Fixes after testing on the owner's iPad (Dec 23): the list and the pane each scroll by themselves
-  and the page doesn't (with the page scrolling, iPadOS sent swipes over the pane to the list until
-  the pane was tapped); `util/scrolled.ts` `pageScrollTop`/`pageScrollTo` follow whichever scrolls,
-  so back to top, the compact header and scroll memory still work. The docked pane drops its bottom
-  padding when it has the pinned "Add to a list" bar, so nothing shows below the bar.
-  Step 6 done Dec 23: the same list-and-details split on **My Lists** (the "My lists" tab when signed
-  in with a list open; Friends' picks and Buy list stay one column, and the Select bar spans only
-  the list column) and **Alerts** (only when there are alerts; an empty page stays centered).
-  Fix (Dec 23, owner: My Lists scrolling felt jittery): `scrolledPast` no longer looks up the list
-  and its style on every scroll event; it only listens to the page or the `.bl-page-list` list,
-  reads the position from what scrolled, at most once per frame. Keep scroll handlers that light.
-  "Jump to Checked out" now scrolls the list in the split view too.
-  Step 7 done Dec 23: **Events** Schedule tab gets the same split (event details in the pane beside
-  the schedule; one shared `#eventBody` template for pane and pop-up). Exhibitors and Info stay one
-  column with pop-ups. The **map** stays full screen on purpose (it uses every point); only its color
-  key is a centered 560-pt card on iPad instead of stretching across the screen.
-  Then every Events tab (owner's OK, Dec 23): Exhibitors, Playtest, Info (news posts and guide pages)
-  and Flea market also show details in the pane. `EventsComponent.paneKind` picks which details the
-  pane shows (one shared `#…Body` template each for pane and pop-up); Flea market draws its own pane
-  (`FleaMarketComponent`). Switching tabs empties the pane. Tool pop-ups (event types, flea envelopes)
-  stay pop-ups.
-  Step 8 done Dec 23: **keyboard** (util/keyboard.ts, hooked in AppComponent): ⌘F / Ctrl+F puts the
-  cursor in the page's search box; ↑/↓ with details in the iPad pane open the previous/next row
-  (every row button in screen order, ROW_BUTTONS); Esc already closes the top pop-up or empties the
-  pane. Off while the map or a pop-up is open. Fixed with it: the Library's A-Z list
-  (LocalResultsComponent) now highlights the row in the pane too (`paneId` input). **Grids:** the
-  buy-list stores were already two columns; Account stays one column on purpose (two columns only
-  scattered the settings).
-  **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
-  scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
-  only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than
-  10px (sampled 4px down). Keep the `.bl-statusbar-band` div in `src/index.html` and its rule in
-  `src/styles.css` (real element, 12px, max z-index, invisible via `background-clip: text`, copied
-  from coder/coder#31027). Three earlier tries didn't work: 0px and 4px strips, then a
-  `body::before` pseudo-element.
-  **Confirmed fixed on the owner's iPad (Dec 23, 2026, iPadOS 26, Home Screen app).** For future
-  iPad builds: never remove or shrink the band, never turn it into a pseudo-element, and keep it
-  in `index.html`. A taller header does not help: on iPad the page starts below the clock bar and
-  iPadOS draws its own blur there from whatever scrolled up. If it ever comes back (a new iPadOS),
-  the fallback is to keep the header fixed and scroll only the list area, so nothing scrolls up
-  behind the clock.
+- **iPad and wide windows** (built Dec 23, 2026; checked at 15 sizes from 320 to 1376 wide, iPhone
+  screenshots pixel-identical before and after). The rules:
+  - **Lay out by window width, never by device.** On iPad the app can be full screen or a resizable
+    window beside other apps, and it isn't told which (Apple HIG > Layout, Multitasking). Every iPad
+    rule also needs a window at least 501 tall, so an iPhone on its side keeps the phone layout.
+    Same features at every size; only the arrangement changes.
+  - **Breakpoints** (Google's window size classes): under 600 = phone layout. 600+ = wider column
+    (720), tab bar with icon beside label, toasts as a bottom-right card, pop-ups as a centered card
+    that fades in. 840+ = left sidebar (232) instead of the tab bar, column 800. 1000+ = list and
+    details side by side (`util/two-pane.ts`): every iPad in landscape, iPad Air / Pro 13" in portrait.
+    Not at 840: beside the sidebar the details would be about 250 wide.
+  - **List and details:** the list keeps `--bl-list-w` (360-480); the details are the same sheet
+    content docked as a pane (`SheetComponent.docked`: no dimmed background, page lock, swipe or
+    slide, not stacked with pop-ups). One shared template per kind of details for pane and pop-up.
+    The chosen row is highlighted (`bl-row-on`, `aria-current`); an empty pane says "Pick a …".
+    Used on Library, My Lists (My lists tab with a list open), Alerts (when there are alerts) and
+    every Events tab (Events `paneKind`; Flea market draws its own pane). Tool pop-ups (filters,
+    event types, flea envelopes) stay pop-ups. Turning or resizing moves open details between pane
+    and pop-up; switching tabs empties the pane.
+  - **Scrolling in the split view:** the list and the pane each scroll by themselves and the page
+    doesn't (with the page scrolling, iPadOS sent swipes over the pane to the list until the pane was
+    tapped). Read and set scroll with `util/scrolled.ts` `pageScrollTop` / `pageScrollTo`, never
+    `window.scrollY` / `scrollTo`. Keep scroll handlers light: no DOM or style lookups per event, at
+    most once per frame (a heavier one made My Lists jittery).
+  - **iPad status bar:** in iOS/iPadOS 26 Home Screen apps the system blurs whatever scrolls under the
+    status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid only for a
+    `position: fixed` element at the top edge, 90%+ of the width and taller than 10px (sampled 4px
+    down). Keep the `.bl-statusbar-band` div in `src/index.html` and its rule in `src/styles.css`
+    (real element, 12px, max z-index, invisible via `background-clip: text`, from coder/coder#31027).
+    Confirmed on the owner's iPad. Never remove, shrink or turn it into a pseudo-element (0px, 4px
+    and `body::before` versions failed). A taller header doesn't help. If it ever breaks again, the
+    fallback is a fixed header with only the list area scrolling.
+  - **Keyboard** (`util/keyboard.ts`): ⌘F puts the cursor in the page's search box; ↑/↓ with
+    details in the pane open the previous / next row (`ROW_BUTTONS`, screen order); Esc closes the
+    top pop-up or empties the pane. Off while the map or a pop-up is open, or while typing.
+  - **Trackpad:** hover states on rows, chips, tabs and add buttons (`hover: hover` and `pointer: fine`).
+  - **Kept on purpose:** the map stays full screen (its key is a centered 560-pt card on iPad);
+    Account stays one column; the buy-list stores were already two columns.
+  - **Content tables** (con guide): words stay whole in cells and wide tables scroll sideways
+    (they broke one letter per line in the narrow pane).
 - **Status in small spaces** (Dec 23, 2026, owner's pick A): game cards and short rows inside a game's
   details (More like this, expansions, series) show the same Available / Out pill as the Library list,
   under the name on a card, on the right of a row; words, not color alone (WCAG 1.4.1). Nothing shows
