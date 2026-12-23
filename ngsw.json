@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798050409143,
+  "timestamp": 1798050913608,
   "index": "/BGGLibrary/index.html",
   "assetGroups": [
     {
@@ -26,9 +26,8 @@
         "/BGGLibrary/chunk-J257QHHQ.js",
         "/BGGLibrary/chunk-JB7BQZ3L.js",
         "/BGGLibrary/chunk-LWV2T3IE.js",
-        "/BGGLibrary/chunk-OEZOWDMD.js",
+        "/BGGLibrary/chunk-N5NTJ7OC.js",
         "/BGGLibrary/chunk-ON6JIYCI.js",
-        "/BGGLibrary/chunk-PRS52MEP.js",
         "/BGGLibrary/chunk-QNV2EZYW.js",
         "/BGGLibrary/chunk-RLIHDJKJ.js",
         "/BGGLibrary/chunk-RVOJ2ERW.js",
@@ -37,16 +36,17 @@
         "/BGGLibrary/chunk-UAA7EO3H.js",
         "/BGGLibrary/chunk-ULRHEDKG.js",
         "/BGGLibrary/chunk-USKHLI4F.js",
+        "/BGGLibrary/chunk-UXDEKAM3.js",
         "/BGGLibrary/chunk-UZFJH2FY.js",
         "/BGGLibrary/chunk-VHE3L2UY.js",
         "/BGGLibrary/chunk-XIW6SE2E.js",
         "/BGGLibrary/chunk-XZHZFG3Q.js",
         "/BGGLibrary/favicon.ico",
         "/BGGLibrary/index.html",
-        "/BGGLibrary/main-4X6G233T.js",
+        "/BGGLibrary/main-PE6RHPU6.js",
         "/BGGLibrary/manifest.webmanifest",
         "/BGGLibrary/polyfills-FFHMD2TL.js",
-        "/BGGLibrary/styles-2YN4OLM4.css"
+        "/BGGLibrary/styles-O5ZFKWDY.css"
       ],
       "patterns": []
     },
@@ -500,9 +500,8 @@
     "/BGGLibrary/chunk-J257QHHQ.js": "3672666ed52616206a1f8d0fd530639ac230e71e",
     "/BGGLibrary/chunk-JB7BQZ3L.js": "177d8e02372961d99343242f9982a8dfbeb3647d",
     "/BGGLibrary/chunk-LWV2T3IE.js": "4282b983378b66f056e8cca1444f81431b776e45",
-    "/BGGLibrary/chunk-OEZOWDMD.js": "2ec749bc093ce77bd8cbaedaf485db185d4f42da",
+    "/BGGLibrary/chunk-N5NTJ7OC.js": "48cae81d86b4058d86b34196abe1d03b5201bb84",
     "/BGGLibrary/chunk-ON6JIYCI.js": "53b02a3b3e5a90ca73f2f67aee25a57dd5bd1f0f",
-    "/BGGLibrary/chunk-PRS52MEP.js": "62346b40d749880cbe3a23762c8e90c2f878785d",
     "/BGGLibrary/chunk-QNV2EZYW.js": "5cd185a3f1a96f166bfc4fea5f823b0678a307d8",
     "/BGGLibrary/chunk-RLIHDJKJ.js": "75b1f58e03205f5cc5c911cced2338cc31d4bd0b",
     "/BGGLibrary/chunk-RVOJ2ERW.js": "b837d60884b303c963ca7e089b95361494ac50fa",
@@ -511,6 +510,7 @@
     "/BGGLibrary/chunk-UAA7EO3H.js": "a4ed10f85e4391695119a801db1c16967d43e866",
     "/BGGLibrary/chunk-ULRHEDKG.js": "3a1e9dc637ceb484ac82321f3ab8e96baf76d0cb",
     "/BGGLibrary/chunk-USKHLI4F.js": "13c25962739e1eb5b88b417435fda542b1f3b7ae",
+    "/BGGLibrary/chunk-UXDEKAM3.js": "8a1ddeefad7545567f8a584174d05c99568f1f98",
     "/BGGLibrary/chunk-UZFJH2FY.js": "c47ff2420a004f74028d77111395fa8346614ee3",
     "/BGGLibrary/chunk-VHE3L2UY.js": "047b92c13bc6b066a8778944ebbdea5be0dc97b1",
     "/BGGLibrary/chunk-XIW6SE2E.js": "59576353e4eb12aa039325d41670e695b41afa49",
@@ -563,8 +563,8 @@
     "/BGGLibrary/icons/icon-512x512.png": "d24a09790572ab7b9b1fba5e357411f0495c259b",
     "/BGGLibrary/icons/icon-72x72.png": "386e78d6dc23614566cd68c5fd03c720e3c10241",
     "/BGGLibrary/icons/icon-96x96.png": "370da15df6d29df497952d29078b3d6774993e15",
-    "/BGGLibrary/index.html": "60b45110f7a3dc10b2a68cbf582e75f86e80ec7e",
-    "/BGGLibrary/main-4X6G233T.js": "0dc3261f059f6b42d2ebb21e64b2a6c04b8ffe52",
+    "/BGGLibrary/index.html": "7d0576964d0ebb6faca65ab7d3cec0369be33bc4",
+    "/BGGLibrary/main-PE6RHPU6.js": "810199fef030b22f358539e24639dd540019a378",
     "/BGGLibrary/manifest.webmanifest": "02fd681aa859fb7e11b7fcdf99d3a14607b751db",
     "/BGGLibrary/maps/bggcon-2026/floor-atrium.svg": "efb882342e7ea0ce847b696cb2d328fe65c9233d",
     "/BGGLibrary/maps/bggcon-2026/floor-exhibition.svg": "323ed622757bdadfa11e9961e66f90b50905899b",
@@ -660,7 +660,7 @@
     "/BGGLibrary/shelves/x.json": "ca74323a899b2c5d3e88b95d2905c1cf3f2965e3",
     "/BGGLibrary/shelves/y.json": "6d855402a26c7314b3c72607574dacc30a7ed36c",
     "/BGGLibrary/shelves/z.json": "cf0a675f39992b006077e85a3ebff3146ff33889",
-    "/BGGLibrary/styles-2YN4OLM4.css": "3389f3de53cd199172b47d30a05ed573f0c996d2"
+    "/BGGLibrary/styles-O5ZFKWDY.css": "947449b881a9a4127986f0c21f73ea5580700734"
   },
   "navigationUrls": [
     {
