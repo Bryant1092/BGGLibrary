@@ -234,7 +234,7 @@
         or the Wi-Fi is slow; each row's status is still live. Falls back to the library search
         below when nothing matches here (e.g. a game added after the saved list was made).
       -->
-      <app-local-results [games]="localMatches()" [sort]="filters().sort" [availableOnly]="filters().availableOnly"
+      <app-local-results [games]="localMatches()" [paneId]="paneId()" [sort]="filters().sort" [availableOnly]="filters().availableOnly"
                          [players]="filters().players" [playTime]="filters().playTime" [now]="now()"
                          [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag" [minRating]="filters().minRating"
                          [listIds]="listGameIds()" [busyIds]="busyIds()" [listName]="signedIn() ? currentList()?.name : undefined"

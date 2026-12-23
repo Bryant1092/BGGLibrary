@@ -166,6 +166,13 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   pane shows (one shared `#…Body` template each for pane and pop-up); Flea market draws its own pane
   (`FleaMarketComponent`). Switching tabs empties the pane. Tool pop-ups (event types, flea envelopes)
   stay pop-ups.
+  Step 8 done Dec 23: **keyboard** (util/keyboard.ts, hooked in AppComponent): ⌘F / Ctrl+F puts the
+  cursor in the page's search box; ↑/↓ with details in the iPad pane open the previous/next row
+  (every row button in screen order, ROW_BUTTONS); Esc already closes the top pop-up or empties the
+  pane. Off while the map or a pop-up is open. Fixed with it: the Library's A-Z list
+  (LocalResultsComponent) now highlights the row in the pane too (`paneId` input). **Grids:** the
+  buy-list stores were already two columns; Account stays one column on purpose (two columns only
+  scattered the settings).
   **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
   scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
   only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than

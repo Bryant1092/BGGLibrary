@@ -1,5 +1,6 @@
 import { DeskActivity } from './service/desk-activity.service';
-import { ChangeDetectorRef, Component, DestroyRef, effect, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, effect, HostListener, inject, OnInit } from '@angular/core';
+import { handleShortcut } from './util/keyboard';
 import { NetworkHealth } from './service/network-health';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
@@ -40,6 +41,10 @@ import { UpdateBarComponent } from './shared/update-bar.component';
   templateUrl: './app.component.html',
 })
 export class AppComponent implements OnInit {
+  /** ⌘F and ↑/↓ for an iPad with a keyboard (util/keyboard.ts). */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(e: KeyboardEvent): void { handleShortcut(e); }
+
   private hideNavService = inject(HideNavService);
   private friends = inject(FriendsService);
   private firestoreConnection = inject(FirestoreConnection);

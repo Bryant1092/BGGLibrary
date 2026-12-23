@@ -42,8 +42,8 @@ const STATUS_ALL_MAX = 120;
   `,
   template: `
     @for (g of shown(); track g.id) {
-      <div class="bl-row bl-row-float" (blInView)="shelf.want(g.id)">
-        <button type="button" class="bl-row-main" (click)="openGame(g)">
+      <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === g.id" (blInView)="shelf.want(g.id)">
+        <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === g.id ? 'true' : null" (click)="openGame(g)">
           <app-thumb [src]="g.thumb" [name]="g.name" />
           <span class="bl-row-text">
             <!-- Floating-buttons row (layout C, styles.css .bl-row-float): this spacer is where the + sits. -->
@@ -127,6 +127,8 @@ export class LocalResultsComponent {
   tag = input<number | null>(null);
   minRating = input<number | null>(null);
   now = input(Date.now());
+  /** The game showing in the iPad details pane (LibraryComponent.paneId), highlighted here too. */
+  paneId = input<string | null>(null);
   listIds = input<Set<string>>(new Set());
   busyIds = input<Set<string>>(new Set());
   listName = input<string | undefined>(undefined);
