@@ -769,24 +769,21 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
 .top-con { align-self: stretch; }
 .top-sub { margin: 0; font-size: 14px; color: var(--bl-muted); }
 
-/* Status bar strip (Dec 23, 2026; third try, the one with a known rule behind it).
-   iOS/iPadOS 26 Home Screen apps put a system "scroll edge" blur under the status bar. With our
+/* Status bar band (Dec 23, 2026; fourth try, copied from coder/coder#31027, tested on an iPad).
+   iOS/iPadOS 26 Home Screen apps put a system "scroll edge" blur under the status bar; with our
    default status-bar style the page starts below the bar and env(safe-area-inset-top) is 0 on iPad,
-   so rows scrolled up behind the clock, blurred (owner's iPad screenshots). WebKit fills that strip
-   with a solid color instead only when a position: fixed element sits at the top edge, spans at
-   least 90% of the width and is taller than 10px; it samples it 4px down from the top
-   (LocalFrameView::fixedContainerEdges, per coder/coder#31027, tested on iPad). Our first two tries
-   were 0px and 4px tall, so WebKit ignored them.
-   This strip is 12px (or the safe area, if bigger), full width, in the page color, inside the
-   header's own top padding, so it's never seen; it just gives iPad a solid edge to copy. Above the
-   sidebar (40); sheets (50+) and the map (70) still draw over it. Every iPad size and window
-   width is covered because the rule is about width, not device. */
-body::before {
-  content: ""; position: fixed; left: 0; right: 0; top: 0; height: max(12px, env(safe-area-inset-top));
-  background: var(--bl-surface); z-index: 41; pointer-events: none;
+   so rows scrolled up behind the clock, blurred (owner's iPad screenshots). WebKit paints that area
+   solid only when it finds a position: fixed element 4px below the middle of the top edge that spans
+   90%+ of the width and is taller than 10px (LocalFrameView::fixedContainerEdges); it uses that
+   element's background color. Earlier tries failed: 0px and 4px tall, then a body::before
+   pseudo-element (not a real element). This is a real element in index.html, max z-index so nothing
+   covers the sampled point, and background-clip: text so it paints nothing at all; WebKit still
+   reads the color from its style. pointer-events: none so it never blocks a tap. */
+.bl-statusbar-band {
+  position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483647;
+  background: var(--bl-surface); -webkit-background-clip: text; background-clip: text; color: transparent;
+  pointer-events: none;
 }
-/* iPhone on its side: no status bar there and the header scrolls away, so keep it as before. */
-@media (orientation: landscape) and (max-height: 500px) { body::before { display: none; } }
 
 /* ---------- iPad and wider windows (built Dec 23, 2026) ----------
    Layout follows the window's width, not the device: on iPad the app can be full screen or a

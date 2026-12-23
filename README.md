@@ -141,8 +141,10 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
   scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
   only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than
-  10px (sampled 4px down). Keep `body::before` in `src/styles.css` (12px, page color) and keep
-  the sidebar the page color. Two earlier tries (0px and 4px strips) didn't work.
+  10px (sampled 4px down). Keep the `.bl-statusbar-band` div in `src/index.html` and its rule in
+  `src/styles.css` (real element, 12px, max z-index, invisible via `background-clip: text`, copied
+  from coder/coder#31027). Three earlier tries didn't work: 0px and 4px strips, then a
+  `body::before` pseudo-element.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started
