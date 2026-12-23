@@ -769,6 +769,17 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
 .top-con { align-self: stretch; }
 .top-sub { margin: 0; font-size: 14px; color: var(--bl-muted); }
 
+/* Status bar cover (Dec 23, 2026). iPad app windows (iPadOS 26) draw the clock bar over the top
+   of the page without reporting it as a safe area (env(safe-area-inset-top) is 0), so the sticky
+   header stopped below it and rows scrolled through the strip above (owner's iPad screenshots).
+   A pinned strip in the page color reaches above the top edge into that area. On iPhone the
+   header's own safe-area padding already covers it, so nothing changes there. Under the header's
+   z-index neighbours: sidebar (40), sheets (50+) and the map (70) still draw over it. */
+body::before {
+  content: ""; position: fixed; left: 0; right: 0; top: -200px; height: calc(200px + env(safe-area-inset-top));
+  background: var(--bl-surface); z-index: 20; pointer-events: none;
+}
+
 /* ---------- iPad and wider windows (built Dec 23, 2026) ----------
    Layout follows the window's width, not the device: on iPad the app can be full screen or a
    resizable window next to other apps, and it isn't told which (Apple HIG > Layout and
