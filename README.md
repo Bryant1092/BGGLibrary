@@ -186,6 +186,11 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   iPadOS draws its own blur there from whatever scrolled up. If it ever comes back (a new iPadOS),
   the fallback is to keep the header fixed and scroll only the list area, so nothing scrolls up
   behind the clock.
+- **Status in small spaces** (Dec 23, 2026, owner's pick A): game cards and short rows inside a game's
+  details (More like this, expansions, series) show the same Available / Out pill as the Library list,
+  under the name on a card, on the right of a row; words, not color alone (WCAG 1.4.1). Nothing shows
+  until the status is known (no "Checking…" on small cards). Status comes from ShelfService as they
+  come on screen (`GameSheetComponent.availability`).
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started

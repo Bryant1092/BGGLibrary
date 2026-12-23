@@ -11,7 +11,7 @@ import { parseTteDate } from '../util/time-ago';
 import { ToastService } from '../service/toast.service';
 import { BggItem } from '../model/bgg.model';
 import { countedBetween, DueInfo, dueInfo, formatLibraryDate, formatLibraryTime, shortDuration } from '../util/library-time';
-import { bggUrl, checkedInText, howToPlayUrl, minutesText, playersText, shelfText } from '../util/game-format';
+import { bggUrl, checkedInText, howToPlayUrl, minutesText, playersText, shelfText, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { gameNotice } from '../util/game-notice';
 import { MapService } from '../service/map.service';
@@ -25,6 +25,9 @@ import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
 import { InViewDirective } from './in-view.directive';
 import { NetworkHealth } from '../service/network-health';
+import { ShelfService } from '../service/shelf.service';
+import { GameDetailsCache } from '../service/game-details-cache';
+import { deskManual } from '../util/desk-state';
 import { GameSheetHistory } from './game-sheet-history';
 
 /** Game names longer than this get the full width under the cover (game pop-up head, 2026-12-16). */
@@ -192,6 +195,8 @@ const LONG_TITLE = 30;
      * than the 112 pt card and broke mid-way with a dangling "·". Now they share a line when they
      * fit and the shelf moves under the rating when they don't; "CARD RACK NEW" wraps after its pin.
      */
+    .like-pill { align-self: flex-start; }
+    .mini-pill { flex: none; }
     .like-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; line-height: 17px; color: var(--bl-muted); }
     .like-rating { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
     .like-rating bl-icon { color: var(--bl-star, #b7791f); }
@@ -523,9 +528,10 @@ const LONG_TITLE = 30;
         <div class="mini-list">
           <h3 class="sub">Expansions in the library · {{ expansionRows().length }}</h3>
           @for (g of shownExpansions(); track g.id) {
-            <button type="button" class="mini" (click)="openGame(g)">
+            <button type="button" class="mini" (blInView)="shelves.want(g.id)" (click)="openGame(g)">
               <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
               <span class="mini-text"><strong>{{ g.name }}</strong><span class="mini-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span></span>
+              @if (availability(g.id); as item) { <span class="bl-pill mini-pill" [class.out]="item.is_checked_out">{{ statusOf(item) }}</span> }
               <bl-icon name="chevronRight" [size]="18" />
             </button>
           }
@@ -540,9 +546,10 @@ const LONG_TITLE = 30;
         <div class="mini-list">
           <h3 class="sub">{{ seriesRows().name }} series in the library · {{ seriesRows().rows.length }}</h3>
           @for (g of shownSeries(); track g.id) {
-            <button type="button" class="mini" (click)="openGame(g)">
+            <button type="button" class="mini" (blInView)="shelves.want(g.id)" (click)="openGame(g)">
               <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
               <span class="mini-text"><strong>{{ g.name }}</strong><span class="mini-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span></span>
+              @if (availability(g.id); as item) { <span class="bl-pill mini-pill" [class.out]="item.is_checked_out">{{ statusOf(item) }}</span> }
               <bl-icon name="chevronRight" [size]="18" />
             </button>
           }
@@ -558,7 +565,7 @@ const LONG_TITLE = 30;
           <h3 class="sub">More like this</h3>
           <div class="like">
             @for (g of similar(); track g.game.id) {
-              <button type="button" class="like-card" (click)="openGame(g.game)">
+              <button type="button" class="like-card" (blInView)="shelves.want(g.game.id)" (click)="openGame(g.game)">
                 <!-- The 150 px picture right away; BGG's original fades in over it once loaded, only for
                      cards on screen (blInView), like the pop-up's own cover (likeHd). -->
                 <span class="like-pic" (blInView)="wantLikeHd(g.game)">
@@ -568,6 +575,7 @@ const LONG_TITLE = 30;
                   }
                 </span>
                 <strong>{{ g.game.name }}</strong>
+                @if (availability(g.game.id); as item) { <span class="bl-pill like-pill" [class.out]="item.is_checked_out">{{ statusOf(item) }}</span> }
                 <span class="like-meta">
                   @if (g.rating) { <span class="like-rating"><bl-icon name="starFilled" [size]="13" /><span class="visually-hidden">Rating</span>{{ g.rating }}</span> }
                   <span class="like-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span><span>{{ g.game.shelf || '?' }}</span></span>
@@ -652,6 +660,19 @@ export class GameSheetComponent {
   private localSearch = inject(LocalSearchService);
   /** Offline / Tabletop.Events not answering: no "now" on a saved status (the pill is grey then too). */
   readonly stale = inject(NetworkHealth).statusesStale;
+  /**
+   * Available / Out on the More like this cards and the expansion and series rows (owner's pick A,
+   * Dec 23, 2026: the same pill as the Library list, under the name on a card, on the right of a row).
+   * Status comes from ShelfService as cards come on screen (blInView → want; kept 2 min), like the
+   * Library's A-Z rows; when Tabletop.Events is down, the last status this phone saw. Nothing shows
+   * until it's known (no "Checking…" on small cards).
+   */
+  readonly shelves = inject(ShelfService);
+  private detailsCache = inject(GameDetailsCache);
+  availability(id: string): BggItem | null {
+    return this.shelves.live().get(id) ?? ((deskManual() || this.stale()) ? this.detailsCache.items().get(id) ?? null : null);
+  }
+  statusOf(item: BggItem): string { return statusText(item, this.now()); }
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
   /** Back to the game this pop-up came from (GameSheetHistory). */
