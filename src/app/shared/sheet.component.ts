@@ -33,6 +33,12 @@ function unlockPage(): void {
 const SETTLE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 /** Accelerates away when closing. */
 const EXIT = 'cubic-bezier(0.4, 0, 1, 1)';
+/**
+ * iPad and other wide windows show the sheet as a centered card (styles.css, "iPad and wider
+ * windows"), so it fades in with a short rise instead of sliding up the whole screen. Same
+ * test as the CSS, so the two always agree.
+ */
+const centered = () => !!window.matchMedia?.('(min-width: 600px) and (min-height: 501px)').matches;
 
 /**
  * Bottom sheet used for game details, filters and list actions. It replaces
@@ -87,7 +93,9 @@ export class SheetComponent implements AfterViewInit, OnDestroy {
     this.panel().nativeElement.focus({ preventScroll: true });
     if (this.animate) {
       this.scrim().nativeElement.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });
-      this.panel().nativeElement.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 380, easing: SETTLE });
+      this.panel().nativeElement.animate(centered()
+        ? [{ transform: 'translateY(24px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }]
+        : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: centered() ? 280 : 380, easing: SETTLE });
     }
   }
 
@@ -204,7 +212,9 @@ export class SheetComponent implements AfterViewInit, OnDestroy {
     const fromY = panel.style.transform || 'none';
     const fromOpacity = scrim.style.opacity || '1';
     scrimCopy.animate([{ opacity: fromOpacity }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
-    const slide = panelCopy.animate([{ transform: fromY }, { transform: 'translateY(100%)' }], { duration: 240, easing: EXIT, fill: 'forwards' });
+    const slide = centered() && fromY === 'none'
+      ? panelCopy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(16px) scale(.98)', opacity: 0 }], { duration: 200, easing: EXIT, fill: 'forwards' })
+      : panelCopy.animate([{ transform: fromY }, { transform: 'translateY(100%)' }], { duration: 240, easing: EXIT, fill: 'forwards' });
     slide.onfinish = () => ghost.remove();
     setTimeout(() => ghost.remove(), 600); // in case the animation is interrupted
   }

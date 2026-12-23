@@ -66,6 +66,8 @@
    */
   --bl-tonal: #fbd0b9; --bl-on-tonal: #8a2f0e;
   --bl-tabbar-h: 64px;
+  /* Width of the centered page column; wider on iPad (see "iPad and wider windows"). */
+  --bl-page-w: 640px;
   /*
    * Friend colors (PersonBadgeComponent): one per friend, so you learn who's who. From the
    * color-blind-safe Okabe-Ito set, minus its red-orange (too close to the orange accent,
@@ -173,7 +175,7 @@ body {
 
 /* Centered single column; the bottom padding keeps the last row clear of the fixed tab bar. */
 .bl-page {
-  max-width: 640px;
+  max-width: var(--bl-page-w, 640px);
   margin: 0 auto;
   min-height: 100dvh;
   padding-bottom: calc(var(--bl-tabbar-h) + env(safe-area-inset-bottom) + 16px);
@@ -766,3 +768,39 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
 .top-title { margin: 0; font-size: 22px; font-weight: 800; line-height: 27px; }
 .top-con { align-self: stretch; }
 .top-sub { margin: 0; font-size: 14px; color: var(--bl-muted); }
+
+/* ---------- iPad and wider windows (built Dec 23, 2026) ----------
+   Layout follows the window's width, not the device: on iPad the app can be full screen or a
+   resizable window next to other apps, and it isn't told which (Apple HIG > Layout and
+   Multitasking). Breakpoints follow Google's window size classes: under 600 = phone layout,
+   600-839 = medium (most tablets in portrait), 840+ = expanded (most tablets in landscape).
+   "min-height: 501px" keeps an iPhone on its side (about 844 x 390) on the phone layout
+   above instead. Nothing here changes the iPhone. */
+@media (min-width: 600px) and (min-height: 501px) {
+  :root { --bl-page-w: 720px; --bl-tabbar-h: 56px; }
+  /* Tab bar: icon beside label (how iPadOS draws tab bars at regular width), and the five
+     tabs stay grouped in the middle instead of spreading across a 1,000-pt-wide screen. */
+  .bl-tabbar { grid-template-columns: repeat(5, minmax(0, 150px)); justify-content: center; }
+  .bl-tabbar a { flex-direction: row; gap: 8px; font-size: 14px; }
+  /* Toasts, the update bar and "New from BGG" become a card in the bottom-right corner,
+     like notifications on iPad and Mac, instead of a bar across the bottom. */
+  .bl-dock { left: auto; right: calc(16px + env(safe-area-inset-right)); width: 400px; }
+  /* Sheets open as a centered card over the dimmed page (Apple HIG > Sheets: "prefer the page
+     or form sheet presentation styles in an iPadOS app"). inset + margin auto centers it
+     without a transform, so the open, swipe and close motion in SheetComponent still works. */
+  .bl-sheet {
+    inset: 0; margin: auto; height: fit-content; width: min(600px, calc(100% - 48px)); max-width: none;
+    max-height: min(86dvh, 960px); border-radius: 20px; padding-bottom: 24px; box-shadow: 0 16px 48px rgba(0, 0, 0, .28);
+  }
+  .bl-sheet .bl-grab { display: none; }
+}
+@media (min-width: 840px) and (min-height: 501px) {
+  :root { --bl-page-w: 800px; }
+}
+/* Trackpad or mouse on iPad: show what the pointer is over (Apple HIG > Pointing devices). */
+@media (hover: hover) and (pointer: fine) {
+  .bl-row-main:hover .bl-name, button.bl-row:hover .bl-name { text-decoration: underline; text-underline-offset: 3px; }
+  .bl-chip:not(.on):hover, .bl-option:not([aria-pressed="true"]):hover { background: var(--bl-field); }
+  .bl-tabbar a:not(.active):hover { color: var(--bl-text); }
+  .bl-add:hover > bl-icon { filter: brightness(.94); }
+}

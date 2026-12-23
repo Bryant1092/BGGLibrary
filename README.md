@@ -122,6 +122,19 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   NEW · F, RACK · M (CARD RACK), NEW RACK · W (CARD RACK NEW). Short names because the full
   "CARD RACK NEW" plus a letter doesn't fit the 56 pt badge (measured). Screen readers hear the
   full name and the letter.
+- **iPad and wide windows: lay out by window width, never by device** (started Dec 23, 2026).
+  On iPad the app can be full screen or a resizable window beside other apps, and it isn't told
+  which (Apple HIG > Layout, Multitasking). Breakpoints (Google's window size classes): under 600
+  wide = phone layout; 600-839 = medium; 840+ = expanded. Every iPad rule also needs a window at
+  least 501 tall, so an iPhone on its side (about 844 x 390) keeps the phone layout. Same features
+  at every size; only the arrangement changes. Rules live in `src/styles.css` → "iPad and wider
+  windows"; SheetComponent uses the same test for its motion. Build order: (1) before/after
+  screenshots at 320 · 744 · 820 · 1032 · 1376, (2) base, (3) centered sheets, (4) sidebar at 840+,
+  (5) list and details side by side on Library, (6) My Lists, Alerts, (7) Events and map,
+  (8) keyboard shortcuts and 2-column grids, (9) wrap-up. Steps 1-3 done Dec 23: wider column
+  (720, then 800 at 840+), tab bar with icon beside label grouped in the middle, toasts as a
+  bottom-right card, sheets as a centered card that fades in, hover states for a trackpad.
+  iPhone screenshots were pixel-identical before and after.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started
