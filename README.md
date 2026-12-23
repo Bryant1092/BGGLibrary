@@ -145,6 +145,12 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   `src/styles.css` (real element, 12px, max z-index, invisible via `background-clip: text`, copied
   from coder/coder#31027). Three earlier tries didn't work: 0px and 4px strips, then a
   `body::before` pseudo-element.
+  **Confirmed fixed on the owner's iPad (Dec 23, 2026, iPadOS 26, Home Screen app).** For future
+  iPad builds: never remove or shrink the band, never turn it into a pseudo-element, and keep it
+  in `index.html`. A taller header does not help: on iPad the page starts below the clock bar and
+  iPadOS draws its own blur there from whatever scrolled up. If it ever comes back (a new iPadOS),
+  the fallback is to keep the header fixed and scroll only the list area, so nothing scrolls up
+  behind the clock.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started
