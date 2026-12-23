@@ -152,8 +152,8 @@
             {{ group.title }}
           </h2>
           @for (row of group.rows; track row.event.id) {
-            <div class="ev-row" [class.cancelled]="row.event.cancelled" [class.bl-row-on]="paneId() === row.event.id">
-              <button type="button" class="ev-main" [attr.aria-current]="paneId() === row.event.id ? 'true' : null" (click)="open(row.event)">
+            <div class="ev-row" [class.cancelled]="row.event.cancelled" [class.bl-row-on]="paneKind() === 'event' && selected()?.id === row.event.id">
+              <button type="button" class="ev-main" [attr.aria-current]="paneKind() === 'event' && selected()?.id === row.event.id ? 'true' : null" (click)="open(row.event)">
                 <span class="ev-time">{{ row.timeText }}</span>
                 <span class="bl-name">{{ row.event.name }}</span>
                 <span class="ev-meta">
@@ -254,7 +254,7 @@
           }
         } @else {
           @for (r of prototypeRows(); track r.proto.id) {
-            <button type="button" class="pt-row" (click)="openPrototype(r.proto)">
+            <button type="button" class="pt-row" [class.bl-row-on]="paneKind() === 'prototype' && selectedPrototype()?.id === r.proto.id" [attr.aria-current]="paneKind() === 'prototype' && selectedPrototype()?.id === r.proto.id ? 'true' : null" (click)="openPrototype(r.proto)">
               <span class="bl-name" style="-webkit-line-clamp: 1">{{ r.proto.name }}</span>
               @if (r.meta) { <span class="pt-meta">{{ r.meta }}</span> }
               <span class="pt-badges">
@@ -286,7 +286,7 @@
         }
       } @else {
         @for (r of exhibitorRows(); track r.exhibitor.id) {
-          <button type="button" class="ex-row" (click)="openExhibitor(r.exhibitor)">
+          <button type="button" class="ex-row" [class.bl-row-on]="paneKind() === 'exhibitor' && selectedExhibitor()?.id === r.exhibitor.id" [attr.aria-current]="paneKind() === 'exhibitor' && selectedExhibitor()?.id === r.exhibitor.id ? 'true' : null" (click)="openExhibitor(r.exhibitor)">
             <span class="booth" [class.none]="!r.booth"><small>{{ r.booth ? 'Booth' : 'Sponsor' }}</small>@if (r.booth) { <strong>{{ r.booth }}</strong> }</span>
             <span class="ex-text">
               <span class="bl-name" style="-webkit-line-clamp: 1">{{ r.exhibitor.name }}</span>
@@ -325,7 +325,7 @@
         }
       } @else {
         @for (r of postRows(); track r.post.id) {
-          <button type="button" class="post-row" [class.unread]="r.unread" (click)="openPost(r.post)">
+          <button type="button" class="post-row" [class.bl-row-on]="paneKind() === 'post' && selectedPost()?.id === r.post.id" [attr.aria-current]="paneKind() === 'post' && selectedPost()?.id === r.post.id ? 'true' : null" [class.unread]="r.unread" (click)="openPost(r.post)">
             <span class="post-title">
               <!-- "New" in words, not just a dot, so it doesn't rely on color. -->
               @if (r.unread) { <span class="new-pill">New</span> }
@@ -388,7 +388,7 @@
         }
       } @else {
         @for (p of info.pages(); track p.id) {
-          <button type="button" class="guide-row" (click)="openPage(p)">
+          <button type="button" class="guide-row" [class.bl-row-on]="paneKind() === 'page' && selectedPage()?.id === p.id" [attr.aria-current]="paneKind() === 'page' && selectedPage()?.id === p.id ? 'true' : null" (click)="openPage(p)">
             <bl-icon name="book" [size]="20" />
             <span>{{ p.name }}</span>
             <bl-icon [name]="p.link ? 'external' : 'chevronRight'" [size]="18" />
@@ -410,7 +410,7 @@
             <!-- Sends "<event> · Thu 9 AM · room" with a link that opens this event in the app
                  (same share menu as a game's details; copies the text where there's no share menu). -->
             <button type="button" class="bl-icon-btn share" aria-label="Share this event" (click)="shareEvent(row)"><bl-icon name="share" /></button>
-            <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closeEvent()"><bl-icon name="close" /></button>
+            <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closeDetail()"><bl-icon name="close" /></button>
           </div>
         </div>
         <ul class="facts">
@@ -453,37 +453,14 @@
         }
 </ng-template>
 
-<!-- iPad list-and-details layout (util/two-pane.ts): the tapped event beside the schedule. -->
-@if (split()) {
-  @if (paneOpen() && selectedRow(); as row) {
-    <app-sheet [docked]="true" [label]="row.event.name" (closed)="closeEvent()">
-      <ng-container *ngTemplateOutlet="eventBody; context: { $implicit: row }" />
-    </app-sheet>
-  } @else {
-    <aside class="bl-pane-empty" aria-label="Event details">
-      <bl-icon name="calendar" [size]="40" />
-      <p>Pick an event to see its details here.</p>
-    </aside>
-  }
-}
-
-@switch (sheet()) {
-  @case ('event') {
-    @if (selectedRow(); as row) {
-      <app-sheet [label]="row.event.name" (closed)="closeEvent()">
-        <ng-container *ngTemplateOutlet="eventBody; context: { $implicit: row }" />
-      </app-sheet>
-    }
-  }
-  @case ('exhibitor') {
-    @if (exhibitorDetail(); as d) {
-      <app-sheet [label]="d.exhibitor.name" (closed)="sheet.set(null)">
+<!-- Exhibitor, news post, guide page and prototype details: pop-up or iPad pane (same content). -->
+<ng-template #exhibitorBody let-d>
         <div class="sheet-head">
           <div>
             <span class="ev-type">{{ d.booth ? 'Booth ' + d.booth + ' · Exhibit hall' : 'Sponsor' }}</span>
             <h2>{{ d.exhibitor.name }}</h2>
           </div>
-          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="sheet.set(null)" style="margin: -6px -10px 0 0"><bl-icon name="close" /></button>
+          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closeDetail()" style="margin: -6px -10px 0 0"><bl-icon name="close" /></button>
         </div>
         @if (d.exhibitor.description) { <p class="desc"><bl-rich-text [text]="d.exhibitor.description" /></p> }
         @if (d.booth) {
@@ -504,49 +481,40 @@
         @if (d.exhibitor.website) {
           <a class="more" [href]="d.exhibitor.website" target="_blank" rel="noopener">Website <bl-icon name="external" [size]="16" /></a>
         }
-      </app-sheet>
-    }
-  }
-  @case ('post') {
-    @if (selectedPost(); as post) {
-      <app-sheet [label]="post.title" (closed)="sheet.set(null)">
+</ng-template>
+
+<ng-template #postBody let-post>
         <div class="sheet-head">
           <div>
             <span class="ev-type">News from BGG · {{ info.postedText(post.postedAt, now()) }}</span>
             <h2>{{ post.title }}</h2>
           </div>
-          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="sheet.set(null)" style="margin: -6px -10px 0 0"><bl-icon name="close" /></button>
+          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closeDetail()" style="margin: -6px -10px 0 0"><bl-icon name="close" /></button>
         </div>
         <bl-con-html [html]="post.html" />
         @if (post.url) {
           <a class="more" [href]="post.url" target="_blank" rel="noopener">Open on Tabletop.Events <bl-icon name="external" [size]="16" /></a>
         }
-      </app-sheet>
-    }
-  }
-  @case ('page') {
-    @if (selectedPage(); as page) {
-      <app-sheet [label]="page.name" (closed)="sheet.set(null)">
+</ng-template>
+
+<ng-template #pageBody let-page>
         <div class="sheet-head">
           <div>
             <span class="ev-type">Con guide · saved on this phone</span>
             <h2>{{ page.name }}</h2>
           </div>
-          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="sheet.set(null)" style="margin: -6px -10px 0 0"><bl-icon name="close" /></button>
+          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closeDetail()" style="margin: -6px -10px 0 0"><bl-icon name="close" /></button>
         </div>
         <bl-con-html [html]="page.html" />
-      </app-sheet>
-    }
-  }
-  @case ('prototype') {
-    @if (prototypeDetail(); as d) {
-      <app-sheet [label]="d.proto.name" (closed)="sheet.set(null)">
+</ng-template>
+
+<ng-template #prototypeBody let-d>
         <div class="sheet-head">
           <div>
             <span class="ev-type"><bl-icon name="flask" [size]="14" /> HomeGrown prototype</span>
             <h2>{{ d.proto.name }}</h2>
           </div>
-          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="sheet.set(null)" style="margin: -6px -10px 0 0"><bl-icon name="close" /></button>
+          <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closeDetail()" style="margin: -6px -10px 0 0"><bl-icon name="close" /></button>
         </div>
         <ul class="facts">
           @if (d.meta) { <li><bl-icon name="users" [size]="18" /><span>{{ d.meta }}</span></li> }
@@ -569,6 +537,74 @@
         @if (d.proto.url) {
           <a class="more" [href]="d.proto.url" target="_blank" rel="noopener">More on Tabletop.Events <bl-icon name="external" [size]="16" /></a>
         }
+</ng-template>
+
+<!-- iPad list-and-details layout (util/two-pane.ts): the tapped item's details beside the list, on
+     every Events tab (Flea market draws its own pane, FleaMarketComponent). -->
+@if (paneHere()) {
+  @switch (paneKind()) {
+    @case ('event') { @if (selectedRow(); as row) {
+      <app-sheet [docked]="true" [label]="row.event.name" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="eventBody; context: { $implicit: row }" />
+      </app-sheet> } }
+    @case ('exhibitor') { @if (exhibitorDetail(); as d) {
+      <app-sheet [docked]="true" [label]="d.exhibitor.name" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="exhibitorBody; context: { $implicit: d }" />
+      </app-sheet> } }
+    @case ('post') { @if (selectedPost(); as post) {
+      <app-sheet [docked]="true" [label]="post.title" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="postBody; context: { $implicit: post }" />
+      </app-sheet> } }
+    @case ('page') { @if (selectedPage(); as page) {
+      <app-sheet [docked]="true" [label]="page.name" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="pageBody; context: { $implicit: page }" />
+      </app-sheet> } }
+    @case ('prototype') { @if (prototypeDetail(); as d) {
+      <app-sheet [docked]="true" [label]="d.proto.name" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="prototypeBody; context: { $implicit: d }" />
+      </app-sheet> } }
+    @default {
+      <aside class="bl-pane-empty" aria-label="Details">
+        <bl-icon [name]="paneHint().icon" [size]="40" />
+        <p>{{ paneHint().text }}</p>
+      </aside>
+    }
+  }
+}
+
+@switch (sheet()) {
+  @case ('event') {
+    @if (selectedRow(); as row) {
+      <app-sheet [label]="row.event.name" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="eventBody; context: { $implicit: row }" />
+      </app-sheet>
+    }
+  }
+  @case ('exhibitor') {
+    @if (exhibitorDetail(); as d) {
+      <app-sheet [label]="d.exhibitor.name" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="exhibitorBody; context: { $implicit: d }" />
+      </app-sheet>
+    }
+  }
+  @case ('post') {
+    @if (selectedPost(); as post) {
+      <app-sheet [label]="post.title" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="postBody; context: { $implicit: post }" />
+      </app-sheet>
+    }
+  }
+  @case ('page') {
+    @if (selectedPage(); as page) {
+      <app-sheet [label]="page.name" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="pageBody; context: { $implicit: page }" />
+      </app-sheet>
+    }
+  }
+  @case ('prototype') {
+    @if (prototypeDetail(); as d) {
+      <app-sheet [label]="d.proto.name" (closed)="closeDetail()">
+        <ng-container *ngTemplateOutlet="prototypeBody; context: { $implicit: d }" />
       </app-sheet>
     }
   }

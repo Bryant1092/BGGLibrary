@@ -161,6 +161,11 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   the schedule; one shared `#eventBody` template for pane and pop-up). Exhibitors and Info stay one
   column with pop-ups. The **map** stays full screen on purpose (it uses every point); only its color
   key is a centered 560-pt card on iPad instead of stretching across the screen.
+  Then every Events tab (owner's OK, Dec 23): Exhibitors, Playtest, Info (news posts and guide pages)
+  and Flea market also show details in the pane. `EventsComponent.paneKind` picks which details the
+  pane shows (one shared `#…Body` template each for pane and pop-up); Flea market draws its own pane
+  (`FleaMarketComponent`). Switching tabs empties the pane. Tool pop-ups (event types, flea envelopes)
+  stay pop-ups.
   **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
   scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
   only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than

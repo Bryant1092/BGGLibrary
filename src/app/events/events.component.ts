@@ -72,6 +72,10 @@ interface EventRow {
  * Registration "events" are really opening hours, so they're a compact
  * "Hours" panel instead of 24 rows in the list.
  */
+/** Details that can sit in the iPad pane beside an Events list. */
+const PANE_KINDS = ['event', 'exhibitor', 'prototype', 'post', 'page'] as const;
+type PaneKind = typeof PANE_KINDS[number];
+
 @Component({
   selector: 'app-events',
   standalone: true,
@@ -353,6 +357,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setView(view: EventsView): void {
     this.view.set(view);
+    this.paneKind.set(null);
     pageScrollTo(0);
     this.loadForView();
   }
@@ -361,6 +366,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setExhibitorMode(mode: ExhibitorMode): void {
     this.exhibitorMode.set(mode);
+    this.paneKind.set(null);
     pageScrollTo(0);
     this.loadForView();
   }
@@ -398,7 +404,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   openPrototype(p: Prototype): void {
     this.selectedPrototype.set(p);
-    this.sheet.set('prototype');
+    this.showDetail('prototype');
     // Sessions come from the schedule, which may not be loaded if Events opened on Exhibitors.
     const convention = this.convention();
     if (convention) this.service.load(convention);
@@ -407,7 +413,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Opening a post marks it read, which lowers the number on the Events tab. */
   openPost(post: NewsPost): void {
     this.selectedPost.set(post);
-    this.sheet.set('post');
+    this.showDetail('post');
     this.info.markRead(post.id);
   }
 
@@ -417,17 +423,17 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.selectedPage.set(page);
-    this.sheet.set('page');
+    this.showDetail('page');
   }
 
   openExhibitor(x: Exhibitor): void {
     this.selectedExhibitor.set(x);
-    this.sheet.set('exhibitor');
+    this.showDetail('exhibitor');
   }
 
   openEventFromExhibitor(e: ConEvent): void {
     this.selected.set(e);
-    this.sheet.set('event');
+    this.showDetail('event');
   }
 
   /** Event to open from a link (?event=), waiting for the schedule to load. */
@@ -602,25 +608,35 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
   open(event: ConEvent): void {
     this.selected.set(event);
     // Wide iPad window on the Schedule: details go in the pane beside the schedule.
-    if (this.split()) this.paneOpen.set(true); else this.sheet.set('event');
+    this.showDetail('event');
   }
 
   /**
-   * iPad list-and-details layout (util/two-pane.ts, as in the Library): on the Schedule, the
-   * tapped event's details sit in a pane beside the schedule instead of a pop-up. Other tabs
-   * (Exhibitors, Info) stay one column with pop-ups. Turning or resizing the iPad moves an open
-   * event between the pane and the pop-up.
+   * iPad list-and-details layout (util/two-pane.ts, as in the Library): on every Events tab the
+   * tapped item's details (event, exhibitor, prototype, news post, guide page) sit in a pane beside
+   * the list instead of a pop-up. Flea market draws its own pane (FleaMarketComponent). Tool pop-ups
+   * (event types) stay pop-ups. Turning or resizing the iPad moves open details between the pane
+   * and the pop-up; switching tabs empties the pane.
    */
   readonly twoPane = twoPane();
-  readonly split = computed(() => this.twoPane() && this.view() === 'schedule');
-  paneOpen = signal(false);
-  readonly paneId = computed(() => this.split() && this.paneOpen() ? this.selected()?.id ?? null : null);
-  closeEvent(): void { this.sheet.set(null); this.paneOpen.set(false); }
+  readonly split = computed(() => this.twoPane() && ['schedule', 'exhibitors', 'info'].includes(this.view()));
+  readonly paneHere = computed(() => this.split() && !(this.view() === 'exhibitors' && this.exhibitorMode() === 'flea'));
+  paneKind = signal<PaneKind | null>(null);
+  readonly paneHint = computed(() => this.view() === 'schedule' ? { icon: 'calendar', text: 'Pick an event to see its details here.' }
+    : this.view() === 'info' ? { icon: 'megaphone', text: 'Pick a post or page to read it here.' }
+    : this.exhibitorMode() === 'playtest' ? { icon: 'flask', text: 'Pick a prototype to see its details here.' }
+    : { icon: 'tag', text: 'Pick an exhibitor to see their details here.' });
+  /** Details go in the pane on a wide iPad, else in a pop-up. */
+  private showDetail(kind: PaneKind): void {
+    if (this.paneHere()) this.paneKind.set(kind); else this.sheet.set(kind);
+  }
+  closeDetail(): void { this.sheet.set(null); this.paneKind.set(null); }
   private readonly paneFollowsWidth = effect(() => {
-    const wide = this.split();
+    const wide = this.paneHere();
     untracked(() => {
-      if (wide && this.sheet() === 'event') { this.sheet.set(null); this.paneOpen.set(true); }
-      else if (!wide && this.paneOpen()) { this.paneOpen.set(false); if (!this.twoPane() && this.selected()) this.sheet.set('event'); }
+      const sheet = this.sheet();
+      if (wide && sheet && (PANE_KINDS as readonly string[]).includes(sheet)) { this.paneKind.set(sheet as PaneKind); this.sheet.set(null); }
+      else if (!wide && this.paneKind()) { const k = this.paneKind()!; this.paneKind.set(null); if (!this.twoPane()) this.sheet.set(k); }
     });
   });
 

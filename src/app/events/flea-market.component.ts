@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnDestroy, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { pageScrollTo, pageScrollTop } from '../util/scrolled';
+import { twoPane } from '../util/two-pane';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -25,7 +28,8 @@ const PAGE = 40;
 /** The page's scroll offset, also while a sheet pins it (body position: fixed; top: -offset). */
 function pageScrollY(): number {
   const body = document.body;
-  return body.style.position === 'fixed' ? Math.max(0, -parseFloat(body.style.top || '0')) : window.scrollY;
+  // pageScrollTop: on a wide iPad the list scrolls by itself, not the page (util/scrolled.ts).
+  return body.style.position === 'fixed' ? Math.max(0, -parseFloat(body.style.top || '0')) : pageScrollTop();
 }
 /** Runs fn once no sheet pins the page (a closing sheet restores the old offset when it lets go). */
 function whenPageFree(fn: () => void, waited = 0): void {
@@ -47,7 +51,7 @@ function whenPageFree(fn: () => void, waited = 0): void {
   selector: 'app-flea-market',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, InViewDirective, SheetComponent, ThumbComponent, FleaEnvelopesComponent],
+  imports: [NgTemplateOutlet, IconComponent, InViewDirective, SheetComponent, ThumbComponent, FleaEnvelopesComponent],
   styleUrl: './flea-market.component.css',
   templateUrl: './flea-market.component.html',
 })
@@ -170,7 +174,7 @@ export class FleaMarketComponent implements OnDestroy {
     this.price.set(''); this.cond.set(''); this.flea.focusGame.set(0);
     this.seller.set(name);
     // To the top once the sheet has let go of the page (it puts the old offset back when it closes).
-    whenPageFree(() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }));
+    whenPageFree(() => pageScrollTo(0));
   }
 
   private leaveSeller(): void {
@@ -183,7 +187,7 @@ export class FleaMarketComponent implements OnDestroy {
     this.price.set(b.price); this.cond.set(b.cond); this.sort.set(b.sort); this.showGone.set(b.showGone); this.flea.focusGame.set(b.focusGame);
     this.shown.set(b.shown);
     // Back to the same spot once the rows are drawn again (twice: the first frame may be early).
-    const go = () => window.scrollTo({ top: b.scrollY, behavior: 'instant' as ScrollBehavior });
+    const go = () => pageScrollTo(b.scrollY);
     whenPageFree(() => { requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 250); });
   }
 
@@ -245,6 +249,8 @@ export class FleaMarketComponent implements OnDestroy {
 
   // ---------- The opened listing ----------
   open = signal<FleaListing | null>(null);
+  /** iPad list-and-details layout (util/two-pane.ts): the opened listing sits in a pane beside the list. */
+  readonly twoPane = twoPane();
   details = toSignal(toObservable(this.open).pipe(switchMap(l => l ? this.flea.details(l.id) : of(null))), { initialValue: null });
   descOpen = signal(false);
   private resetDesc = effect(() => { this.open(); untracked(() => this.descOpen.set(false)); });

@@ -139,3 +139,6 @@ button.hours-row:active { background: var(--bl-hair); }
    iPhones (320 pt), where "Flea market" otherwise wrapped onto two lines. */
 .ev-controls .bl-view-switch button { white-space: nowrap; padding: 0 4px; }
 @media (max-width: 350px) { .ev-controls .bl-view-switch button { font-size: 14px; } }
+
+/* iPad split view: the row whose details are in the pane (the rows' own transparent background wins otherwise). */
+.ev-row.bl-row-on, .pt-row.bl-row-on, .ex-row.bl-row-on, .post-row.bl-row-on, .guide-row.bl-row-on { background: var(--bl-accent-soft); }

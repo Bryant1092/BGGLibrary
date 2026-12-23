@@ -99,8 +99,8 @@
     }
   } @else {
     @for (l of visible(); track l.id) {
-      <div class="bl-row bl-row-float" [class.fm-gone]="gone(l)">
-        <button type="button" class="bl-row-main" (click)="open.set(l)" [attr.aria-label]="rowLabel(l)">
+      <div class="bl-row bl-row-float" [class.fm-gone]="gone(l)" [class.bl-row-on]="twoPane() && open()?.id === l.id">
+        <button type="button" class="bl-row-main" [attr.aria-current]="twoPane() && open()?.id === l.id ? 'true' : null" (click)="open.set(l)" [attr.aria-label]="rowLabel(l)">
           <app-thumb [src]="l.thumb" [name]="l.name" />
           <span class="bl-row-text">
             <span aria-hidden="true" class="bl-float-gap"></span>
@@ -151,9 +151,8 @@
   <app-flea-envelopes (closed)="envelopesOpen.set(false)" (openListing)="envelopesOpen.set(false); open.set($event)" />
 }
 
-<!-- A listing, opened. -->
-@if (open(); as l) {
-  <app-sheet [label]="l.name" (closed)="open.set(null)">
+<!-- A listing, opened: in a pop-up, or on a wide iPad in a pane beside the list (same content). -->
+<ng-template #listingBody let-l>
     <div class="fm-sheet">
       <div class="fm-head">
         <app-thumb [src]="l.thumb" [name]="l.name" [size]="112" [radius]="14" [lazy]="false" />
@@ -229,5 +228,20 @@
       </button>
       <a class="bl-btn fm-bgg" [href]="url()" target="_blank" rel="noopener"><bl-icon name="chat" /> Comment on BGG</a>
     </div>
-  </app-sheet>
+</ng-template>
+@if (open(); as l) {
+  @if (twoPane()) {
+    <app-sheet [docked]="true" [label]="l.name" (closed)="open.set(null)">
+      <ng-container *ngTemplateOutlet="listingBody; context: { $implicit: l }" />
+    </app-sheet>
+  } @else {
+    <app-sheet [label]="l.name" (closed)="open.set(null)">
+      <ng-container *ngTemplateOutlet="listingBody; context: { $implicit: l }" />
+    </app-sheet>
+  }
+} @else if (twoPane()) {
+  <aside class="bl-pane-empty" aria-label="Listing details">
+    <bl-icon name="tag" [size]="40" />
+    <p>Pick a listing to see it here.</p>
+  </aside>
 }
