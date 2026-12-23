@@ -5,6 +5,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { RichTextComponent } from '../shared/rich-text.component';
 import { ConHtmlComponent } from '../shared/con-html.component';
 import { plainText } from '../util/rich-text';
+import { twoPane } from '../util/two-pane';
+import { pageScrollTo } from '../util/scrolled';
+import { NgTemplateOutlet } from '@angular/common';
 import { ConInfoService, GuidePage, NewsPost } from '../service/con-info.service';
 import { CONVENTIONS, Convention } from '../config/conventions';
 import { ConEvent, EventsService, Exhibitor, Prototype } from '../service/events.service';
@@ -72,7 +75,7 @@ interface EventRow {
 @Component({
   selector: 'app-events',
   standalone: true,
-  imports: [IconComponent, SheetComponent, OfflineBarComponent, RichTextComponent, ConHtmlComponent, UpNextComponent, FleaMarketComponent],
+  imports: [NgTemplateOutlet, IconComponent, SheetComponent, OfflineBarComponent, RichTextComponent, ConHtmlComponent, UpNextComponent, FleaMarketComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './events.component.html',
   styleUrl: './events.component.css',
@@ -350,7 +353,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setView(view: EventsView): void {
     this.view.set(view);
-    window.scrollTo(0, 0);
+    pageScrollTo(0);
     this.loadForView();
   }
 
@@ -358,7 +361,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setExhibitorMode(mode: ExhibitorMode): void {
     this.exhibitorMode.set(mode);
-    window.scrollTo(0, 0);
+    pageScrollTo(0);
     this.loadForView();
   }
 
@@ -577,7 +580,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   selectDay(key: string): void {
     this.day.set(key);
-    window.scrollTo(0, 0);
+    pageScrollTo(0);
   }
 
   toggleType(type: string): void {
@@ -598,8 +601,28 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   open(event: ConEvent): void {
     this.selected.set(event);
-    this.sheet.set('event');
+    // Wide iPad window on the Schedule: details go in the pane beside the schedule.
+    if (this.split()) this.paneOpen.set(true); else this.sheet.set('event');
   }
+
+  /**
+   * iPad list-and-details layout (util/two-pane.ts, as in the Library): on the Schedule, the
+   * tapped event's details sit in a pane beside the schedule instead of a pop-up. Other tabs
+   * (Exhibitors, Info) stay one column with pop-ups. Turning or resizing the iPad moves an open
+   * event between the pane and the pop-up.
+   */
+  readonly twoPane = twoPane();
+  readonly split = computed(() => this.twoPane() && this.view() === 'schedule');
+  paneOpen = signal(false);
+  readonly paneId = computed(() => this.split() && this.paneOpen() ? this.selected()?.id ?? null : null);
+  closeEvent(): void { this.sheet.set(null); this.paneOpen.set(false); }
+  private readonly paneFollowsWidth = effect(() => {
+    const wide = this.split();
+    untracked(() => {
+      if (wide && this.sheet() === 'event') { this.sheet.set(null); this.paneOpen.set(true); }
+      else if (!wide && this.paneOpen()) { this.paneOpen.set(false); if (!this.twoPane() && this.selected()) this.sheet.set('event'); }
+    });
+  });
 
   /**
    * Shares an event with the group (asked 2026-11-17): name, day and time, room, and seats,

@@ -157,6 +157,10 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   and its style on every scroll event; it only listens to the page or the `.bl-page-list` list,
   reads the position from what scrolled, at most once per frame. Keep scroll handlers that light.
   "Jump to Checked out" now scrolls the list in the split view too.
+  Step 7 done Dec 23: **Events** Schedule tab gets the same split (event details in the pane beside
+  the schedule; one shared `#eventBody` template for pane and pop-up). Exhibitors and Info stay one
+  column with pop-ups. The **map** stays full screen on purpose (it uses every point); only its color
+  key is a centered 560-pt card on iPad instead of stretching across the screen.
   **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
   scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
   only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than

@@ -169,6 +169,11 @@ const SETTLE_MS = 200;
     .key-sheet h3 { margin: 10px 0 2px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
     .key-row { display: flex; align-items: center; gap: 14px; min-height: 46px; border-bottom: 1px solid var(--bl-hair); font-size: 16px; font-weight: 600; }
     .key-row small { font-weight: 400; color: var(--bl-muted); font-size: 14px; }
+    /* iPad (step 7, Dec 23): the map itself stays full screen (it uses every point), but the key
+       panel is a centered card at a readable width instead of stretching up to 1,376 pt. */
+    @media (min-width: 600px) and (min-height: 501px) {
+      .key-sheet { right: 0; margin: 0 auto; max-width: 560px; border-radius: 20px 20px 0 0; }
+    }
     .key-sw { width: 30px; height: 22px; flex: none; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
     .key-aa { width: 30px; flex: none; text-align: center; font-size: 13px; font-weight: 800; color: var(--bl-due-fg); }
     .key-tap { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--bl-hair); background: transparent; color: var(--bl-text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; }

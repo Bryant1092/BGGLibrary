@@ -1,4 +1,4 @@
-<div class="bl-page">
+<div class="bl-page" [class.bl-page-list]="split()">
   <header #header class="bl-header">
     <div class="bl-title-row">
       <img src="icons/icon-72x72.png" alt="" width="30" height="30">
@@ -152,8 +152,8 @@
             {{ group.title }}
           </h2>
           @for (row of group.rows; track row.event.id) {
-            <div class="ev-row" [class.cancelled]="row.event.cancelled">
-              <button type="button" class="ev-main" (click)="open(row.event)">
+            <div class="ev-row" [class.cancelled]="row.event.cancelled" [class.bl-row-on]="paneId() === row.event.id">
+              <button type="button" class="ev-main" [attr.aria-current]="paneId() === row.event.id ? 'true' : null" (click)="open(row.event)">
                 <span class="ev-time">{{ row.timeText }}</span>
                 <span class="bl-name">{{ row.event.name }}</span>
                 <span class="ev-meta">
@@ -399,10 +399,8 @@
   }
 </div>
 
-@switch (sheet()) {
-  @case ('event') {
-    @if (selectedRow(); as row) {
-      <app-sheet [label]="row.event.name" (closed)="sheet.set(null)">
+<!-- An event's details: in the pop-up, or in the iPad pane beside the schedule (same content). -->
+<ng-template #eventBody let-row>
         <div class="sheet-head">
           <div>
             <span class="ev-type"><span class="dot" [style.background]="row.color"></span>{{ row.event.type }}</span>
@@ -412,7 +410,7 @@
             <!-- Sends "<event> · Thu 9 AM · room" with a link that opens this event in the app
                  (same share menu as a game's details; copies the text where there's no share menu). -->
             <button type="button" class="bl-icon-btn share" aria-label="Share this event" (click)="shareEvent(row)"><bl-icon name="share" /></button>
-            <button type="button" class="bl-icon-btn" aria-label="Close" (click)="sheet.set(null)"><bl-icon name="close" /></button>
+            <button type="button" class="bl-icon-btn" aria-label="Close" (click)="closeEvent()"><bl-icon name="close" /></button>
           </div>
         </div>
         <ul class="facts">
@@ -453,6 +451,27 @@
         @if (row.event.moreInfoUrl) {
           <a class="more" [href]="row.event.moreInfoUrl" target="_blank" rel="noopener">More info <bl-icon name="external" [size]="16" /></a>
         }
+</ng-template>
+
+<!-- iPad list-and-details layout (util/two-pane.ts): the tapped event beside the schedule. -->
+@if (split()) {
+  @if (paneOpen() && selectedRow(); as row) {
+    <app-sheet [docked]="true" [label]="row.event.name" (closed)="closeEvent()">
+      <ng-container *ngTemplateOutlet="eventBody; context: { $implicit: row }" />
+    </app-sheet>
+  } @else {
+    <aside class="bl-pane-empty" aria-label="Event details">
+      <bl-icon name="calendar" [size]="40" />
+      <p>Pick an event to see its details here.</p>
+    </aside>
+  }
+}
+
+@switch (sheet()) {
+  @case ('event') {
+    @if (selectedRow(); as row) {
+      <app-sheet [label]="row.event.name" (closed)="closeEvent()">
+        <ng-container *ngTemplateOutlet="eventBody; context: { $implicit: row }" />
       </app-sheet>
     }
   }
