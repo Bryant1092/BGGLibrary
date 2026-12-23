@@ -135,6 +135,9 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   (720, then 800 at 840+), tab bar with icon beside label grouped in the middle, toasts as a
   bottom-right card, sheets as a centered card that fades in, hover states for a trackpad.
   iPhone screenshots were pixel-identical before and after.
+  Step 4 done Dec 23: at 840+ the tab bar becomes a 232-pt sidebar on the left (same places,
+  badges and tap-to-top; stays visible while typing); `--bl-tabbar-h` is 0 there and
+  `--bl-side-w` moves the page and full-width bars (My Lists' select bar) beside it.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started

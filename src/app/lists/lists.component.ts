@@ -112,7 +112,7 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy';
       font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left; }
     /* Grey band between sections, as on the Library tab (styles.css .bl-section-gap). */
     .bl-row:has(+ .bl-section-gap) { border-bottom: 0; }
-    .select-bar { position: fixed; left: 0; right: 0; bottom: calc(var(--bl-tabbar-h) + env(safe-area-inset-bottom)); z-index: 39;
+    .select-bar { position: fixed; left: var(--bl-side-w, 0px); right: 0; bottom: calc(var(--bl-tabbar-h) + env(safe-area-inset-bottom)); z-index: 39;
       display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--bl-surface); border-top: 1px solid var(--bl-hair); }
     .select-bar .count { flex: 1; text-align: center; font-size: 14px; color: var(--bl-muted); }
     .select-bar .bl-btn { width: auto; min-height: 44px; padding: 0 18px; }

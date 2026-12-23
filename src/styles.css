@@ -795,12 +795,29 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
   .bl-sheet .bl-grab { display: none; }
 }
 @media (min-width: 840px) and (min-height: 501px) {
-  :root { --bl-page-w: 800px; }
+  /* Sidebar (step 4): at expanded widths the bottom tab bar becomes a sidebar on the left, with the
+     same five places, badges and "tap the active one to go back to the top" (Apple HIG > Tab bars:
+     "Consider taking advantage of larger spaces to switch from a tab bar to a sidebar"; Material:
+     navigation rail/drawer at expanded widths). --bl-tabbar-h drops to 0, so everything that sat
+     above the tab bar (dock, page padding, My Lists' select bar, shelf letters) moves down by itself,
+     and --bl-side-w moves the page and full-width bars right of the sidebar. */
+  :root { --bl-page-w: 800px; --bl-tabbar-h: 0px; --bl-side-w: 232px; }
+  body { padding-left: var(--bl-side-w); }
+  .bl-tabbar {
+    top: 0; right: auto; width: var(--bl-side-w); height: auto; transform: none;
+    display: flex; flex-direction: column; gap: 4px; justify-content: flex-start;
+    padding: calc(20px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    border-top: 0; border-right: 1px solid var(--bl-hair); background: var(--bl-field);
+  }
+  .bl-tabbar a { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 48px; padding: 0 12px; border-radius: 12px; font-size: 16px; }
+  .bl-tabbar a.active { background: var(--bl-accent-soft); }
+  /* No on-screen keyboard covers a sidebar, so it stays while typing. */
+  .bl-typing .bl-tabbar { visibility: visible; }
 }
 /* Trackpad or mouse on iPad: show what the pointer is over (Apple HIG > Pointing devices). */
 @media (hover: hover) and (pointer: fine) {
   .bl-row-main:hover .bl-name, button.bl-row:hover .bl-name { text-decoration: underline; text-underline-offset: 3px; }
   .bl-chip:not(.on):hover, .bl-option:not([aria-pressed="true"]):hover { background: var(--bl-field); }
-  .bl-tabbar a:not(.active):hover { color: var(--bl-text); }
+  .bl-tabbar a:not(.active):hover { color: var(--bl-text); background: var(--bl-surface); }
   .bl-add:hover > bl-icon { filter: brightness(.94); }
 }
