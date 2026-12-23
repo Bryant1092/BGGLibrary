@@ -29,7 +29,7 @@ import { ConPopularComponent } from '../shared/con-popular.component';
 import { LocalResultsComponent } from './local-results.component';
 import { LocalSearchService, SearchGame } from '../service/local-search.service';
 import { ConCheckoutsService } from '../service/con-checkouts.service';
-import { revealControls, scrolledPast, scrollToTop } from '../util/scrolled';
+import { pageScrollTo, pageScrollTop, revealControls, scrolledPast, scrollToTop } from '../util/scrolled';
 import { PrizeService } from '../service/prize.service';
 import { InViewDirective } from '../shared/in-view.directive';
 import { RatingControlsComponent } from '../shared/rating-controls.component';
@@ -382,7 +382,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   openTop(id: string): void {
     this.sheet.set(null);
     this.topCon.set(id);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    pageScrollTo(0);
   }
   closeTop(): void {
     this.topCon.set(null);
@@ -631,7 +631,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
       this.search();
     } else {
       // Coming back from another tab: show the saved results where they were.
-      setTimeout(() => window.scrollTo(0, this.saved.scrollY));
+      setTimeout(() => pageScrollTo(this.saved.scrollY));
     }
     this.checkRecent();
     this.openSharedGame();
@@ -703,7 +703,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
     clearInterval(this.clock);
     clearTimeout(this.debounceTimer);
     Object.assign(this.saved, {
-      filters: this.filters(), items: this.items(), page: this.page, total: this.total(), scrollY: window.scrollY,
+      filters: this.filters(), items: this.items(), page: this.page, total: this.total(), scrollY: pageScrollTop(),
     });
   }
 
@@ -718,7 +718,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
 
   search(): void {
     clearTimeout(this.debounceTimer);
-    window.scrollTo(0, 0);
+    pageScrollTo(0);
     // Browsing a shelf filters on the phone (ShelfListComponent), so there's nothing to ask
     // Tabletop.Events; the normal results reload when the shelf is cleared.
     if (this.filters().shelf) return;
@@ -733,7 +733,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
     this.sheet.set(null);
     if (shelf === this.filters().shelf) return;
     this.filters.update(f => ({ ...f, shelf }));
-    window.scrollTo(0, 0);
+    pageScrollTo(0);
     // Back to the whole library: reload its results with the current search and filters.
     if (!shelf) this.search();
   }

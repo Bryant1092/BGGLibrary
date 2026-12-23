@@ -145,6 +145,11 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   with pop-ups), the chosen row is highlighted, and an empty pane says "Pick a game". Filter pop-ups
   still open over everything. Turning or resizing the iPad moves an open game between the pane
   and the centered pop-up. Breakpoint in `util/two-pane.ts` and styles.css "List and details".
+  Fixes after testing on the owner's iPad (Dec 23): the list and the pane each scroll by themselves
+  and the page doesn't (with the page scrolling, iPadOS sent swipes over the pane to the list until
+  the pane was tapped); `util/scrolled.ts` `pageScrollTop`/`pageScrollTo` follow whichever scrolls,
+  so back to top, the compact header and scroll memory still work. The docked pane drops its bottom
+  padding when it has the pinned "Add to a list" bar, so nothing shows below the bar.
   **iPad status bar (Dec 23):** in iOS/iPadOS 26 Home Screen apps the system blurs whatever
   scrolls under the status bar, and on iPad `env(safe-area-inset-top)` is 0. WebKit paints it solid
   only if a `position: fixed` element at the top edge spans 90%+ of the width and is taller than

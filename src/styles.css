@@ -852,6 +852,15 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
   }
   .bl-pane-empty p { margin: 0; }
   .bl-row-on { background: var(--bl-accent-soft); }
+  /* The list and the pane each scroll by themselves and the page doesn't: with the page scrolling,
+     iPadOS sent swipes over the pane to the list until the pane was tapped (owner, Dec 23).
+     util/scrolled.ts (pageScrollTop / pageScrollTo) follows whichever one scrolls. */
+  html:has(.bl-page-list), body:has(.bl-page-list) { height: 100%; overflow: hidden; }
+  .bl-page.bl-page-list { height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .bl-sheet.docked { overscroll-behavior: contain; }
+  /* The pinned "Add to a list" bar sits at the very bottom, like in the pop-up, so nothing shows
+     below it (owner's screenshots). */
+  .bl-sheet.docked:has(.action-bar) { padding-bottom: 0; }
 }
 /* Trackpad or mouse on iPad: show what the pointer is over (Apple HIG > Pointing devices). */
 @media (hover: hover) and (pointer: fine) {
