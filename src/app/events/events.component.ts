@@ -345,9 +345,12 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** The title-row map button: the exhibit hall from Exhibitors, the HomeGrown rooms from Playtest, else the Lobby level. */
   openMaps(): void {
-    if (this.view() === 'exhibitors' && this.exhibitorMode() === 'playtest') this.showHomegrown();
-    else if (this.view() === 'exhibitors') this.showPlace(this.mapService.hallRequest());
-    else this.mapService.show({});
+    // A con's map can lack the hall or the HomeGrown rooms (BGG.Spring 2027's DFW map has neither
+    // yet): then the button opens the venue map anyway instead of doing nothing (owner, Dec 23).
+    const place = this.view() === 'exhibitors'
+      ? this.exhibitorMode() === 'playtest' ? this.mapService.homegrownRequest() : this.mapService.hallRequest()
+      : null;
+    this.mapService.show(place ?? {});
   }
 
   /** Every HomeGrown playtesting room highlighted on the map. */
