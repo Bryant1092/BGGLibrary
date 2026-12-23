@@ -24,6 +24,7 @@ import { isNewArrival, minutesText, playerChoiceText, playersFilterText, players
 import { isHotGame, matchHotGames } from '../util/hot-games';
 import { MapService } from '../service/map.service';
 import { UpNextComponent } from '../shared/up-next.component';
+import { twoPane } from '../util/two-pane';
 import { ConPopularComponent } from '../shared/con-popular.component';
 import { LocalResultsComponent } from './local-results.component';
 import { LocalSearchService, SearchGame } from '../service/local-search.service';
@@ -199,6 +200,24 @@ export class LibraryComponent implements OnInit, OnDestroy {
 
   sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | 'rating' | 'con' | null>(null);
   selected = signal<BggItem | null>(null);
+  /**
+   * iPad list-and-details layout (util/two-pane.ts): list on the left, the chosen game's details in
+   * a pane on the right. paneOpen = a game is showing there (× empties it again). Turning or
+   * resizing the iPad moves an open game between the pane and the pop-up (constructor).
+   */
+  readonly twoPane = twoPane();
+  paneOpen = signal(false);
+  /** The row whose game is in the pane, highlighted in the list. */
+  paneId = computed(() => this.twoPane() && this.paneOpen() ? this.selected()?.id ?? null : null);
+  closePane(): void { this.paneOpen.set(false); }
+  /** Turning or resizing the iPad past 1000 wide moves an open game between the pop-up and the pane. */
+  private readonly paneFollowsWidth = effect(() => {
+    const wide = this.twoPane();
+    untracked(() => {
+      if (wide && this.sheet() === 'details') { this.sheet.set(null); this.paneOpen.set(true); }
+      else if (!wide && this.paneOpen()) { this.paneOpen.set(false); if (this.selected()) this.sheet.set('details'); }
+    });
+  });
   /** The open game in the shape lists and ratings store (same fields as adding it to a list). */
   selectedGame = computed(() => {
     const item = this.selected();
@@ -814,7 +833,9 @@ export class LibraryComponent implements OnInit, OnDestroy {
 
   openDetails(item: BggItem): void {
     this.selected.set(item);
-    this.sheet.set('details');
+    // Wide iPad window: details go in the pane beside the list instead of a pop-up.
+    if (this.twoPane()) this.paneOpen.set(true);
+    else this.sheet.set('details');
     this.recent.add(item);
     // Just opened, so its details are current: no "Checking…" for it.
     this.recentChecked.update(ids => new Set(ids).add(item.id));

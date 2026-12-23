@@ -832,6 +832,27 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
   /* No on-screen keyboard covers a sidebar, so it stays while typing. */
   .bl-typing .bl-tabbar { visibility: visible; }
 }
+/* List and details (step 5, Dec 23, 2026): at 1000+ wide the Library list keeps a fixed width
+   next to the sidebar and the chosen game's details fill a pane on the right, instead of a pop-up
+   (Apple HIG: on iPad minimize modal views; Material: list-detail layout, list fixed, detail
+   flexible). 1000 because the 232-pt sidebar would leave an 840 window's details about 250 wide;
+   matches util/two-pane.ts. Pop-ups (filters, list picker) still open over everything. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  :root { --bl-list-w: clamp(360px, 34vw, 480px); }
+  .bl-page.bl-page-list { margin: 0; width: var(--bl-list-w); max-width: none; border-right: 1px solid var(--bl-hair); }
+  .bl-sheet.docked, .bl-pane-empty {
+    position: fixed; inset: 0 0 0 calc(var(--bl-side-w) + var(--bl-list-w)); margin: 0;
+    width: auto; height: auto; max-width: none; max-height: none; border-radius: 0; box-shadow: none;
+  }
+  .bl-sheet.docked { overflow-y: auto; padding-top: 16px; padding-bottom: 24px; }
+  .bl-sheet.docked .bl-grab { display: none; }
+  .bl-pane-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    color: var(--bl-muted); font-size: 16px; text-align: center; padding: 24px; z-index: 30;
+  }
+  .bl-pane-empty p { margin: 0; }
+  .bl-row-on { background: var(--bl-accent-soft); }
+}
 /* Trackpad or mouse on iPad: show what the pointer is over (Apple HIG > Pointing devices). */
 @media (hover: hover) and (pointer: fine) {
   .bl-row-main:hover .bl-name, button.bl-row:hover .bl-name { text-decoration: underline; text-underline-offset: 3px; }

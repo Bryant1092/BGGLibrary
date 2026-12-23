@@ -209,7 +209,7 @@ const LONG_TITLE = 30;
     .hot-text .bl-link-btn { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 -14px -2px; /* -14: same footprint with the 44px tap height */ }
   `,
   template: `
-    <app-sheet [label]="game().name" (closed)="close()">
+    <app-sheet [label]="game().name" [docked]="docked()" (closed)="close()">
       @if (history.previous(); as prev) {
         <div class="back-row">
           <button type="button" class="back" (click)="goBack()" [attr.aria-label]="'Back to ' + prev.name">
@@ -631,6 +631,8 @@ export class GameSheetComponent {
   /** Name of the list the button adds to; empty when signed out or there are no lists yet. */
   listName = input<string | undefined>();
   inList = input(false);
+  /** iPad list-and-details layout: shown as the pane beside the Library list (SheetComponent.docked). */
+  docked = input(false);
   busy = input(false);
   /** Current time, passed in so the page's one-minute clock keeps every time on screen in sync. */
   now = input(Date.now());

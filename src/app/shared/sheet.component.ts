@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, input, OnDestroy, output, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, input, OnDestroy, OnInit, output, viewChild } from '@angular/core';
 
 /** Sheets currently open, oldest first. Only the last one is "on top". */
 const openSheets: SheetComponent[] = [];
@@ -60,15 +60,22 @@ const centered = () => !!window.matchMedia?.('(min-width: 600px) and (min-height
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button #scrim type="button" class="bl-scrim" aria-label="Close" tabindex="-1" [style.z-index]="zIndex" (click)="closed.emit()"></button>
-    <div #panel class="bl-sheet" role="dialog" aria-modal="true" [attr.aria-label]="label()" tabindex="-1" [style.z-index]="zIndex + 1">
+    <button #scrim type="button" class="bl-scrim" aria-label="Close" tabindex="-1" [hidden]="docked()" [style.z-index]="zIndex" (click)="closed.emit()"></button>
+    <div #panel class="bl-sheet" [class.docked]="docked()" [attr.role]="docked() ? 'region' : 'dialog'" [attr.aria-modal]="docked() ? null : 'true'"
+         [attr.aria-label]="label()" tabindex="-1" [style.z-index]="docked() ? 30 : zIndex + 1">
       <div class="bl-grab" aria-hidden="true"></div>
       <ng-content />
     </div>
   `,
 })
-export class SheetComponent implements AfterViewInit, OnDestroy {
+export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
   label = input('');
+  /**
+   * iPad list-and-details layout: shown as a fixed pane beside the list instead of a pop-up
+   * (styles.css ".bl-sheet.docked"). No dimmed background, no page lock, no swipe or slide, and it
+   * isn't stacked with pop-ups, so filter pop-ups still open over everything as usual.
+   */
+  docked = input(false);
   closed = output<void>();
   private scrim = viewChild.required<ElementRef<HTMLElement>>('scrim');
   private panel = viewChild.required<ElementRef<HTMLElement>>('panel');
@@ -79,11 +86,12 @@ export class SheetComponent implements AfterViewInit, OnDestroy {
   private readonly animate = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     && typeof Element.prototype.animate === 'function';
 
-  constructor() {
-    openSheets.push(this);
+  ngOnInit(): void {
+    if (!this.docked()) openSheets.push(this);
   }
 
   ngAfterViewInit(): void {
+    if (this.docked()) return;
     this.listenForSwipe();
     // Stop the page behind from scrolling while a sheet is open, and move
     // toasts to the top of the screen (styles.css) so they don't cover the
@@ -173,6 +181,11 @@ export class SheetComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.docked()) {
+      // Give focus back only if it was inside the pane (a tap on another row keeps it there).
+      if (this.panel().nativeElement.contains(document.activeElement)) this.returnFocusTo?.focus?.({ preventScroll: true });
+      return;
+    }
     this.swipeCleanup?.();
     if (this.animate) {
       this.playCloseAnimation();
@@ -223,7 +236,8 @@ export class SheetComponent implements AfterViewInit, OnDestroy {
   onEscape(): void {
     // The full-screen map sits above sheets; Escape closes it first, not the sheet underneath.
     if (document.querySelector('app-map-viewer')) return;
-    if (openSheets[openSheets.length - 1] === this) {
+    // A docked pane closes on Escape only when no pop-up is open over it.
+    if (this.docked() ? openSheets.length === 0 : openSheets[openSheets.length - 1] === this) {
       this.closed.emit();
     }
   }

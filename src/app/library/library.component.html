@@ -1,4 +1,4 @@
-<div class="bl-page">
+<div class="bl-page" [class.bl-page-list]="twoPane()">
   <header class="bl-header">
     <div class="bl-title-row">
       <img src="icons/icon-72x72.png" alt="" width="30" height="30">
@@ -195,7 +195,7 @@
         <button type="button" class="bl-link-btn" (click)="recent.clear()">Clear</button>
       </div>
       @for (r of recentRows(); track r.item.id) {
-        <button type="button" class="bl-row bl-row-compact" (click)="openDetails(r.item)">
+        <button type="button" class="bl-row bl-row-compact" [class.bl-row-on]="paneId() === r.item.id" [attr.aria-current]="paneId() === r.item.id ? 'true' : null" (click)="openDetails(r.item)">
           <app-thumb [src]="r.item.bgg_icon_uri" [name]="r.item.name" [size]="44" [radius]="9" />
           <span class="bl-row-text">
             <span class="bl-name" style="-webkit-line-clamp: 1">{{ r.item.name }}</span>
@@ -248,8 +248,8 @@
       -->
       <div aria-busy="true">
         @for (row of previewRows(); track row.item.id) {
-          <div class="bl-row bl-row-float">
-            <button type="button" class="bl-row-main" (click)="openPreview(row.item)">
+          <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === row.item.id">
+            <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === row.item.id ? 'true' : null" (click)="openPreview(row.item)">
               <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" />
               <span class="bl-row-text">
                 <span class="bl-float-gap" aria-hidden="true"></span>
@@ -321,8 +321,8 @@
           @if (group.note) { <p class="bl-sheet-note" style="padding: 0 16px 6px">{{ group.note }}</p> }
         }
         @for (row of group.rows; track row.item.id) {
-          <div class="bl-row bl-row-float">
-            <button type="button" class="bl-row-main" (click)="openDetails(row.item)">
+          <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === row.item.id">
+            <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === row.item.id ? 'true' : null" (click)="openDetails(row.item)">
               <!-- Fixed size so rows don't jump as images load; shows a letter tile when there's no thumbnail. -->
               <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" />
 
@@ -369,6 +369,23 @@
     }
   </main>
 </div>
+
+<!-- iPad list-and-details layout (util/two-pane.ts): the chosen game's details in a pane on the right. -->
+@if (twoPane()) {
+  @if (paneOpen() && selected(); as game) {
+    <app-game-sheet [docked]="true" [game]="game" [now]="now()" [listName]="signedIn() ? currentList()?.name : undefined"
+                    [inList]="isInList(game)" [busy]="busyIds().has(game.id)"
+                    [watched]="watch.isWatched(game.id)" (watchToggle)="toggleWatch(game)"
+                    (listToggle)="toggleGame(game)" (closed)="closePane()">
+      @if (signedIn() && selectedGame(); as g) { <app-rating-controls [game]="g" /> }
+    </app-game-sheet>
+  } @else {
+    <aside class="bl-pane-empty" aria-label="Game details">
+      <bl-icon name="box" [size]="40" />
+      <p>Pick a game to see its details here.</p>
+    </aside>
+  }
+}
 
 @switch (sheet()) {
   @case ('details') {
