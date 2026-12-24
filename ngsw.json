@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798132587869,
+  "timestamp": 1798135123496,
   "index": "/BGGLibrary/index.html",
   "assetGroups": [
     {
@@ -18,7 +18,7 @@
         "/BGGLibrary/chunk-ACKELEN3.js",
         "/BGGLibrary/chunk-BUGYVFO4.js",
         "/BGGLibrary/chunk-BWEXCIOW.js",
-        "/BGGLibrary/chunk-FF4AFGXO.js",
+        "/BGGLibrary/chunk-DCWITVJC.js",
         "/BGGLibrary/chunk-FG5KXFU5.js",
         "/BGGLibrary/chunk-GLDQKMAH.js",
         "/BGGLibrary/chunk-HRCHWW7J.js",
@@ -28,6 +28,7 @@
         "/BGGLibrary/chunk-ISQSAZ2U.js",
         "/BGGLibrary/chunk-J257QHHQ.js",
         "/BGGLibrary/chunk-JB7BQZ3L.js",
+        "/BGGLibrary/chunk-KA3SPBWK.js",
         "/BGGLibrary/chunk-ON6JIYCI.js",
         "/BGGLibrary/chunk-Q4HUJNFI.js",
         "/BGGLibrary/chunk-RLIHDJKJ.js",
@@ -40,14 +41,13 @@
         "/BGGLibrary/chunk-UZFJH2FY.js",
         "/BGGLibrary/chunk-VHE3L2UY.js",
         "/BGGLibrary/chunk-XIW6SE2E.js",
-        "/BGGLibrary/chunk-XPWN2SST.js",
         "/BGGLibrary/chunk-XZHZFG3Q.js",
         "/BGGLibrary/favicon.ico",
         "/BGGLibrary/index.html",
-        "/BGGLibrary/main-ADTAQ3RF.js",
+        "/BGGLibrary/main-4MHSAHJD.js",
         "/BGGLibrary/manifest.webmanifest",
         "/BGGLibrary/polyfills-FFHMD2TL.js",
-        "/BGGLibrary/styles-O5ZFKWDY.css"
+        "/BGGLibrary/styles-NPIHMNEL.css"
       ],
       "patterns": []
     },
@@ -493,7 +493,7 @@
     "/BGGLibrary/chunk-ACKELEN3.js": "b17e175d65a322e6bd558769190fe4c33d121b71",
     "/BGGLibrary/chunk-BUGYVFO4.js": "8af799c500180e1759743d7987cd00af73753a4e",
     "/BGGLibrary/chunk-BWEXCIOW.js": "33941132b6a05df5539d06d4d0f62ebb4064dfbb",
-    "/BGGLibrary/chunk-FF4AFGXO.js": "d3ea09ae69ba17e719e8be93bc98cbe612ac6bab",
+    "/BGGLibrary/chunk-DCWITVJC.js": "bd27ee1c5cda12db00b6e4ea3ec199ac6b98e727",
     "/BGGLibrary/chunk-FG5KXFU5.js": "1de373cea72f9d4397c9ea0498608b9869a1f7d2",
     "/BGGLibrary/chunk-GLDQKMAH.js": "2652df76f20b5848b8397a5d65c6c0465755ebcf",
     "/BGGLibrary/chunk-HRCHWW7J.js": "218fab6237da3f70d699eb847922bef9f6577fbf",
@@ -503,6 +503,7 @@
     "/BGGLibrary/chunk-ISQSAZ2U.js": "dcd186b662f6a71ddc9c53b6de1472db2eb0eb4d",
     "/BGGLibrary/chunk-J257QHHQ.js": "3672666ed52616206a1f8d0fd530639ac230e71e",
     "/BGGLibrary/chunk-JB7BQZ3L.js": "177d8e02372961d99343242f9982a8dfbeb3647d",
+    "/BGGLibrary/chunk-KA3SPBWK.js": "88802e50892467af955694b7aa3486467cd37dfb",
     "/BGGLibrary/chunk-ON6JIYCI.js": "53b02a3b3e5a90ca73f2f67aee25a57dd5bd1f0f",
     "/BGGLibrary/chunk-Q4HUJNFI.js": "7fa7cd8cfdac20f45ee8abd04d333e4ad630ed5e",
     "/BGGLibrary/chunk-RLIHDJKJ.js": "75b1f58e03205f5cc5c911cced2338cc31d4bd0b",
@@ -515,7 +516,6 @@
     "/BGGLibrary/chunk-UZFJH2FY.js": "c47ff2420a004f74028d77111395fa8346614ee3",
     "/BGGLibrary/chunk-VHE3L2UY.js": "047b92c13bc6b066a8778944ebbdea5be0dc97b1",
     "/BGGLibrary/chunk-XIW6SE2E.js": "59576353e4eb12aa039325d41670e695b41afa49",
-    "/BGGLibrary/chunk-XPWN2SST.js": "ff0d75dd3f3100d01f2ee0642a893c360fad727f",
     "/BGGLibrary/chunk-XZHZFG3Q.js": "d3f5dc5e3263319d51cf7ce2aa89046500a4ade4",
     "/BGGLibrary/con-times/fall.json": "b61b1b7c7bbf376e8c4e8c662a012f5c7befd929",
     "/BGGLibrary/con-times/spring.json": "a0fe7e6e7d8bafb0d8dc72cf3b70ce466c36c285",
@@ -565,8 +565,8 @@
     "/BGGLibrary/icons/icon-512x512.png": "d24a09790572ab7b9b1fba5e357411f0495c259b",
     "/BGGLibrary/icons/icon-72x72.png": "386e78d6dc23614566cd68c5fd03c720e3c10241",
     "/BGGLibrary/icons/icon-96x96.png": "370da15df6d29df497952d29078b3d6774993e15",
-    "/BGGLibrary/index.html": "eb6dc35fbdbcbf16a44e7cce0bde2473ecc836c8",
-    "/BGGLibrary/main-ADTAQ3RF.js": "a065868a4fcaa8b7994fd952666265a1b862edcf",
+    "/BGGLibrary/index.html": "db37222996a4565f49aac2999566e41f5e9fba65",
+    "/BGGLibrary/main-4MHSAHJD.js": "3a3472bcce4e94c565a15c50937dfffd81093b43",
     "/BGGLibrary/manifest.webmanifest": "02fd681aa859fb7e11b7fcdf99d3a14607b751db",
     "/BGGLibrary/maps/bggcon-2026/floor-atrium.svg": "efb882342e7ea0ce847b696cb2d328fe65c9233d",
     "/BGGLibrary/maps/bggcon-2026/floor-exhibition.svg": "323ed622757bdadfa11e9961e66f90b50905899b",
@@ -662,7 +662,7 @@
     "/BGGLibrary/shelves/x.json": "ca74323a899b2c5d3e88b95d2905c1cf3f2965e3",
     "/BGGLibrary/shelves/y.json": "6d855402a26c7314b3c72607574dacc30a7ed36c",
     "/BGGLibrary/shelves/z.json": "cf0a675f39992b006077e85a3ebff3146ff33889",
-    "/BGGLibrary/styles-O5ZFKWDY.css": "947449b881a9a4127986f0c21f73ea5580700734"
+    "/BGGLibrary/styles-NPIHMNEL.css": "b36adf208f411f611384e1254d819d8aff2f94ae"
   },
   "navigationUrls": [
     {
