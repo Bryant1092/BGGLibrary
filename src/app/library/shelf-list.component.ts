@@ -53,7 +53,8 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   host: { '[class.has-index]': 'showIndex() && letters().length > 1', '[style.--strip-top.px]': 'stripTop()' },
   template: `
     <div class="shelf-head">
-      <span class="shelf-badge" aria-hidden="true"><small>Shelf</small><strong [class.long]="info().shelf.length > 3">{{ info().shelf }}</strong></span>
+      <!-- Pin icon, not the word "Shelf" (design rule; audit Dec 24, 2026). -->
+      <span class="shelf-badge" aria-hidden="true"><bl-icon name="pin" [size]="14" [stroke]="2.4" /><strong [class.long]="info().shelf.length > 3">{{ info().shelf }}</strong></span>
       <span class="shelf-title">
         <strong>{{ title() }}</strong>
         <span>{{ countText() }}</span>
@@ -193,7 +194,8 @@ export class ShelfListComponent {
 
   title = computed(() => {
     const s = this.info().shelf;
-    return s.length === 1 ? `Shelf ${s}` : s === '#' ? 'Shelf #' : s.charAt(0) + s.slice(1).toLowerCase();
+    // Not "Shelf K" (design rule, audit Dec 24, 2026): the badge beside it already shows 📍 K.
+    return s === '#' ? 'Games starting with a number' : s.length === 1 ? `Games starting with ${s}` : s.charAt(0) + s.slice(1).toLowerCase();
   });
   showIndex = computed(() => this.info().shelf.length > 1 && this.info().count >= INDEX_MIN_GAMES);
 

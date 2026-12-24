@@ -73,7 +73,8 @@ and `public/notice.json` can force the banner on by hand (`deskDown: true`). Det
 
 Rules the owner has asked for. Follow them in the app **and in every mockup**.
 
-- **Never write the word "Shelf" as a label.** Show the location pin icon and the shelf code:
+- **Never write the word "Shelf" as a label** for a game's location. Show the location pin icon and the shelf code
+  (the one exception: the Library's "Shelf ▾" filter chip, which names the control; owner, Dec 24, 2026):
   📍 K, not "Shelf K". In code: `<bl-icon name="pin" [size]="14" [stroke]="2.2" />` followed by
   `<span class="visually-hidden">Shelf</span>` so screen readers still say it. (Asked Nov 2026,
   more than once.) Plain sentences such as "Look on shelf K or ask at the desk" are fine.
@@ -729,10 +730,10 @@ Blaze with the $1 budget alert and spending cap during cons.
       later (map viewer, game sheet parts, Firestore pieces) with `ng build --stats-json`.
 - [ ] **Library home during a con shows two similar entries**: the new "Popular right now" row and
       the "Most played this con" card. Merge into one card (Right now | This con), mockup first.
-- [ ] **Design rule "never write Shelf"**: the shelf view's badge (`shelf-list.component.ts`, small
-      "Shelf" above the letter) and My Lists' "SHELF" column header still use the word; use the pin
-      icon. Question for the owner: the Library's "Shelf ▾" filter chip names the filter, not a
-      shelf. Keep the word, or pin icon + "Shelf: A"?
+- [x] **Design rule "never write Shelf"**: the shelf view's badge and My Lists' "SHELF" column
+      header now use the pin icon, and the shelf view's title says "Games starting with K" (was
+      "Shelf K") (Dec 24). The Library's "Shelf ▾" filter chip keeps the word
+      (owner, Dec 24: it names the control, and there's room).
 - [ ] **Alerts listener only while needed** (idea 4 below): it reads on every new alert even when
       the Alerts tab isn't open; the icon number can come from a small count document instead.
 
