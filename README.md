@@ -669,8 +669,22 @@ them before building.
         record that's kept. The con report workflow first writes a short summary into the README
         (busiest hours per day, top game each hour), then the hourly docs are deleted automatically
         14 days after the con, like prize badge numbers. Hour ▾ shows only during a con.
+      - **Library status + games out by shelf (owner, Dec 24):** "Library: Busy · 52 checkouts this
+        hour · 38% of games out" at the top of Right now and on the Library home row (Busy at 1.3× a
+        typical hour this con, Quiet at 0.7×; a word, not color alone). Tapping it opens "Games out by
+        shelf": New (NEW, 1,015 copies), New card games (CARD RACK NEW, 218), Card games (CARD RACK,
+        719), Everything else (A–Z, #, Oversized, Fluxx bin), each "712 of 1,015 out · 70%" with a
+        bar, most picked-over first. Shelf counts refresh every 5 minutes (a few extra Tabletop.Events
+        requests); "this hour" every minute.
+      - **App part built Dec 24, 2026** (`service/con-now.service.ts`, Library "Popular"; sample data
+        tested). Shows only while the library is open (config/conventions.ts days) and meta/conNow
+        was updated in the last 15 minutes. Firestore rules for meta/conNow and conHours are in
+        `firestore.rules` but **not deployed yet** (deploy with the server part). Data the server writes:
+        `meta/conNow` = { conId, conName, updatedAt, games: [{ name, ids, count, thumb, bggId, last }]
+        (top 25, last 60 min), checkoutsThisHour, typicalHour, out: { updatedAt, groups: [{ key, label,
+        out, total }] } }; `conHours/{conId}_{YYYY-MM-DDTHH}` = { conId, hourStart, checkouts, games }.
       - **Only while the library is open (owner's rule):** the hour tracker runs only during the
-        library's posted hours for that con (from the Library Information page, stored per con),
+        library's posted hours for that con (already in `src/app/config/conventions.ts` `days`),
         and skips any minute with no checkout activity in the last 30 minutes (early closing).
         Recommended: apply the same open-hours gate to the whole watcher (alerts, statuses); running
         all night was most of Nov 2026's CPU charge ($0.44, covered by the free tier).

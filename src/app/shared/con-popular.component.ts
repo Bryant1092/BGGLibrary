@@ -183,6 +183,8 @@ export class ConPopularComponent {
    */
   source = input<ConGame[] | null>(null);
   past = input(false);
+  /** Added after the count: " this hour" on Popular → Right now (Dec 24, 2026). */
+  countSuffix = input('');
   showHeading = input(true);
   /** Library copies on the current list, and copies being added/removed (for the + button). */
   inList = input<Set<string>>(new Set());
@@ -288,7 +290,7 @@ export class ConPopularComponent {
   }
   /** Row line 4: "#3 · checked out 12× this con" (live) or "#3 · 82 checkouts" (a finished con). */
   why(rank: number, count: number): string {
-    return this.past() ? `#${rank} · ${count} ${count === 1 ? 'checkout' : 'checkouts'}` : `#${rank} · checked out ${count}× this con`;
+    return this.past() ? `#${rank} · ${count} ${count === 1 ? 'checkout' : 'checkouts'}${this.countSuffix()}` : `#${rank} · checked out ${count}× this con`;
   }
 
   openGame(g: ConGame): void {

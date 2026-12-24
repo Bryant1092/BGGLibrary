@@ -25,6 +25,7 @@ import { isHotGame, matchHotGames } from '../util/hot-games';
 import { MapService } from '../service/map.service';
 import { UpNextComponent } from '../shared/up-next.component';
 import { twoPane } from '../util/two-pane';
+import { ConNowService, hourLabel, NowGame } from '../service/con-now.service';
 import { ConPopularComponent } from '../shared/con-popular.component';
 import { LocalResultsComponent } from './local-results.component';
 import { LocalSearchService, SearchGame } from '../service/local-search.service';
@@ -198,7 +199,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** Games with an add/remove in progress, keyed by id. */
   busyIds = signal<Set<string>>(new Set());
 
-  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | 'rating' | 'con' | null>(null);
+  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | 'rating' | 'con' | 'hour' | 'out' | null>(null);
   selected = signal<BggItem | null>(null);
   /**
    * iPad list-and-details layout (util/two-pane.ts): list on the left, the chosen game's details in
@@ -377,11 +378,66 @@ export class LibraryComponent implements OnInit, OnDestroy {
    */
   topRow = computed(() => {
     const latest = this.conTop.latest();
-    return latest && !this.conCheckouts.available() ? latest : null;
+    // Not while "Popular right now" is on the home (ConNowService): one way in at a time.
+    return latest && !this.conCheckouts.available() && !this.conNow.live() ? latest : null;
   });
   openTop(id: string): void {
     this.sheet.set(null);
     this.topCon.set(id);
+    this.popularView.set('top');
+    pageScrollTo(0);
+  }
+
+  /**
+   * Popular page (was "Top 100 by con"; renamed Dec 24, 2026, owner's OK): Right now | Top 100.
+   * Right now (ConNowService) shows only while a con's library is open and the server is updating
+   * it; between cons the page is Top 100 alone. nowHour = a saved hour's start (null = the live
+   * last 60 minutes). Plan: README, Features to build → Popular page.
+   */
+  conNow = inject(ConNowService);
+  popularView = signal<'now' | 'top'>('top');
+  nowHour = signal<number | null>(null);
+  showNow = computed(() => this.conMode() && this.conNow.live() && this.popularView() === 'now');
+  nowGames = computed<NowGame[]>(() => {
+    const h = this.nowHour();
+    return h === null ? this.conNow.games() : this.conNow.hours().find(x => x.hourStart === h)?.games ?? [];
+  });
+  nowHourName = computed(() => { const h = this.nowHour(); return h === null ? 'Last 60 minutes' : hourLabel(h); });
+  hourLabel = hourLabel;
+  /** "Library: Busy · 52 checkouts this hour" (words, not just a color). */
+  nowStatus = computed(() => {
+    const level = this.conNow.busyLevel();
+    if (!level) return '';
+    const n = this.conNow.checkoutsThisHour();
+    return `Library: ${level} · ${n.toLocaleString('en-US')} ${n === 1 ? 'checkout' : 'checkouts'} this hour`;
+  });
+  /** "52 checkouts this hour" (the status line's middle, after the Busy / Normal / Quiet label). */
+  nowCount = computed(() => { const n = this.conNow.checkoutsThisHour(); return `${n.toLocaleString('en-US')} ${n === 1 ? 'checkout' : 'checkouts'} this hour`; });
+  pct(out: number, total: number): number { return total ? Math.round(100 * out / total) : 0; }
+  /** "Updated 2 min ago". */
+  nowUpdated = computed(() => {
+    const at = this.conNow.updatedAt();
+    if (!at) return '';
+    const min = Math.max(0, Math.round((this.now() - at) / 60_000));
+    return min < 1 ? 'Updated just now' : `Updated ${min} min ago`;
+  });
+  openPopularNow(): void {
+    this.openTop('live');
+    this.popularView.set('now');
+    this.nowHour.set(null);
+  }
+  setPopularView(view: 'now' | 'top'): void {
+    this.popularView.set(view);
+    if (view === 'top' && this.topCon() !== 'live' && this.conCheckouts.available()) this.topCon.set('live');
+    pageScrollTo(0);
+  }
+  openHours(): void {
+    this.conNow.loadHours();
+    this.sheet.set('hour');
+  }
+  pickHour(start: number | null): void {
+    this.nowHour.set(start);
+    this.sheet.set(null);
     pageScrollTo(0);
   }
   closeTop(): void {

@@ -140,13 +140,43 @@
       -->
       <div class="top-head">
         <button type="button" class="bl-link-btn top-back" (click)="closeTop()"><bl-icon name="chevronDown" [size]="16" [stroke]="2.4" class="back-chev" /> Library</button>
-        <h2 class="top-title">Top 100 by con</h2>
-        <button type="button" class="bl-list-switch top-con" (click)="sheet.set('con')" [attr.aria-label]="'Convention: ' + topName() + '. Change convention'">
-          <span class="label">Con</span><strong>{{ topName() }}</strong><bl-icon name="chevronDown" [size]="18" [stroke]="2.4" />
-        </button>
-        @if (topSub()) { <p class="top-sub">{{ topSub() }}</p> }
+        <h2 class="top-title">Popular</h2>
+        <!-- Right now | Top 100 (Dec 24, 2026): only while a con's library is open (ConNowService). -->
+        @if (conNow.live()) {
+          <div class="bl-view-switch top-switch" role="tablist" aria-label="Popular">
+            <button type="button" role="tab" [attr.aria-selected]="popularView() === 'now'" (click)="setPopularView('now')">Right now</button>
+            <button type="button" role="tab" [attr.aria-selected]="popularView() === 'top'" (click)="setPopularView('top')">Top 100</button>
+          </div>
+        }
+        @if (showNow()) {
+          <button type="button" class="now-status" (click)="sheet.set('out')"
+                  [attr.aria-label]="nowStatus() + (conNow.overall() ? ', ' + conNow.overall()!.pct + '% of games out. Show by shelf' : '')">
+            <span class="now-level" [attr.data-level]="conNow.busyLevel()">{{ conNow.busyLevel() }}</span>
+            <span class="now-text">{{ nowCount() }}
+              @if (conNow.overall(); as o) { · <strong>{{ o.pct }}% of games out</strong> }</span>
+            <bl-icon name="chevronRight" [size]="16" [stroke]="2.4" />
+          </button>
+          <button type="button" class="bl-list-switch top-con" (click)="openHours()" [attr.aria-label]="'Hour: ' + nowHourName() + '. Change hour'">
+            <span class="label">Hour</span><strong>{{ nowHourName() }}</strong><bl-icon name="chevronDown" [size]="18" [stroke]="2.4" />
+          </button>
+          <p class="top-sub">{{ nowHour() === null ? 'Most checked out in the last hour · ' + nowUpdated() : 'Most checked out that hour' }}</p>
+        } @else {
+          <button type="button" class="bl-list-switch top-con" (click)="sheet.set('con')" [attr.aria-label]="'Convention: ' + topName() + '. Change convention'">
+            <span class="label">Con</span><strong>{{ topName() }}</strong><bl-icon name="chevronDown" [size]="18" [stroke]="2.4" />
+          </button>
+          @if (topSub()) { <p class="top-sub">{{ topSub() }}</p> }
+        }
       </div>
-      @if (topLoading()) {
+      @if (showNow()) {
+        @if (nowGames().length) {
+          <app-con-popular mode="list" [source]="nowGames()" [past]="true" [countSuffix]="nowHour() === null ? ' this hour' : ' that hour'" [showHeading]="false"
+                           [query]="filters().query" [availableOnly]="filters().availableOnly"
+                           [players]="filters().players" [playTime]="filters().playTime"
+                           [inList]="listGameIds()" [busy]="busyIds()" (open)="openDetails($event)" (listToggle)="toggleGame($event)" />
+        } @else {
+          <p class="bl-sheet-note" style="padding: 14px 16px">No checkouts {{ nowHour() === null ? 'in the last hour yet' : 'that hour' }}.</p>
+        }
+      } @else if (topLoading()) {
         <p class="bl-sheet-note" style="padding: 14px 16px" role="status">Loading…</p>
       } @else {
         <app-con-popular mode="list" [source]="topGames()" [past]="topCon() !== 'live'" [showHeading]="false"
@@ -175,13 +205,24 @@
 
     <!-- Top 5 "Most played this con" (collapsible), during the con, while the search box is empty. -->
     @if (!filters().query) {
+      <!-- Popular right now (Dec 24, 2026): the library's status and this hour's #1, during a con. -->
+      @if (conNow.live()) {
+        <button type="button" class="top-row" (click)="openPopularNow()">
+          <bl-icon name="flame" [size]="22" />
+          <span class="top-row-text">
+            <strong>Popular right now</strong>
+            <span>{{ nowStatus() }}@if (conNow.games()[0]; as first) { · #1 {{ first.name }}}</span>
+          </span>
+          <bl-icon name="chevronRight" [size]="18" [stroke]="2.4" />
+        </button>
+      }
       <app-con-popular mode="card" (open)="openDetails($event)" (seeAll)="setConSort()" />
       <!-- Between cons: one row into the Top 100 page, on the latest finished con. -->
       @if (topRow(); as latest) {
         <button type="button" class="top-row" (click)="openTop(latest.conId)">
           <bl-icon name="trophy" [size]="22" />
           <span class="top-row-text">
-            <strong>Top 100 by con</strong>
+            <strong>Popular</strong>
             <span>{{ latest.conName }} · #1 {{ latest.top?.name }}</span>
           </span>
           <bl-icon name="chevronRight" [size]="18" [stroke]="2.4" />
@@ -476,6 +517,44 @@
           </button>
         }
       </div>
+    </app-sheet>
+  }
+  @case ('hour') {
+    <!-- Popular → Right now: which hour. The live last 60 minutes, then this con's saved hours. -->
+    <app-sheet label="Hour" (closed)="closeSheet()">
+      <h2>Hour</h2>
+      <p class="bl-sheet-note">Saved hour by hour during the con; cleared 14 days after it ends.</p>
+      <div>
+        <button type="button" class="bl-choice" [attr.aria-pressed]="nowHour() === null" (click)="pickHour(null)">
+          <span class="bl-radio"></span>
+          <span class="text"><strong>Last 60 minutes</strong><small>Live · {{ nowUpdated() }}</small></span>
+        </button>
+        @for (h of conNow.hours(); track h.hourStart) {
+          <button type="button" class="bl-choice" [attr.aria-pressed]="nowHour() === h.hourStart" (click)="pickHour(h.hourStart)">
+            <span class="bl-radio"></span>
+            <span class="text"><strong>{{ hourLabel(h.hourStart) }}</strong><small>{{ h.checkouts.toLocaleString('en-US') }} checkouts@if (h.games[0]; as g) { · #1 {{ g.name }}}</small></span>
+          </button>
+        }
+      </div>
+    </app-sheet>
+  }
+  @case ('out') {
+    <!-- How much of the library is out, by shelf group (owner's idea, Dec 24, 2026). Most picked-over first. -->
+    <app-sheet label="Games out by shelf" (closed)="closeSheet()">
+      <h2>Games out by shelf</h2>
+      @if (conNow.overall(); as o) {
+        <p class="bl-sheet-note">{{ o.out.toLocaleString('en-US') }} of {{ o.total.toLocaleString('en-US') }} copies out ({{ o.pct }}%) · {{ nowStatus() }}</p>
+      }
+      <ul class="out-list">
+        @for (g of conNow.groups(); track g.key) {
+          <li>
+            <span class="out-name">{{ g.label }}</span>
+            <span class="out-num">{{ g.out.toLocaleString('en-US') }} of {{ g.total.toLocaleString('en-US') }} out · <strong>{{ pct(g.out, g.total) }}%</strong></span>
+            <span class="out-bar" aria-hidden="true"><span [style.width.%]="100 * g.out / g.total"></span></span>
+          </li>
+        }
+      </ul>
+      <p class="bl-sheet-note">Updated every 5 minutes while the library is open.</p>
     </app-sheet>
   }
   @case ('weight') {

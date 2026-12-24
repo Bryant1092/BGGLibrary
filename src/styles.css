@@ -772,6 +772,25 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
 .top-back .back-chev { transform: rotate(90deg); }
 .top-title { margin: 0; font-size: 22px; font-weight: 800; line-height: 27px; }
 .top-con { align-self: stretch; }
+/* Popular → Right now (Dec 24, 2026): Right now | Top 100, the library status line (taps to the
+   shelf breakdown), and that breakdown's rows. Busy / Normal / Quiet is a word on a tint, never
+   color alone (WCAG 1.4.1). */
+.top-switch { align-self: stretch; max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.now-status { align-self: stretch; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--bl-hair);
+  border-radius: 12px; background: var(--bl-surface); color: var(--bl-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.now-status .now-text { flex: 1; min-width: 0; color: var(--bl-muted); }
+.now-status .now-text strong { color: var(--bl-text); }
+.now-status > bl-icon { color: var(--bl-muted); flex: none; }
+.now-level { flex: none; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 11px; background: var(--bl-field); color: var(--bl-text); }
+.now-level[data-level="Busy"] { background: var(--bl-out-bg); color: var(--bl-out-fg); }
+.now-level[data-level="Quiet"] { background: var(--bl-avail-bg); color: var(--bl-avail-fg); }
+.out-list { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.out-list li { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; }
+.out-name { font-weight: 700; }
+.out-num { color: var(--bl-muted); font-size: 14px; }
+.out-num strong { color: var(--bl-text); }
+.out-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--bl-field); overflow: hidden; }
+.out-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--bl-accent-text); }
 .top-sub { margin: 0; font-size: 14px; color: var(--bl-muted); }
 
 /* Status bar band (Dec 23, 2026; fourth try, copied from coder/coder#31027, tested on an iPad).
