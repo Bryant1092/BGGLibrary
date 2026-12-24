@@ -436,6 +436,34 @@ just stops.**
 
 Ordered by how much they'd have helped this time:
 
+**Firebase and server work for BGG.Spring 2027 (May 27–31).** The owner is holding these until
+before the con (Dec 24, 2026); nothing below is built on the server or deployed yet. Do them in this
+order, a few weeks ahead, with the owner's OK for each deploy:
+
+- [ ] **1. Popular page, server part** (app part built Dec 24; plan under Features to build →
+      Popular page): in the watcher, write `meta/conNow` **every 5 minutes** (last hour's top 25
+      games, `checkoutsThisHour`, `typicalHour`), the **games out by shelf** counts every 5 minutes
+      (NEW, CARD RACK NEW, CARD RACK, everything else), and each finished hour into **one document
+      per con day** (`conHours/{conId}_{YYYY-MM-DD}`, `hours` array). After the con: the con report
+      writes the hourly summary into the README, then the hour documents are deleted 14 days after
+      the con (like prize badge numbers).
+- [ ] **2. Library-hours gate for every server job:** run from **1 hour before opening to 1 hour
+      after closing**, per day, from `src/app/config/conventions.ts` `days` (late check-ins and the
+      overnight desk pile; owner, Dec 24). Replaces the fixed 2–7 AM pause. Applies to the watcher
+      (alerts, desk status), the Popular tracker and the prize/stats job; event reminders keep
+      running all night.
+- [ ] **3. Test both on the emulator or a test run first**, then deploy functions with the owner's OK.
+- [ ] **4. Deploy `firestore.rules`** (new public read rules for `meta/conNow` and `conHours`, plus
+      `conPlayLog` from Dec 16) and indexes.
+- [ ] **5. Usual Blaze setup** (see Lessons for the next con → "Before the con"): switch to Blaze,
+      $1 budget alert, spending cap, deploy key and `FIREBASE_SERVICE_ACCOUNT` secret, Usage today check.
+- [ ] **6. Test the app icon number** (new service worker `bl-sw.js`, Dec 24): send one test alert;
+      check it arrives and the icon shows 1 on an iPhone and the iPad, both as Home Screen apps.
+- [ ] **7. Fix "logged out after an update"** (friend's feedback, Nov 2026) and test an update while
+      signed in.
+- [ ] **After the con:** run the con report, Deploy Firebase → `delete-functions`, back to Spark.
+
+
 - [ ] **Detect "Tabletop.Events down" automatically.** Server: when its own calls fail or time
       out (e.g. 3 runs in a row), write `tteDownSince` to `meta/deskStatus`; the app shows the
       outage banner and fast-fail mode from that, no manual switch needed. Clear it on the first
@@ -666,7 +694,8 @@ On Spark, going over a free limit shuts that product off for the rest of the mon
 Reads are the only limit that matters; plan for up to ~30 people on Spark-level reads, or stay on
 Blaze with the $1 budget alert and spending cap during cons.
 
-**High: before the May 2027 con**
+**High: before the May 2027 con** (the Firebase and server ones are also in order in
+[Build before the next con](#build-before-the-next-con), held by the owner until then)
 
 - [ ] **Popular "Right now": server writes `meta/conNow` every 5 minutes, not every minute.**
       *Owner approved Dec 24; part of the Popular server build.* Every
