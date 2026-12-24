@@ -152,8 +152,9 @@
           <button type="button" class="now-status" (click)="sheet.set('out')"
                   [attr.aria-label]="nowStatus() + (conNow.overall() ? ', ' + conNow.overall()!.pct + '% of games checked out. Show by shelf' : '')">
             <span class="now-level" [attr.data-level]="conNow.busyLevel()">{{ conNow.busyLevel() }}</span>
-            <span class="now-text">{{ nowCount() }}
-              @if (conNow.overall(); as o) { · <strong>{{ o.pct }}% checked out</strong> }</span>
+            <!-- One fact per line (owner, Dec 24): a wrapped "31% / checked out" split the number from its words. -->
+            <span class="now-text"><span>{{ nowCount() }}</span>
+              @if (conNow.overall(); as o) { <strong>{{ o.pct }}% checked out</strong> }</span>
             <bl-icon name="chevronRight" [size]="16" [stroke]="2.4" />
           </button>
           <button type="button" class="bl-list-switch top-con" (click)="openHours()" [attr.aria-label]="'Hour: ' + nowHourName() + '. Change hour'">
