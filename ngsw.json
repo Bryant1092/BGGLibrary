@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798135123496,
+  "timestamp": 1798135571574,
   "index": "/BGGLibrary/index.html",
   "assetGroups": [
     {
@@ -18,7 +18,7 @@
         "/BGGLibrary/chunk-ACKELEN3.js",
         "/BGGLibrary/chunk-BUGYVFO4.js",
         "/BGGLibrary/chunk-BWEXCIOW.js",
-        "/BGGLibrary/chunk-DCWITVJC.js",
+        "/BGGLibrary/chunk-EDVW4JYU.js",
         "/BGGLibrary/chunk-FG5KXFU5.js",
         "/BGGLibrary/chunk-GLDQKMAH.js",
         "/BGGLibrary/chunk-HRCHWW7J.js",
@@ -28,8 +28,8 @@
         "/BGGLibrary/chunk-ISQSAZ2U.js",
         "/BGGLibrary/chunk-J257QHHQ.js",
         "/BGGLibrary/chunk-JB7BQZ3L.js",
-        "/BGGLibrary/chunk-KA3SPBWK.js",
         "/BGGLibrary/chunk-ON6JIYCI.js",
+        "/BGGLibrary/chunk-PBJGNAOH.js",
         "/BGGLibrary/chunk-Q4HUJNFI.js",
         "/BGGLibrary/chunk-RLIHDJKJ.js",
         "/BGGLibrary/chunk-RVOJ2ERW.js",
@@ -44,10 +44,10 @@
         "/BGGLibrary/chunk-XZHZFG3Q.js",
         "/BGGLibrary/favicon.ico",
         "/BGGLibrary/index.html",
-        "/BGGLibrary/main-4MHSAHJD.js",
+        "/BGGLibrary/main-3HOU64EK.js",
         "/BGGLibrary/manifest.webmanifest",
         "/BGGLibrary/polyfills-FFHMD2TL.js",
-        "/BGGLibrary/styles-NPIHMNEL.css"
+        "/BGGLibrary/styles-4A5ATLV5.css"
       ],
       "patterns": []
     },
@@ -493,7 +493,7 @@
     "/BGGLibrary/chunk-ACKELEN3.js": "b17e175d65a322e6bd558769190fe4c33d121b71",
     "/BGGLibrary/chunk-BUGYVFO4.js": "8af799c500180e1759743d7987cd00af73753a4e",
     "/BGGLibrary/chunk-BWEXCIOW.js": "33941132b6a05df5539d06d4d0f62ebb4064dfbb",
-    "/BGGLibrary/chunk-DCWITVJC.js": "bd27ee1c5cda12db00b6e4ea3ec199ac6b98e727",
+    "/BGGLibrary/chunk-EDVW4JYU.js": "767889c182215e8a960541c7704379dd9d380896",
     "/BGGLibrary/chunk-FG5KXFU5.js": "1de373cea72f9d4397c9ea0498608b9869a1f7d2",
     "/BGGLibrary/chunk-GLDQKMAH.js": "2652df76f20b5848b8397a5d65c6c0465755ebcf",
     "/BGGLibrary/chunk-HRCHWW7J.js": "218fab6237da3f70d699eb847922bef9f6577fbf",
@@ -503,8 +503,8 @@
     "/BGGLibrary/chunk-ISQSAZ2U.js": "dcd186b662f6a71ddc9c53b6de1472db2eb0eb4d",
     "/BGGLibrary/chunk-J257QHHQ.js": "3672666ed52616206a1f8d0fd530639ac230e71e",
     "/BGGLibrary/chunk-JB7BQZ3L.js": "177d8e02372961d99343242f9982a8dfbeb3647d",
-    "/BGGLibrary/chunk-KA3SPBWK.js": "88802e50892467af955694b7aa3486467cd37dfb",
     "/BGGLibrary/chunk-ON6JIYCI.js": "53b02a3b3e5a90ca73f2f67aee25a57dd5bd1f0f",
+    "/BGGLibrary/chunk-PBJGNAOH.js": "a975dd373ada27e79699a34968e36c5a3d6e97ba",
     "/BGGLibrary/chunk-Q4HUJNFI.js": "7fa7cd8cfdac20f45ee8abd04d333e4ad630ed5e",
     "/BGGLibrary/chunk-RLIHDJKJ.js": "75b1f58e03205f5cc5c911cced2338cc31d4bd0b",
     "/BGGLibrary/chunk-RVOJ2ERW.js": "b837d60884b303c963ca7e089b95361494ac50fa",
@@ -565,8 +565,8 @@
     "/BGGLibrary/icons/icon-512x512.png": "d24a09790572ab7b9b1fba5e357411f0495c259b",
     "/BGGLibrary/icons/icon-72x72.png": "386e78d6dc23614566cd68c5fd03c720e3c10241",
     "/BGGLibrary/icons/icon-96x96.png": "370da15df6d29df497952d29078b3d6774993e15",
-    "/BGGLibrary/index.html": "db37222996a4565f49aac2999566e41f5e9fba65",
-    "/BGGLibrary/main-4MHSAHJD.js": "3a3472bcce4e94c565a15c50937dfffd81093b43",
+    "/BGGLibrary/index.html": "8a66542fb267588b9c37c0781057a62b44ec7b48",
+    "/BGGLibrary/main-3HOU64EK.js": "cf37c4b039c52d5c0f1b5f83fc0fd391777c3741",
     "/BGGLibrary/manifest.webmanifest": "02fd681aa859fb7e11b7fcdf99d3a14607b751db",
     "/BGGLibrary/maps/bggcon-2026/floor-atrium.svg": "efb882342e7ea0ce847b696cb2d328fe65c9233d",
     "/BGGLibrary/maps/bggcon-2026/floor-exhibition.svg": "323ed622757bdadfa11e9961e66f90b50905899b",
@@ -662,7 +662,7 @@
     "/BGGLibrary/shelves/x.json": "ca74323a899b2c5d3e88b95d2905c1cf3f2965e3",
     "/BGGLibrary/shelves/y.json": "6d855402a26c7314b3c72607574dacc30a7ed36c",
     "/BGGLibrary/shelves/z.json": "cf0a675f39992b006077e85a3ebff3146ff33889",
-    "/BGGLibrary/styles-NPIHMNEL.css": "b36adf208f411f611384e1254d819d8aff2f94ae"
+    "/BGGLibrary/styles-4A5ATLV5.css": "1d2b918325ae387f0054e4b1381dad836f20b836"
   },
   "navigationUrls": [
     {
