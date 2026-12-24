@@ -1,7 +1,9 @@
 /* Bootstrap still styles the login and 404 pages and provides base styles (README → After the
    convention: remove it). Bootstrap Icons was removed 2026-11-20: no screen used it any more, and
    its 98 KB of CSS was parsed on every launch before the first screen. */
-@import 'bootstrap/dist/css/bootstrap.min.css';
+/* Bootstrap's base reset only (Dec 24, 2026 audit): the full Bootstrap CSS (~230 KB) was loaded but
+   the app used one of its classes (visually-hidden, defined below). */
+@import 'bootstrap/dist/css/bootstrap-reboot.min.css';
 
 /*
  * Design tokens for the Library / My Lists / Account screens.
@@ -902,4 +904,10 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
   .bl-chip:not(.on):hover, .bl-option:not([aria-pressed="true"]):hover { background: var(--bl-field); }
   .bl-tabbar a:not(.active):hover { color: var(--bl-text); background: var(--bl-field); }
   .bl-add:hover > bl-icon { filter: brightness(.94); }
+}
+
+/* Screen-reader-only text (was Bootstrap's .visually-hidden; same rules). */
+.visually-hidden, .visually-hidden-focusable:not(:focus):not(:focus-within) {
+  width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; position: absolute !important;
 }

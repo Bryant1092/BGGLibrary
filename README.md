@@ -719,13 +719,16 @@ Blaze with the $1 budget alert and spending cap during cons.
 
 **Medium**
 
-- [ ] **Download the offline data after the first screen.** On first open the app fetches the
-      shelves (~2 MB raw) and BGG data (~1 MB raw) right away, next to the app itself (Lighthouse,
-      Dec 24). Start it a few seconds after the Library shows, so the first screen is faster on
-      hotel Wi-Fi.
-- [ ] **Remove Bootstrap.** The full Bootstrap CSS loads (~250 KB unused, Lighthouse); the app uses
-      almost none of it. Keep a tiny reset for what it relied on; compare screenshots of every page
-      before and after.
+- [x] **Offline data on first open: checked, no change** (Dec 24). The two big files are what the
+      Library's first screen shows, not extras: `shelves/search.json` (~790 KB compressed: the A–Z
+      list and search) and `bgg/ratings.json` (~300 KB: stars and weights). Delaying them would make
+      the first screen slower. Later opens use the phone's saved copy. Idea if first-open size ever
+      matters: half of search.json is picture addresses (random signatures that don't compress);
+      move pictures to the per-shelf files and load them as rows come on screen.
+- [x] **Removed Bootstrap** (Dec 24): only Bootstrap's base reset stays (`bootstrap-reboot`), and
+      `.visually-hidden` is the app's own (same rules). Global CSS 270 → 49 KB (29 → 9.5 KB
+      compressed). Before/after screenshots of 9 screens (iPhone light and dark, iPad): identical
+      except Account's sign-in card, which lost a stray Bootstrap border the other cards never had.
 - [ ] **Less JavaScript on first load** (~480 KB unused at startup, Lighthouse): find what can load
       later (map viewer, game sheet parts, Firestore pieces) with `ng build --stats-json`.
 - [ ] **Library home during a con shows two similar entries**: the new "Popular right now" row and
