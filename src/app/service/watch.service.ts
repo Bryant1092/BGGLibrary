@@ -286,11 +286,18 @@ export class WatchService {
     const t = parseTteDate(checkedIn)?.getTime();
     const when = t ? `checked in ${formatLibraryTime(t)}` : '';
     const text = `${game.name} is back${when ? ' (' + when + ')' : ''}, shelf ${game.shelf}`;
-    this.toast.show({ text, game: { name: game.name, image, shelf: game.shelf, detail: when }, actionLabel: 'View', action: () => this.router.navigate(['/alerts'], { queryParams: { game: game.id } }) }, 10_000);
-    // Same title as the server's: edition notes moved to the body so "is back" isn't cut off.
-    const short = shortGameName(game.name);
-    const full = short !== game.name.trim() ? `${game.name.trim()}. ` : '';
-    this.showPhoneNotification(`${short} is back`, `${full}Available on shelf ${game.shelf}${when ? ', ' + when : ''}.`, game.id);
+    // Stays until View, × or a swipe (it has an action), and waits its turn behind other messages.
+    this.toast.show({ text, game: { name: game.name, image, shelf: game.shelf, detail: when }, persist: true,
+      actionLabel: 'View', action: () => this.router.navigate(['/alerts'], { queryParams: { game: game.id } }),
+      groupAction: () => this.router.navigate(['/alerts']) });
+    // A phone notification only when the app isn't on screen: with it open, the message above is
+    // the alert (Apple: handle notifications gracefully in the foreground; before, both showed).
+    if (document.visibilityState !== 'visible') {
+      // Same title as the server's: edition notes moved to the body so "is back" isn't cut off.
+      const short = shortGameName(game.name);
+      const full = short !== game.name.trim() ? `${game.name.trim()}. ` : '';
+      this.showPhoneNotification(`${short} is back`, `${full}Available on shelf ${game.shelf}${when ? ', ' + when : ''}.`, game.id);
+    }
     // Kept in the Alerts tab. Same id as the server's for this check-in, so it's listed once.
     this.alerts.record({ gameId: game.id, name: game.name, shelf: game.shelf || '', checkedInAt: t || 0,
       late: Date.now() < this.desk.catchUpUntil() });

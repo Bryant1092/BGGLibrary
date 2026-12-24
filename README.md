@@ -180,6 +180,15 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   the icon on an iPhone and the iPad.
 - **Mockups before building**, on the mockups canvas.
 
+### In-app messages and alerts (Dec 24, 2026)
+
+- One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.
+- "Is back" alerts stay until View, × or a swipe, because they have an action (Material: messages with an action don't time out). Short confirmations still close after 4 s.
+- Game alerts close together combine: "3 games are back · Arcs and 2 more · View" (opens the Alerts tab).
+- A confirmation like "Added to list" goes in front of a waiting game alert, which comes back after it.
+- The countdown pauses while the message's buttons have keyboard focus (iPad keyboard).
+- With the app on screen, the app's own check shows only the in-app message, no phone notification (Apple: handle notifications gracefully in the foreground). The server's push can still show a banner while the app is open: Safari and Chrome require every push to show a notification, or they cancel the subscription.
+
 ### Add to Home Screen steps (checked Dec 24, 2026)
 
 `InstallService.helpFor()` picks the steps from the browser (tests in `install.service.spec.ts`); `app-install-steps` shows them on Account and in the "Show me how" sheet.

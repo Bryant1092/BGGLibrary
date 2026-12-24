@@ -19,13 +19,24 @@ import { ThumbComponent } from './thumb.component';
   template: `
     <div role="status" aria-live="polite">
       @if (toast.current(); as t) {
-        <div class="bl-toast" [class.error]="t.error" [class.with-game]="!!t.game"
+        <div class="bl-toast" [class.error]="t.error" [class.with-game]="!!t.game || !!t.games"
+             (focusin)="toast.pause()" (focusout)="focusOut($event)"
              (touchstart)="dragStart($event)" (touchmove)="dragMove($event)" (touchend)="dragEnd($event)" (touchcancel)="dragEnd($event)">
-          @if (t.game; as g) {
-            <app-thumb [src]="g.image" [name]="g.name" [size]="48" [radius]="10" [lazy]="false" />
+          @if (t.games; as gs) {
+            <span class="thumbs" aria-hidden="true">
+              @for (g of gs.slice(0, 2); track g.name) {
+                <app-thumb [src]="g.image" [name]="g.name" [size]="40" [radius]="9" [lazy]="false" />
+              }
+            </span>
             <span class="game" [attr.aria-label]="t.text">
-              <strong>{{ g.name }} is back</strong>
-              <small><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf }}{{ g.detail ? ' · ' + g.detail : '' }}</small>
+              <strong>{{ gs.length }} games are back</strong>
+              <small>{{ names(gs) }}</small>
+            </span>
+          } @else if (t.game) {
+            <app-thumb [src]="t.game.image" [name]="t.game.name" [size]="48" [radius]="10" [lazy]="false" />
+            <span class="game" [attr.aria-label]="t.text">
+              <strong>{{ t.game.name }} is back</strong>
+              <small><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ t.game.shelf }}{{ t.game.detail ? ' · ' + t.game.detail : '' }}</small>
             </span>
           } @else {
             <span>{{ t.text }}</span>
@@ -41,6 +52,16 @@ import { ThumbComponent } from './thumb.component';
 })
 export class ToastComponent {
   toast = inject(ToastService);
+
+  names(gs: { name: string }[]): string {
+    return gs.length === 2 ? `${gs[0].name} · ${gs[1].name}` : `${gs[0].name} and ${gs.length - 1} more`;
+  }
+
+  /** Restart the countdown only when focus leaves the whole message, not when it moves between its buttons. */
+  focusOut(e: FocusEvent): void {
+    const box = e.currentTarget as HTMLElement;
+    if (!box.contains(e.relatedTarget as Node | null)) this.toast.resume();
+  }
 
   private start: { x: number; y: number; atTop: boolean } | null = null;
   private dx = 0;

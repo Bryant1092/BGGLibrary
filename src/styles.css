@@ -600,6 +600,10 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 .bl-toast .game { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 4px 0; }
 .bl-toast .game strong { font-size: 16px; line-height: 21px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .bl-toast .game small { display: flex; align-items: center; gap: 4px; font-size: 14px; line-height: 18px; color: var(--bl-toast-muted); padding: 0; }
+/* "2 games are back": two overlapping covers, names on one line (Dec 24, 2026). */
+.bl-toast .thumbs { display: flex; flex: none; }
+.bl-toast .thumbs > * + * { margin-left: -14px; box-shadow: 0 0 0 2px var(--bl-toast-bg); border-radius: 9px; }
+.bl-toast .thumbs + .game small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-toast.error { background: var(--bl-danger-fill); color: #fff; }
 .bl-toast > span { flex: 1; padding: 8px 0; }
 .bl-toast button { min-height: 44px; padding: 0 14px; border: 0; background: transparent; font-weight: 700; color: var(--bl-toast-action); }
