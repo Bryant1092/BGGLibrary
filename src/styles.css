@@ -783,7 +783,9 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
 .now-status .now-text strong { color: var(--bl-text); }
 .now-status > bl-icon { color: var(--bl-muted); flex: none; }
 .now-level { flex: none; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 11px; background: var(--bl-field); color: var(--bl-text); }
-.now-level[data-level="Busy"] { background: var(--bl-out-bg); color: var(--bl-out-fg); }
+/* Traffic colors (owner, Dec 24): Quiet green, Normal gray, Busy amber (a heads-up, not an error, so
+   not red). "Out" is gray in this app, so Busy used to look the same as Normal. */
+.now-level[data-level="Busy"] { background: var(--bl-late-bg); color: var(--bl-late-fg); box-shadow: inset 0 0 0 1px var(--bl-late-border); }
 .now-level[data-level="Quiet"] { background: var(--bl-avail-bg); color: var(--bl-avail-fg); }
 .out-list { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .out-list li { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; }
