@@ -169,6 +169,13 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   come on screen (`GameSheetComponent.availability`).
 - **Icon buttons next to each other** (Dec 23, 2026, owner's pick A): 44 pt each and 12 pt apart (the
   game and event pop-ups' × and share). Targets want about 8 pt between them; at 4 they looked crowded.
+- **Number on the app icon** (Dec 24, 2026): new game alerts, the same count as the Alerts tab
+  badge. iPhone and iPad Home Screen apps (iOS/iPadOS 16.4+) show it once notifications are allowed;
+  Android shows its own dot for unread notifications. The service worker is now `public/bl-sw.js`
+  (Angular's `ngsw-worker.js` plus a push listener that adds one per game-alert push while the app is
+  closed); the open app sets the exact count (`util/app-badge.ts`, from `AlertsService.unseen`).
+  Event reminders and prize news don't count. Before the next con, send one test alert and check
+  the icon on an iPhone and the iPad.
 - **Mockups before building**, on the mockups canvas.
 
 ## Getting started

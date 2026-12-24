@@ -1,4 +1,5 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { setAppIconCount } from '../util/app-badge';
 import { catchError, of, switchMap } from 'rxjs';
 import { collection, collectionData, doc, Firestore, limit, orderBy, query, setDoc, where } from '@angular/fire/firestore';
 import { UserService } from './user.service';
@@ -51,6 +52,8 @@ export class AlertsService {
   readonly unseen = computed(() => this.alerts().filter(a => a.createdAt > this.seenUntil()).length);
 
   constructor() {
+    // The number on the app icon follows the Alerts tab badge (util/app-badge.ts).
+    effect(() => setAppIconCount(this.unseen()));
     inject(UserService).checkAuth().pipe(
       switchMap((user) => {
         this.account = user?.uid || 'guest';

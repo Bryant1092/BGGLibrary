@@ -45,7 +45,8 @@ export const appConfig: ApplicationConfig = {
      *   `Cache-Control: max-age=157680000` (5 years), so the browser's normal
      *   HTTP cache keeps any thumbnail that has been seen before.
      */
-    provideServiceWorker('ngsw-worker.js', {
+    // bl-sw.js = Angular's ngsw-worker.js plus the number on the app icon (public/bl-sw.js).
+    provideServiceWorker('bl-sw.js', {
       enabled: !isDevMode(),
       // Was registerWhenStable:30000. The app never counts as "stable" (live Firestore
       // listeners keep it busy), so the offline download didn't even start for 30 s, and
