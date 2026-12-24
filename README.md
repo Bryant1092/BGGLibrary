@@ -664,7 +664,11 @@ them before building.
       - **Server (needs the owner's OK to deploy, before the May 2027 con):** the watcher keeps one
         rolling "last hour" doc (about 1 write a minute) and saves each finished hour's top 25 as
         its own doc (about 14 a day, ~70 per con). Estimate: under 5% of Spark's free Firestore
-        limits (20k writes, 50k reads a day, 1 GB). Saved hours are kept for past cons too.
+        limits (20k writes, 50k reads a day, 1 GB).
+      - **Saved hours are for during the con only (owner, Dec 24):** after the con Top 100 is the
+        record that's kept. The con report workflow first writes a short summary into the README
+        (busiest hours per day, top game each hour), then the hourly docs are deleted automatically
+        14 days after the con, like prize badge numbers. Hour ▾ shows only during a con.
       - **Only while the library is open (owner's rule):** the hour tracker runs only during the
         library's posted hours for that con (from the Library Information page, stored per con),
         and skips any minute with no checkout activity in the last 30 minutes (early closing).
