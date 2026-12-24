@@ -729,8 +729,13 @@ Blaze with the $1 budget alert and spending cap during cons.
       `.visually-hidden` is the app's own (same rules). Global CSS 270 → 49 KB (29 → 9.5 KB
       compressed). Before/after screenshots of 9 screens (iPhone light and dark, iPad): identical
       except Account's sign-in card, which lost a stray Bootstrap border the other cards never had.
-- [ ] **Less JavaScript on first load** (~480 KB unused at startup, Lighthouse): find what can load
-      later (map viewer, game sheet parts, Firestore pieces) with `ng build --stats-json`.
+- [x] **Less JavaScript on first load: checked, no change** (Dec 24, `ng build --stats-json`).
+      Startup JS ~1.08 MB minified: Firestore 266 KB + its connection layer 51 KB and Firebase Auth
+      81 KB (needed from the first second: alerts, live data, sign-in), Angular ~260 KB, the app's
+      own code ~330 KB. What could load later is small: the game pop-up (48 KB; deferring it would
+      make the first tap on a game wait for a download), venue map data (35 KB; read synchronously
+      by "Show on map" everywhere), forms (37 KB, the list picker). About 2–8% of startup: not
+      worth the risk now. Lighthouse's "unused" figure counts code that runs later in the session.
 - [ ] **Library home during a con shows two similar entries**: the new "Popular right now" row and
       the "Most played this con" card. Merge into one card (Right now | This con), mockup first.
 - [x] **Design rule "never write Shelf"**: the shelf view's badge and My Lists' "SHELF" column
