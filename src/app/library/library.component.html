@@ -150,10 +150,10 @@
         }
         @if (showNow()) {
           <button type="button" class="now-status" (click)="sheet.set('out')"
-                  [attr.aria-label]="nowStatus() + (conNow.overall() ? ', ' + conNow.overall()!.pct + '% of games out. Show by shelf' : '')">
+                  [attr.aria-label]="nowStatus() + (conNow.overall() ? ', ' + conNow.overall()!.pct + '% of games checked out. Show by shelf' : '')">
             <span class="now-level" [attr.data-level]="conNow.busyLevel()">{{ conNow.busyLevel() }}</span>
             <span class="now-text">{{ nowCount() }}
-              @if (conNow.overall(); as o) { · <strong>{{ o.pct }}% of games out</strong> }</span>
+              @if (conNow.overall(); as o) { · <strong>{{ o.pct }}% checked out</strong> }</span>
             <bl-icon name="chevronRight" [size]="16" [stroke]="2.4" />
           </button>
           <button type="button" class="bl-list-switch top-con" (click)="openHours()" [attr.aria-label]="'Hour: ' + nowHourName() + '. Change hour'">
@@ -539,22 +539,27 @@
     </app-sheet>
   }
   @case ('out') {
-    <!-- How much of the library is out, by shelf group (owner's idea, Dec 24, 2026). Most picked-over first. -->
-    <app-sheet label="Games out by shelf" (closed)="closeSheet()">
-      <h2>Games out by shelf</h2>
+    <!--
+      How much of the library is checked out, by shelf group (owner's idea, Dec 24, 2026). Most
+      picked-over first. Every number says what it counts ("checked out", "still on the shelf"):
+      a bare "70%" read as either (owner's feedback).
+    -->
+    <app-sheet label="Checked out by shelf" (closed)="closeSheet()">
+      <h2>Checked out by shelf</h2>
       @if (conNow.overall(); as o) {
-        <p class="bl-sheet-note">{{ o.out.toLocaleString('en-US') }} of {{ o.total.toLocaleString('en-US') }} copies out ({{ o.pct }}%) · {{ nowStatus() }}</p>
+        <p class="bl-sheet-note">{{ o.pct }}% of the library is checked out: {{ o.out.toLocaleString('en-US') }} of {{ o.total.toLocaleString('en-US') }} copies. {{ nowStatus() }}.</p>
       }
       <ul class="out-list">
         @for (g of conNow.groups(); track g.key) {
           <li>
             <span class="out-name">{{ g.label }}</span>
-            <span class="out-num">{{ g.out.toLocaleString('en-US') }} of {{ g.total.toLocaleString('en-US') }} out · <strong>{{ pct(g.out, g.total) }}%</strong></span>
+            <span class="out-num"><strong>{{ pct(g.out, g.total) }}%</strong> checked out</span>
             <span class="out-bar" aria-hidden="true"><span [style.width.%]="100 * g.out / g.total"></span></span>
+            <span class="out-left">{{ (g.total - g.out).toLocaleString('en-US') }} of {{ g.total.toLocaleString('en-US') }} still on the shelf</span>
           </li>
         }
       </ul>
-      <p class="bl-sheet-note">Updated every 5 minutes while the library is open.</p>
+      <p class="bl-sheet-note">The bar is the checked-out share. Updated every 5 minutes while the library is open.</p>
     </app-sheet>
   }
   @case ('weight') {

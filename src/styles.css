@@ -791,6 +791,7 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
 .out-num strong { color: var(--bl-text); }
 .out-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--bl-field); overflow: hidden; }
 .out-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--bl-accent-text); }
+.out-left { grid-column: 1 / -1; font-size: 13px; color: var(--bl-muted); margin-top: -2px; }
 .top-sub { margin: 0; font-size: 14px; color: var(--bl-muted); }
 
 /* Status bar band (Dec 23, 2026; fourth try, copied from coder/coder#31027, tested on an iPad).
