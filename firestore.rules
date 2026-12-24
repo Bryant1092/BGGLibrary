@@ -228,7 +228,7 @@ service cloud.firestore {
     // This con's average time out / time on the shelf per game (functions/index.js,
     // trackPlayTimes). Public like the ranking: game statistics only, no people.
     // Popular → Right now (Dec 24, 2026): the last hour's top games, Busy / Normal / Quiet and games
-    // out by shelf (meta/conNow), and each saved hour of the con (conHours, deleted 14 days after
+    // out by shelf (meta/conNow), and each con day's saved hours (conHours, one doc per day, deleted 14 days after
     // the con). Written only by the server (Admin SDK); public to read, like meta/conCheckouts.
     match /meta/conNow {
       allow read: if true;

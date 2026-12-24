@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { collection, collectionData, doc, docData, Firestore, query, where } from '@angular/fire/firestore';
-import { catchError, Observable, of, switchMap } from 'rxjs';
+import { catchError, map, Observable, of, switchMap } from 'rxjs';
 import { ConGame } from './con-checkouts.service';
 import { currentOrNextConvention, libraryOpenSince } from '../util/library-time';
 
@@ -37,13 +37,23 @@ interface ConNowDoc {
   out?: { updatedAt?: { toMillis(): number }; groups: ShelfGroupOut[] };
 }
 
-/** conHours/{conId}_{YYYY-MM-DDTHH}: one finished hour, kept until 14 days after the con. */
+/** One finished hour of a con (inside a ConDayDoc). */
 export interface ConHourDoc {
-  conId: string;
   /** Start of the hour (ms). */
   hourStart: number;
   checkouts: number;
   games: NowGame[];
+}
+
+/**
+ * conHours/{conId}_{YYYY-MM-DD}: one document per con day holding that day's finished hours
+ * (Dec 24 audit, owner's OK: one read per day instead of one per hour when Hour ▾ opens).
+ * Kept until 14 days after the con.
+ */
+interface ConDayDoc {
+  conId: string;
+  date: string;
+  hours: ConHourDoc[];
 }
 
 /** Older than this, "Right now" isn't live (the library closed, or the server stopped). */
@@ -113,8 +123,8 @@ export class ConNowService {
   // Subscribes only once Hour ▾ is opened, so the saved hours cost no reads until someone looks.
   private hoursData = toSignal(
     toObservable(this.hoursWanted).pipe(switchMap(wanted => !wanted ? of([] as ConHourDoc[]) :
-      (collectionData(query(collection(this.firestore, 'conHours'), where('conId', '==', this.conId() ?? '-'))) as Observable<ConHourDoc[]>)
-        .pipe(catchError(() => of([] as ConHourDoc[]))))),
+      (collectionData(query(collection(this.firestore, 'conHours'), where('conId', '==', this.conId() ?? '-'))) as Observable<ConDayDoc[]>)
+        .pipe(map(days => days.flatMap(d => d.hours ?? [])), catchError(() => of([] as ConHourDoc[]))))),
     { initialValue: [] as ConHourDoc[] },
   );
   readonly hours = computed<ConHourDoc[]>(() => {

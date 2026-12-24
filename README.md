@@ -668,17 +668,21 @@ Blaze with the $1 budget alert and spending cap during cons.
 
 **High: before the May 2027 con**
 
-- [ ] **Popular "Right now": server writes `meta/conNow` every 5 minutes, not every minute.** Every
+- [ ] **Popular "Right now": server writes `meta/conNow` every 5 minutes, not every minute.**
+      *Owner approved Dec 24; part of the Popular server build.* Every
       phone with the app open re-reads it on each write: every minute = up to 60 reads an hour per
       phone; every 5 = 12. Right now already says "Updated 2 min ago". (The plan above said 1/min.)
-- [ ] **Saved hours: one document per con day** (`conHours/{conId}_{date}` with an `hours` array),
+- [x] **Saved hours: one document per con day** (`conHours/{conId}_{date}` with an `hours` array;
+      *approved and done in the app Dec 24, `ConNowService.hours`; the server writes it that way*),
       not one per hour. A query over hour documents costs one read per hour each time Hour ▾ opens
       (up to ~70 by the last day); per-day documents cost 1–5. Update `ConNowService.hours`.
-- [ ] **Server checks only during the library's posted hours**, per day, from
-      `src/app/config/conventions.ts` `days` (share the list with `functions/`), instead of the fixed
-      2–7 AM pause. The library is closed midnight–8 AM and after 1 PM on Sunday, so the watcher
-      now runs ~3 extra hours a night and ~11 on the last day (about a quarter of its CPU).
-      Event reminders keep running (late-night events).
+- [ ] **Server checks from 1 hour before opening to 1 hour after closing, per day** (owner, Dec 24:
+      staff check games in for about an hour after closing, and the games left at the desk overnight
+      in the hour before opening). From `src/app/config/conventions.ts` `days` (share the list with
+      `functions/`), instead of the fixed 2–7 AM pause. Examples: 8 AM–midnight → checks 7 AM–1 AM;
+      Sunday 8 AM–1 PM → 7 AM–2 PM. Saves an hour a night and most of the last day. Applies to the
+      watcher (alerts, desk status), the Popular tracker and the prize/stats job; event reminders
+      keep running (late-night events).
 - [ ] **Test the new service worker** (`bl-sw.js`, Dec 24): after the update, send one test alert;
       check it arrives and the icon shows 1 on an iPhone and the iPad (Home Screen app).
 - [ ] **Logged out after an update** (friend's feedback, Nov): reproduce and fix before May.
@@ -759,9 +763,11 @@ them before building.
         `firestore.rules` but **not deployed yet** (deploy with the server part). Data the server writes:
         `meta/conNow` = { conId, conName, updatedAt, games: [{ name, ids, count, thumb, bggId, last }]
         (top 25, last 60 min), checkoutsThisHour, typicalHour, out: { updatedAt, groups: [{ key, label,
-        out, total }] } }; `conHours/{conId}_{YYYY-MM-DDTHH}` = { conId, hourStart, checkouts, games }.
+        out, total }] } }; `conHours/{conId}_{YYYY-MM-DD}` = { conId, date, hours: [{ hourStart, checkouts, games }] }
+        (one document per con day; owner approved Dec 24).
       - **Only while the library is open (owner's rule):** the hour tracker runs only during the
-        library's posted hours for that con (already in `src/app/config/conventions.ts` `days`),
+        library's posted hours for that con, plus 1 hour before and after (owner, Dec 24: late
+        check-ins and the overnight desk pile; hours in `src/app/config/conventions.ts` `days`),
         and skips any minute with no checkout activity in the last 30 minutes (early closing).
         Recommended: apply the same open-hours gate to the whole watcher (alerts, statuses); running
         all night was most of Nov 2026's CPU charge ($0.44, covered by the free tier).
