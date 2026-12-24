@@ -38,6 +38,8 @@
   --bl-avail-fg: #ffffff;
   /* Green for text on light grey (e.g. the "now" hour band): --bl-avail-bg is only 4.37:1 there. */
   --bl-avail-text: #166534;
+  /* Light green tint (Popular's "Quiet"), built like --bl-late-*: 6.5:1 text. */
+  --bl-quiet-bg: #dcfce7; --bl-quiet-border: #a7e3bb; --bl-quiet-fg: #166534;
   /* BGG weight colors (BGG's own bands: green under 3, orange 3–3.9, red 4+), darkened to 5:1+ on white. */
   --bl-wt-light: #15803d; --bl-wt-mid: #b45309; --bl-wt-heavy: #b91c1c;
   --bl-out-bg: #eceae7;
@@ -112,6 +114,7 @@
     --bl-avail-bg: #4ade80;
     --bl-avail-fg: #0b2414;
     --bl-avail-text: #4ade80;
+    --bl-quiet-bg: #12291b; --bl-quiet-border: #1f5134; --bl-quiet-fg: #4ade80;
     --bl-wt-light: #4ade80; --bl-wt-mid: #fb923c; --bl-wt-heavy: #f87171;
     --bl-out-bg: #33302c;
     --bl-out-fg: #d4cec7;
@@ -786,7 +789,10 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
 /* Traffic colors (owner, Dec 24): Quiet green, Normal gray, Busy amber (a heads-up, not an error, so
    not red). "Out" is gray in this app, so Busy used to look the same as Normal. */
 .now-level[data-level="Busy"] { background: var(--bl-late-bg); color: var(--bl-late-fg); box-shadow: inset 0 0 0 1px var(--bl-late-border); }
-.now-level[data-level="Quiet"] { background: var(--bl-avail-bg); color: var(--bl-avail-fg); }
+/* Same weight for all three (Dec 24, research: attention should rise with severity, and the solid
+   green made Quiet louder than Busy): light tint, dark text, thin border. 6:1+ contrast both modes. */
+.now-level[data-level="Quiet"] { background: var(--bl-quiet-bg); color: var(--bl-quiet-fg); box-shadow: inset 0 0 0 1px var(--bl-quiet-border); }
+.now-level[data-level="Normal"] { box-shadow: inset 0 0 0 1px var(--bl-hair); }
 .out-list { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .out-list li { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; }
 .out-name { font-weight: 700; }

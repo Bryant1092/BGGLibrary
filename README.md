@@ -671,7 +671,10 @@ them before building.
         14 days after the con, like prize badge numbers. Hour ▾ shows only during a con.
       - **Library status + games out by shelf (owner, Dec 24):** "Library: Busy · 52 checkouts this
         hour · 38% checked out" at the top of Right now and on the Library home row (Busy at 1.3× a
-        typical hour this con, Quiet at 0.7×; a word, not color alone). Tapping it opens "Games out by
+        typical hour this con, Quiet at 0.7×; a word, not color alone). Colors (research Dec 24:
+        Carbon / Dynatrace / Red Hat status meanings; Google Maps busyness uses words first):
+        Quiet green, Normal gray, Busy amber (a warning, not red = error), all the same light-tint
+        style with dark text and a thin border (6:1+ contrast) so none is louder than the others. Tapping it opens "Games out by
         shelf": New (NEW, 1,015 copies), New card games (CARD RACK NEW, 218), Card games (CARD RACK,
         719), Everything else (A–Z, #, Oversized, Fluxx bin), each "70% checked out", a bar and
         "303 of 1,015 still on the shelf", most picked-over first. Every number says what it counts
