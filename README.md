@@ -652,6 +652,24 @@ kept privately by the repo owner; ask if you need them.
 New features the owner wants, not built yet. Mockups are kept privately by the owner; ask for
 them before building.
 
+- [ ] **Popular page: "Right now" and saved hours** (designed Dec 24, 2026; mockup shown in chat).
+      - **Name:** the Top 100 page becomes **Popular** (plain, descriptive label, NN/g), not a new
+        tab (five tabs is the iPhone limit; Apple: fewest tabs, no overflow). Library home row:
+        "Popular · BGG.CON 2026 · #1 …"; during a con "Popular right now · Live · #1 …".
+      - **Segmented control** at the top: **Right now** | **Top 100** (Apple: segmented control for
+        closely related subviews, ≤5 segments). Shown only while a con is live; between cons the
+        page is Top 100 alone (no empty view). Same chips (Available now, Players, Play time).
+      - **Right now:** most checkouts in the last hour, "6 checkouts this hour"; ties by most
+        recent checkout. **Hour ▾** field to look back at each saved hour ("Fri 2–3 PM").
+      - **Server (needs the owner's OK to deploy, before the May 2027 con):** the watcher keeps one
+        rolling "last hour" doc (about 1 write a minute) and saves each finished hour's top 25 as
+        its own doc (about 14 a day, ~70 per con). Estimate: under 5% of Spark's free Firestore
+        limits (20k writes, 50k reads a day, 1 GB). Saved hours are kept for past cons too.
+      - **Only while the library is open (owner's rule):** the hour tracker runs only during the
+        library's posted hours for that con (from the Library Information page, stored per con),
+        and skips any minute with no checkout activity in the last 30 minutes (early closing).
+        Recommended: apply the same open-hours gate to the whole watcher (alerts, statuses); running
+        all night was most of Nov 2026's CPU charge ($0.44, covered by the free tier).
 - [x] **Top 100 by con.** *Built Dec 16, 2026*, as designed below, inside the Library tab (its
       chips, game sheet and + work there): the home row between cons, the page with the Con ▾
       field, dates and checkout total, and "#1 · 82 checkouts" on each row. The live card's "See
