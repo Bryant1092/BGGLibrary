@@ -180,6 +180,23 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   the icon on an iPhone and the iPad.
 - **Mockups before building**, on the mockups canvas.
 
+### Add to Home Screen steps (checked Dec 24, 2026)
+
+`InstallService.helpFor()` picks the steps from the browser (tests in `install.service.spec.ts`); `app-install-steps` shows them on Account and in the "Show me how" sheet.
+
+| Browser | What it shows |
+|---|---|
+| Safari, iPhone and iPad | Share (or ••• then Share on iOS 26's compact layout) › Add to Home Screen › keep Open as Web App on › Add. One set of steps for every iOS version, because iOS 26 Safari freezes the iOS version in its user agent (reports 18_x); only the `Version/` part is real. |
+| Chrome on iPhone (`CriOS`) | Share icon in Chrome's address bar › Add to Home Screen › Add. Also gets the notifications install card on My Lists. |
+| Android Chrome or Edge, install event sent | Real Install button, plus the menu steps under it. |
+| Android Chrome, no event (dismissed or not offered yet) | ⋮ › Add to Home screen (or Install app) › Install. |
+| Samsung Internet | ☰ (bottom right) › Add page to › Home screen, or the Install icon in the address bar. Samsung Internet 27+ reportedly stopped sending the install event, so Galaxy users rarely get the button. **Test on a real Galaxy phone before the con.** |
+| Firefox for Android | ⋮ › More › Add to Home screen (or Install). No install event at all. |
+| Inside Instagram, Messenger, Discord… | Open the link in Safari or Chrome first. |
+| Computers without an install event | No card. |
+
+Browser menus change their wording often; recheck these steps before each con.
+
 ## Getting started
 
 Requirements: **Node 22** (same as the server functions), npm, and the Angular CLI that comes with

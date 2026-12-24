@@ -108,7 +108,7 @@ import { currentOrNextConvention } from '../util/library-time';
             <div class="card install">
               <div class="install-head">
                 <img src="icons/icon-72x72.png" alt="" width="44" height="44">
-                <div><p class="name">Add BGG Library to your Home Screen</p><p class="muted">{{ install.help() === 'ios' ? 'iPhone · takes 10 seconds' : 'Works offline, alerts when games return' }}</p></div>
+                <div><p class="name">Add BGG Library to your Home Screen</p><p class="muted">{{ install.help() === 'ios' || install.help() === 'ios-chrome' ? 'iPhone · takes 10 seconds' : 'Works offline, alerts when games return' }}</p></div>
               </div>
               <app-install-steps />
               <button type="button" class="bl-link-btn" style="align-self: flex-start" (click)="install.dismiss()">Not now</button>

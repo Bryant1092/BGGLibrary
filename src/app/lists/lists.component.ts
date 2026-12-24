@@ -162,10 +162,10 @@ export class ListsComponent implements OnInit, OnDestroy {
   showNotifyCard = computed(() => this.watch.canNotify && this.watch.permission() === 'default'
     && !this.watch.askDismissed() && this.watch.watched().size > 0);
   /**
-   * iPhone in a regular Safari tab: notifications aren't possible there at all (Apple
+   * iPhone in a regular Safari or Chrome tab: notifications aren't possible there at all (Apple
    * only allows them for Home Screen apps), so the card offers the install steps instead.
    */
-  showInstallForNotify = computed(() => !this.watch.canNotify && this.install.help() === 'ios'
+  showInstallForNotify = computed(() => !this.watch.canNotify && ['ios', 'ios-chrome'].includes(this.install.help())
     && !this.watch.askDismissed() && this.watch.watched().size > 0);
 
   /** "Friends can see" for the open list (missing on old lists = on, the default). */

@@ -7,7 +7,16 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /** Which install help to show on the Account tab, if any. */
-export type InstallHelp = 'installed' | 'ios' | 'android-button' | 'in-app-browser' | 'none';
+export type InstallHelp =
+  | 'installed'
+  | 'ios'              // Safari on iPhone/iPad
+  | 'ios-chrome'       // Chrome on iPhone/iPad (Share icon is in its address bar)
+  | 'android-button'   // Chrome/Edge sent the install event: a real Install button
+  | 'android-chrome'   // Chrome or another Android browser, no install event (dismissed, not offered yet)
+  | 'samsung'          // Samsung Internet: newer versions don't send the install event
+  | 'firefox-android'  // Firefox for Android: no install event at all
+  | 'in-app-browser'
+  | 'none';            // computers without an install event: card stays hidden
 
 const DISMISSED_KEY = 'bgglibrary.installCardDismissed';
 
@@ -51,13 +60,26 @@ export class InstallService {
 
   help(): InstallHelp {
     if (this.installed()) return 'installed';
-    const ua = navigator.userAgent;
+    return InstallService.helpFor(navigator.userAgent, navigator.maxTouchPoints, this.canPrompt());
+  }
+
+  /**
+   * Which steps fit this browser. Steps checked Dec 24, 2026 (README "Add to Home
+   * Screen steps"). iOS 26 Safari freezes the iOS version in its user agent, so the
+   * Safari steps cover old and new layouts instead of checking the version.
+   */
+  static helpFor(ua: string, maxTouchPoints: number, canPrompt: boolean): InstallHelp {
     if (/FBAN|FBAV|Instagram|Line\/|Snapchat|Discord|Twitter|LinkedInApp|MicroMessenger/i.test(ua)) return 'in-app-browser';
     // iPadOS reports itself as a Mac; touch support tells them apart.
-    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    if (ios) return 'ios';
-    if (this.canPrompt()) return 'android-button';
-    return 'none'; // e.g. Firefox, or already dismissed by the browser
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1);
+    if (ios) return /CriOS/.test(ua) ? 'ios-chrome' : 'ios';
+    if (canPrompt) return 'android-button';
+    if (/Android/i.test(ua)) {
+      if (/SamsungBrowser/i.test(ua)) return 'samsung';
+      if (/Firefox/i.test(ua)) return 'firefox-android';
+      return 'android-chrome';
+    }
+    return 'none'; // e.g. Safari or Firefox on a computer
   }
 
   async install(): Promise<void> {
