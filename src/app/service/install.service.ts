@@ -18,7 +18,8 @@ export type InstallHelp =
   | 'in-app-browser'
   | 'none';            // computers without an install event: card stays hidden
 
-const DISMISSED_KEY = 'bgglibrary.installCardDismissed';
+/** Old "Not now" flag (Dec 2026 and earlier); removed so the card shows again. */
+const OLD_DISMISSED_KEY = 'bgglibrary.installCardDismissed';
 
 /**
  * Helps people add the app to their home screen. Worth it because on iPhone,
@@ -39,7 +40,6 @@ export class InstallService {
   private promptEvent: BeforeInstallPromptEvent | null = null;
   readonly canPrompt = signal(false);
   readonly installed = signal(this.isStandalone());
-  readonly dismissed = signal(this.readDismissed());
   /** The "Add to Home Screen" steps as a sheet (AppComponent), from "Show me how" anywhere. */
   readonly sheetOpen = signal(false);
 
@@ -47,6 +47,7 @@ export class InstallService {
   closeSteps(): void { this.sheetOpen.set(false); }
 
   constructor() {
+    try { localStorage.removeItem(OLD_DISMISSED_KEY); } catch { /* storage blocked */ }
     window.addEventListener('beforeinstallprompt', (event: Event) => {
       event.preventDefault(); // show our own button instead of the browser's mini-bar
       this.promptEvent = event as BeforeInstallPromptEvent;
@@ -92,23 +93,7 @@ export class InstallService {
     if (outcome === 'accepted') this.installed.set(true);
   }
 
-  /** "Not now": hide the card on this device. */
-  dismiss(): void {
-    this.dismissed.set(true);
-    try {
-      localStorage.setItem(DISMISSED_KEY, '1');
-    } catch { /* storage blocked: hidden until the app is closed */ }
-  }
-
   private isStandalone(): boolean {
     return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  }
-
-  private readDismissed(): boolean {
-    try {
-      return localStorage.getItem(DISMISSED_KEY) === '1';
-    } catch {
-      return false;
-    }
   }
 }

@@ -195,6 +195,8 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
 | Inside Instagram, Messenger, Discord… | Open the link in Safari or Chrome first. |
 | Computers without an install event | No card. |
 
+The Account card has no "Not now": it stays until the app is installed, because without it people lose notifications (iPhone), offline use and saved bells. Phones that tapped the old Not now see it again.
+
 Browser menus change their wording often; recheck these steps before each con.
 
 ## Getting started

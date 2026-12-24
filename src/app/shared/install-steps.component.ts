@@ -3,9 +3,8 @@ import { InstallService } from '../service/install.service';
 
 /**
  * The "add to Home Screen" instructions for this phone, in one place: used by the
- * card on the Account tab and by the sheet that "Show me how" opens (Account row,
- * My Lists notifications card). Before, the steps only lived in the Account card,
- * and "Not now" hid them for good.
+ * card on the Account tab (always shown until installed; no "Not now") and by the
+ * sheet that "Show me how" opens from the My Lists notifications card.
  */
 @Component({
   selector: 'app-install-steps',

@@ -46,11 +46,7 @@ import { currentOrNextConvention } from '../util/library-time';
     .install li { display: flex; gap: 10px; align-items: center; }
     .step { width: 26px; height: 26px; border-radius: 13px; background: var(--bl-accent); color: var(--bl-on-accent); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex: none; }
     .why { font-size: 13px; line-height: 18px; }
-    .install-row { margin: 16px; width: calc(100% - 32px); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px;
       border: 0; background: var(--bl-field); color: inherit; font: inherit; text-align: left; }
-    .install-row img { border-radius: 8px; flex: none; }
-    .install-row span { flex: 1; display: flex; flex-direction: column; }
-    .install-row small { color: var(--bl-muted); font-size: 13px; }
     .alerts { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; padding: 0; text-align: left; color: inherit; font: inherit; }
     .alerts > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 3px; }
     .alerts strong { font-size: 16px; }
@@ -99,27 +95,18 @@ import { currentOrNextConvention } from '../util/library-time';
         }
 
         <!--
-          Install help. The full card shows until "Not now"; after that a small row keeps the
-          steps one tap away (before, "Not now" hid them for good, and on iPhone they're needed
-          for notifications). Nothing shows once it's installed or where it can't be installed.
+          Install help. Always shown until the app is installed: there's no "Not now",
+          because without the Home Screen app people lose notifications (iPhone), offline
+          use and saved bells. Nothing shows once it's installed or where it can't be installed.
         -->
         @if (install.help() !== 'installed' && install.help() !== 'none') {
-          @if (!install.dismissed()) {
-            <div class="card install">
-              <div class="install-head">
-                <img src="icons/icon-72x72.png" alt="" width="44" height="44">
-                <div><p class="name">Add BGG Library to your Home Screen</p><p class="muted">{{ install.help() === 'ios' || install.help() === 'ios-chrome' ? 'iPhone · takes 10 seconds' : 'Works offline, alerts when games return' }}</p></div>
-              </div>
-              <app-install-steps />
-              <button type="button" class="bl-link-btn" style="align-self: flex-start" (click)="install.dismiss()">Not now</button>
+          <div class="card install">
+            <div class="install-head">
+              <img src="icons/icon-72x72.png" alt="" width="44" height="44">
+              <div><p class="name">Add BGG Library to your Home Screen</p><p class="muted">{{ install.help() === 'ios' || install.help() === 'ios-chrome' ? 'iPhone · takes 10 seconds' : 'Works offline, alerts when games return' }}</p></div>
             </div>
-          } @else {
-            <button type="button" class="install-row" (click)="install.openSteps()">
-              <img src="icons/icon-72x72.png" alt="" width="32" height="32">
-              <span><strong>Add to Home Screen</strong><small>For notifications and full-screen</small></span>
-              <bl-icon name="chevronRight" [size]="18" />
-            </button>
-          }
+            <app-install-steps />
+          </div>
         }
         <div class="card">
           @if (signedIn()) {
