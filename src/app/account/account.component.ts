@@ -158,7 +158,7 @@ import { currentOrNextConvention } from '../util/library-time';
               <bl-icon name="check" [size]="20" class="ok" />
               <span><strong>Ready offline</strong>
                 <!-- Lists what really works offline after one visit (offline test, 2026-12-16). -->
-                <small>Search, shelves, maps and Top 100 work without a signal.</small></span>
+                <small>Search, shelves, maps and Popular (Top 100) work without a signal.</small></span>
             </div>
           </div>
         } @else if (offline.state() === 'missing') {

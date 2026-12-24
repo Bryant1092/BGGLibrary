@@ -29,6 +29,7 @@ shared "want to play" lists, and sends alerts when a checked-out game comes back
 - [Outages and worst cases](#outages-and-worst-cases)
 - [Lessons for the next con](#lessons-for-the-next-con)
 - [After the convention](#after-the-convention)
+- [Audit (Dec 24, 2026): to-do and improvements](#audit-dec-24-2026-to-do-and-improvements)
 - [Features to build](#features-to-build)
 - [Changes during BGG.CON 2026](#changes-during-bggcon-2026)
 
@@ -647,6 +648,77 @@ kept privately by the repo owner; ask if you need them.
       Clear all on Alerts, unread dot on Events → Info, pull-to-refresh on My Lists, shorter
       add/remove button label in the game sheet.
 
+## Audit (Dec 24, 2026): to-do and improvements
+
+A full pass between cons: Firebase and request budget, performance, UX/UI and accessibility, and the
+server code. Work top to bottom. Checked items stay as a record.
+
+**Firebase budget for one con day** (free limits checked Dec 24, 2026: Firestore 50K reads, 20K
+writes, 20K deletes a day, 1 GiB; Cloud Run functions 2M requests, 180K vCPU-s, 360K GiB-s a month.
+On Spark, going over a free limit shuts that product off for the rest of the month):
+
+| | 10 people | 30 people | 40 people | Free limit |
+|---|---|---|---|---|
+| Firestore reads (measured ~1,000/person/day + Popular, with the fixes below) | ~10.5K (21%) | ~32K (64%) | ~42K (84%) | 50K/day |
+| Firestore writes (server + alerts + list edits) | ~2K (10%) | ~3K | ~4K | 20K/day |
+| Function CPU (Nov 2026 measured 18,154 vCPU-s for the con) | ~10% | same | same | 180K/month |
+
+Reads are the only limit that matters; plan for up to ~30 people on Spark-level reads, or stay on
+Blaze with the $1 budget alert and spending cap during cons.
+
+**High: before the May 2027 con**
+
+- [ ] **Popular "Right now": server writes `meta/conNow` every 5 minutes, not every minute.** Every
+      phone with the app open re-reads it on each write: every minute = up to 60 reads an hour per
+      phone; every 5 = 12. Right now already says "Updated 2 min ago". (The plan above said 1/min.)
+- [ ] **Saved hours: one document per con day** (`conHours/{conId}_{date}` with an `hours` array),
+      not one per hour. A query over hour documents costs one read per hour each time Hour ▾ opens
+      (up to ~70 by the last day); per-day documents cost 1–5. Update `ConNowService.hours`.
+- [ ] **Server checks only during the library's posted hours**, per day, from
+      `src/app/config/conventions.ts` `days` (share the list with `functions/`), instead of the fixed
+      2–7 AM pause. The library is closed midnight–8 AM and after 1 PM on Sunday, so the watcher
+      now runs ~3 extra hours a night and ~11 on the last day (about a quarter of its CPU).
+      Event reminders keep running (late-night events).
+- [ ] **Test the new service worker** (`bl-sw.js`, Dec 24): after the update, send one test alert;
+      check it arrives and the icon shows 1 on an iPhone and the iPad (Home Screen app).
+- [ ] **Logged out after an update** (friend's feedback, Nov): reproduce and fix before May.
+
+**Medium**
+
+- [ ] **Download the offline data after the first screen.** On first open the app fetches the
+      shelves (~2 MB raw) and BGG data (~1 MB raw) right away, next to the app itself (Lighthouse,
+      Dec 24). Start it a few seconds after the Library shows, so the first screen is faster on
+      hotel Wi-Fi.
+- [ ] **Remove Bootstrap.** The full Bootstrap CSS loads (~250 KB unused, Lighthouse); the app uses
+      almost none of it. Keep a tiny reset for what it relied on; compare screenshots of every page
+      before and after.
+- [ ] **Less JavaScript on first load** (~480 KB unused at startup, Lighthouse): find what can load
+      later (map viewer, game sheet parts, Firestore pieces) with `ng build --stats-json`.
+- [ ] **Library home during a con shows two similar entries**: the new "Popular right now" row and
+      the "Most played this con" card. Merge into one card (Right now | This con), mockup first.
+- [ ] **Design rule "never write Shelf"**: the shelf view's badge (`shelf-list.component.ts`, small
+      "Shelf" above the letter) and My Lists' "SHELF" column header still use the word; use the pin
+      icon. Question for the owner: the Library's "Shelf ▾" filter chip names the filter, not a
+      shelf. Keep the word, or pin icon + "Shelf: A"?
+- [ ] **Alerts listener only while needed** (idea 4 below): it reads on every new alert even when
+      the Alerts tab isn't open; the icon number can come from a small count document instead.
+
+**Low**
+
+- [ ] **Clear old alerts automatically** (Firestore TTL, idea 5 below).
+- [ ] **Watch the Spark rule between cons:** exceeding a free limit shuts that product off for the
+      month. Usage between cons is tiny; run **Usage today** after any big change.
+
+**Checked and fine (Dec 24)**
+
+- Accessibility: axe-core found 0 issues on Library (game open), Events, Alerts, Account and My Lists,
+  iPhone and iPad, light and dark; nothing tappable under 24 pt. Lighthouse accessibility 100, best
+  practices 96 (console errors came from the blocked network in the test only).
+- Server: the watcher saves its place at most every few minutes; the prize check reads badge numbers
+  only when the news changes (or every 30 min); event reminders cost 1 read a minute when none are due.
+- Free limits unchanged since the README's earlier numbers. Fixed during the audit: Account's offline
+  line still said "Top 100" (now "Popular (Top 100)").
+
 ## Features to build
 
 New features the owner wants, not built yet. Mockups are kept privately by the owner; ask for
@@ -662,8 +734,9 @@ them before building.
       - **Right now:** most checkouts in the last hour, "6 checkouts this hour"; ties by most
         recent checkout. **Hour ▾** field to look back at each saved hour ("Fri 2–3 PM").
       - **Server (needs the owner's OK to deploy, before the May 2027 con):** the watcher keeps one
-        rolling "last hour" doc (about 1 write a minute) and saves each finished hour's top 25 as
-        its own doc (about 14 a day, ~70 per con). Estimate: under 5% of Spark's free Firestore
+        rolling "last hour" doc (every 5 minutes, per the Dec 24 audit; was planned every minute) and
+        saves each finished hour's top 25 into one document per con day (per the audit; was one per
+        hour). Estimate: under 5% of Spark's free Firestore
         limits (20k writes, 50k reads a day, 1 GB).
       - **Saved hours are for during the con only (owner, Dec 24):** after the con Top 100 is the
         record that's kept. The con report workflow first writes a short summary into the README
