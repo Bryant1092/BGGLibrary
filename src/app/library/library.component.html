@@ -206,18 +206,8 @@
 
     <!-- Top 5 "Most played this con" (collapsible), during the con, while the search box is empty. -->
     @if (!filters().query) {
-      <!-- Popular right now (Dec 24, 2026): the library's status and this hour's #1, during a con. -->
-      @if (conNow.live()) {
-        <button type="button" class="top-row" (click)="openPopularNow()">
-          <bl-icon name="flame" [size]="22" />
-          <span class="top-row-text">
-            <strong>Popular right now</strong>
-            <span>{{ nowStatus() }}@if (conNow.games()[0]; as first) { · #1 {{ first.name }}}</span>
-          </span>
-          <bl-icon name="chevronRight" [size]="18" [stroke]="2.4" />
-        </button>
-      }
-      <app-con-popular mode="card" (open)="openDetails($event)" (seeAll)="setConSort()" />
+      <!-- One Popular card during a con: Right now | This con (Dec 25; was a separate "Popular right now" row above it). -->
+      <app-con-popular mode="card" (open)="openDetails($event)" (seeAll)="setConSort()" (seeNow)="openPopularNow()" />
       <!-- Between cons: one row into the Top 100 page, on the latest finished con. -->
       @if (topRow(); as latest) {
         <button type="button" class="top-row" (click)="openTop(latest.conId)">

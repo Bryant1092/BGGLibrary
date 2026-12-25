@@ -762,6 +762,16 @@ Blaze with the $1 budget alert and spending cap during cons.
 - [ ] **Test the new service worker** (`bl-sw.js`, Dec 24): after the update, send one test alert;
       check it arrives and the icon shows 1 on an iPhone and the iPad (Home Screen app).
 - [ ] **Logged out after an update** (friend's feedback, Nov): reproduce and fix before May.
+      **Checked Dec 25:** not the update. Real test on the local sign-in emulator (Chrome with a kept
+      profile): signed in, closed and reopened, published a new version, Check for updates → Update
+      now (version 1:33 → 4:33 PM), reopened: signed in every time. Nothing in the app clears storage.
+      Likely iPhone storage rules instead: (1) used in Safari, not the Home Screen app, iOS deletes a
+      site's storage (sign-in included) after 7 days of Safari use without opening it; Home Screen
+      apps are exempt; (2) Home Screen apps keep their own storage, separate from Safari, so moving
+      from Safari to the Home Screen app (the install card now always asks) means signing in once
+      more. Ask the friend which they used. Proposed fixes (owner to OK): a line in the install steps
+      ("You'll sign in once more in the Home Screen app"), and asking the browser to keep the app's
+      storage (`navigator.storage.persist()`).
 
 **Medium**
 
@@ -782,8 +792,11 @@ Blaze with the $1 budget alert and spending cap during cons.
       make the first tap on a game wait for a download), venue map data (35 KB; read synchronously
       by "Show on map" everywhere), forms (37 KB, the list picker). About 2–8% of startup: not
       worth the risk now. Lighthouse's "unused" figure counts code that runs later in the session.
-- [ ] **Library home during a con shows two similar entries**: the new "Popular right now" row and
-      the "Most played this con" card. Merge into one card (Right now | This con), mockup first.
+- [x] **Library home during a con shows two similar entries** (done Dec 25, mockup A): one
+      **Popular** card with a Right now | This con switch, like the Popular page. Right now (top 3,
+      the library's Busy / Normal / Quiet pill, "52 checkouts this hour", "31% checked out" on its own
+      line) shows only while the server's live data is fresh; otherwise the card is "Most played this
+      con" as before. See all opens the Popular page on the matching view.
 - [x] **Design rule "never write Shelf"**: the shelf view's badge now uses the pin icon, and the
       shelf view's title says "Games starting with K" (was "Shelf K") (Dec 24). The Library's
       "Shelf ▾" filter chip keeps the word (owner, Dec 24: it names the control, and there's room).

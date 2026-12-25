@@ -1,3 +1,4 @@
+import { ConNowService } from '../service/con-now.service';
 import { ToastService } from '../service/toast.service';
 import { GameLookup } from '../service/game-lookup.service';
 import { NetworkHealth } from '../service/network-health';
@@ -61,28 +62,51 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
     .line .bl-shelf { font-size: 13px; color: var(--bl-text); }
     .n { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
     .n small { font-weight: 600; font-size: 12px; color: var(--bl-muted); }
+    .cp-switch { margin: 0 14px 8px; }
+    .cp-head .now-level { align-self: center; }
+    .cp-empty { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--bl-hair); color: var(--bl-muted); font-size: 15px; }
     .see-all { display: block; width: 100%; border: 0; border-top: 1px solid var(--bl-hair); background: transparent; color: var(--bl-accent-text); font: inherit; font-weight: 700; font-size: 15px; padding: 11px 0; cursor: pointer; }
     .rank-tag { font-size: 13px; font-weight: 700; color: var(--bl-accent-text); }
     .note { padding: 14px 16px; text-align: center; }
   `,
   template: `
     @if (mode() === 'card') {
-      @if (games().length) {
-        <section class="cp" aria-label="Most played this con">
+      <!--
+        One Popular card during a con (Dec 25, 2026, mockup A): "Right now | This con", the same
+        choice as the Popular page. Before, Library home showed a "Popular right now" row and this
+        card one under the other. Right now only while the server's live data is fresh.
+      -->
+      @if (games().length || live()) {
+        <section class="cp" [attr.aria-label]="live() ? 'Popular' : 'Most played this con'">
           <button type="button" class="cp-head" [attr.aria-expanded]="!collapsed()" (click)="toggleCollapsed()">
             <span class="text">
               <span class="kicker">{{ kicker() }}</span>
-              <span class="title">Most played this con</span>
+              <span class="title">{{ live() ? 'Popular' : 'Most played this con' }}</span>
               @if (collapsed()) {
-                <span class="teaser">#1 <b>{{ games()[0].name }}</b> · {{ games()[0].count }}×</span>
+                @if (cardRows()[0]; as first) {
+                  <span class="teaser">#1 {{ view() === 'now' ? 'right now' : 'this con' }}: <b>{{ first.name }}</b> · {{ first.count }}×</span>
+                }
+              } @else if (live()) {
+                <!-- Two lines, one fact each, like the Popular page (owner: "31% / checked out" mustn't wrap). -->
+                <span class="sub">{{ nowCountText() }}</span>
+                @if (conNow.overall(); as o) { <span class="sub">{{ o.pct }}% checked out</span> }
               } @else if (updatedText()) {
                 <span class="sub">{{ updatedText() }}</span>
               }
             </span>
+            @if (live() && conNow.busyLevel(); as level) {
+              <span class="now-level" [attr.data-level]="level">{{ level }}</span>
+            }
             <bl-icon name="chevronDown" [size]="20" [stroke]="2.4" class="chev" [class.up]="!collapsed()" />
           </button>
           @if (!collapsed()) {
-            @for (g of top5(); track g.name; let i = $index) {
+            @if (live()) {
+              <div class="bl-view-switch top-switch cp-switch" role="tablist" aria-label="Popular">
+                <button type="button" role="tab" [attr.aria-selected]="view() === 'now'" (click)="view.set('now')">Right now</button>
+                <button type="button" role="tab" [attr.aria-selected]="view() === 'con'" (click)="view.set('con')">This con</button>
+              </div>
+            }
+            @for (g of cardRows(); track g.name; let i = $index) {
               <button type="button" class="cp-row" (blInView)="want(g)" (click)="openGame(g)">
                 <span class="rank">{{ i + 1 }}</span>
                 <app-thumb [src]="g.thumb" [name]="g.name" [size]="40" [radius]="8" />
@@ -97,10 +121,12 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                     }
                   </span>
                 </span>
-                <span class="n" [attr.aria-label]="g.count + ' checkouts this con'">{{ g.count }}<small>×</small></span>
+                <span class="n" [attr.aria-label]="g.count + (view() === 'now' && live() ? ' checkouts this hour' : ' checkouts this con')">{{ g.count }}<small>×</small></span>
               </button>
+            } @empty {
+              <p class="cp-empty">{{ view() === 'now' ? 'No checkouts yet this hour.' : 'No checkouts yet this con.' }}</p>
             }
-            <button type="button" class="see-all" (click)="seeAll.emit()">See all ›</button>
+            <button type="button" class="see-all" (click)="view() === 'now' && live() ? seeNow.emit() : seeAll.emit()">See all ›</button>
           }
         </section>
       }
@@ -194,9 +220,24 @@ export class ConPopularComponent {
   // Not "toggle": that is a native DOM event (lint no-output-native), and a listener could fire on both.
   listToggle = output<BggItem>();
   seeAll = output<void>();
+  /** "See all" on Right now: the Popular page's Right now view. */
+  seeNow = output<void>();
 
   games = computed(() => this.source() ?? this.con.games());
   top5 = computed(() => this.games().slice(0, 5));
+
+  /** The server's live data (meta/conNow): fresh, this con, library open. */
+  conNow = inject(ConNowService);
+  live = computed(() => this.mode() === 'card' && this.conNow.live());
+  /** Right now | This con. Right now first while it's live: it's what changes during the day. */
+  view = signal<'now' | 'con'>('now');
+  /** Right now's top 3 (it changes hourly, so a short list), or this con's top 5. */
+  cardRows = computed<ConGame[]>(() => this.view() === 'now' && this.live() ? this.conNow.games().slice(0, 3) : this.top5());
+  /** "52 checkouts this hour" (the percent checked out is the next line). */
+  nowCountText = computed(() => {
+    const n = this.conNow.checkoutsThisHour();
+    return `${n.toLocaleString('en-US')} ${n === 1 ? 'checkout' : 'checkouts'} this hour`;
+  });
   collapsed = signal(this.readCollapsed());
   private details = signal<Map<string, BggItem>>(this.cache.items());
   private requested = new Set<string>();
