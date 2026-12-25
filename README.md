@@ -79,7 +79,8 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   `<span class="visually-hidden">Shelf</span>` so screen readers still say it. (Asked Nov 2026,
   more than once.) Plain sentences such as "Look on shelf K or ask at the desk" are fine.
   One exception: My Lists labels its shelf-badge column once, "SHELF", in each pinned section
-  header (owner's choice Dec 16, 2026; a column header, not a label on each game). The badges
+  header (owner's choice Dec 16, 2026; a column header, not a label on each game). Keep the word
+  there: the pin icon was tried on Dec 24 and looked randomly placed (owner, Dec 25). The badges
   themselves show only the code, bigger; screen readers still hear "Shelf" on each.
 - **"Add to list" is always the round ＋ / ✓ button** (`.bl-add`): ＋ when the game isn't on the
   list, ✓ when it is, in every row that can add a game. Never a "＋ List" text button. It has a
@@ -534,7 +535,8 @@ order, a few weeks ahead, with the owner's OK for each deploy:
       public `conPlayLog` read rule) and deploy the functions (time bands + play log) once Blaze is back,
       before the library opens. Without it the con still works, but there are no bands, ranges or
       scorecard for that con.
-- [ ] **Flea market list (each con):** when BGG posts the con's Virtual Flea Market GeekList (usually around Oct 1), add its number and the handover time and room from its rules to `FLEA_MARKETS` in `src/app/config/conventions.ts`, then Actions → BGG ratings → `flea_ids` = that number (the first run also looks up covers for games not in the library, ~15 min). Run it again every few days until the con for new listings and sold marks. Open decision: refreshing automatically every 6 hours needs a scheduled workflow on the main branch, and each refresh commits ~5 MB of list files; better then to publish them straight to the site than to commit them.
+- [ ] **Flea market list (each con, BGG.CON and BGG.Spring):** the owner pastes the new Virtual Flea Market GeekList link to Claude when BGG posts it (usually weeks before the con). Claude then: adds its number and the handover day, time and room (from the list's rules or the con's Tabletop.Events "Virtual Flea Market" event) to `FLEA_MARKETS` in `src/app/config/conventions.ts`; runs Actions → BGG ratings → `flea_ids` = that number (the first run also looks up covers for games not in the library, ~15 min); checks the flea page, My Lists and the Buy list. Until the automatic refresh below exists, run it again every few days until the con for new listings, sold marks and bids. BGG's API can only open a GeekList by its number (no search by name), which is why the link is needed.
+- [ ] **Automatic flea market refresh (plan, Dec 25, 2026):** a scheduled GitHub workflow that refreshes the current list every 6 hours from when it's added until the day after the handover, then stops; does nothing while no list is current. Publish the refreshed files straight to the site (Pages artifact) instead of committing ~5 MB every 6 hours. Scheduled workflows run only from the repository's default branch, so check which branch that is first. Optional later: read the list number from the con's Tabletop.Events "Virtual Flea Market" event once a day (2024's event linked the GeekList), with the pasted link as the backup. Free (GitHub Actions); no Firebase.
 - [ ] **Ask the BGG library desk** how returns are handled (scanned at the counter and shelved
       later?) and whether there's a contact for outages, so the banner text can be accurate.
 
@@ -782,10 +784,11 @@ Blaze with the $1 budget alert and spending cap during cons.
       worth the risk now. Lighthouse's "unused" figure counts code that runs later in the session.
 - [ ] **Library home during a con shows two similar entries**: the new "Popular right now" row and
       the "Most played this con" card. Merge into one card (Right now | This con), mockup first.
-- [x] **Design rule "never write Shelf"**: the shelf view's badge and My Lists' "SHELF" column
-      header now use the pin icon, and the shelf view's title says "Games starting with K" (was
-      "Shelf K") (Dec 24). The Library's "Shelf ▾" filter chip keeps the word
-      (owner, Dec 24: it names the control, and there's room).
+- [x] **Design rule "never write Shelf"**: the shelf view's badge now uses the pin icon, and the
+      shelf view's title says "Games starting with K" (was "Shelf K") (Dec 24). The Library's
+      "Shelf ▾" filter chip keeps the word (owner, Dec 24: it names the control, and there's room).
+      My Lists' "SHELF" column header got the pin too, then went back to the word on Dec 25 (owner:
+      the lone icon looked randomly placed).
 - [ ] **Alerts listener only while needed** (idea 4 below): it reads on every new alert even when
       the Alerts tab isn't open; the icon number can come from a small count document instead.
 

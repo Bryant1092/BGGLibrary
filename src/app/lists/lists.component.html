@@ -285,8 +285,9 @@
               screen). Hidden from screen readers: each badge says "Shelf" itself.
             -->
             @if (!e.played || playedOpen()) {
-              <!-- Pin icon, not the word "Shelf" (design rule; audit Dec 24, 2026). -->
-              <div class="col-labels" aria-hidden="true"><span class="col-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.4" /></span></div>
+              <!-- The word "SHELF" as the column's label (owner, Dec 16; the pin icon tried Dec 24 looked
+                   randomly placed, so back to the word Dec 25). README design rule exception. -->
+              <div class="col-labels" aria-hidden="true"><span class="col-shelf">Shelf</span></div>
             }
           </div>
         }
