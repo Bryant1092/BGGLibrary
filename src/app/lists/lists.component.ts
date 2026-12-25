@@ -13,6 +13,8 @@ import { BggService } from '../service/bgg.service';
 import { GameService } from '../service/game.service';
 import { ToastService } from '../service/toast.service';
 import { UserService } from '../service/user.service';
+import { FleaMarketService } from '../service/flea-market.service';
+import { saleSummary } from '../util/flea-market';
 import { WatchService } from '../service/watch.service';
 import { RecentService } from '../service/recent.service';
 import { GameSheetComponent } from '../shared/game-sheet.component';
@@ -73,7 +75,7 @@ interface ListRow {
 }
 
 /** My Lists filter chips. "To play" is the one used most during the con. */
-type ListFilter = 'all' | 'toplay' | 'liked' | 'buy';
+type ListFilter = 'all' | 'toplay' | 'liked' | 'buy' | 'sale';
 
 @Component({
   selector: 'app-lists',
@@ -132,6 +134,33 @@ export class ListsComponent implements OnInit, OnDestroy {
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
   watch = inject(WatchService);
+  private flea = inject(FleaMarketService);
+
+  /**
+   * For sale at the flea market (Dec 25, 2026, option A): "Flea · 2 from $35" on the row and a
+   * "For sale" chip, only while a flea market is current. Same data as the Buy list and the game pop-up.
+   */
+  private fleaByBgg = computed(() => {
+    const byBgg = this.flea.byBgg(), x = this.flea.exchange(), now = this.now();
+    const out = new Map<number, { count: number; from: string }>();
+    for (const [id, listings] of byBgg) { const f = saleSummary(listings, x, now); if (f) out.set(id, f); }
+    return out;
+  });
+  fleaFor(r: { item?: BggItem }): { count: number; from: string } | null {
+    const id = Number(r.item?.bgg_id);
+    return (id && this.fleaByBgg().get(id)) || null;
+  }
+  fleaText(f: { count: number; from: string }): string {
+    return f.count === 1 ? `Flea · ${f.from || '1 listing'}` : `Flea · ${f.count}${f.from ? ' from ' + f.from : ' listings'}`;
+  }
+  /** The chips under a list: "For sale" only while a flea market has some of this list's games. */
+  filterChips = computed(() => {
+    const chips: { v: ListFilter; l: string }[] = [{ v: 'all', l: 'All' }, { v: 'toplay', l: 'To play' }, { v: 'liked', l: 'Liked' }, { v: 'buy', l: 'Marked to buy' }];
+    if (this.filterCounts().sale) chips.push({ v: 'sale', l: 'For sale' });
+    return chips;
+  });
+  /** The flea market ended (or the list changed) while "For sale" was picked: back to All. */
+  private resetSale = effect(() => { if (this.filter() === 'sale' && !this.filterCounts().sale) untracked(() => this.filter.set('all')); });
   /** Shared with Friends' picks (service/game-details-cache.ts). */
   private cache = inject(GameDetailsCache);
   private recent = inject(RecentService);
@@ -285,7 +314,7 @@ export class ListsComponent implements OnInit, OnDestroy {
   sections = computed(() => {
     const byName = (a: ListRow, b: ListRow) => (a.game.name || '').localeCompare(b.game.name || '');
     const f = this.filter();
-    const rows = this.playRows().filter(r => f === 'all' || (f === 'toplay' && !r.game.played) || (f === 'liked' && r.liked === true) || (f === 'buy' && r.buy));
+    const rows = this.playRows().filter(r => f === 'all' || (f === 'toplay' && !r.game.played) || (f === 'liked' && r.liked === true) || (f === 'buy' && r.buy) || (f === 'sale' && !!this.fleaFor(r)));
     const splitPlayed = f === 'all';
     const active = splitPlayed ? rows.filter(r => !r.game.played) : rows;
     const available = active.filter(r => r.item && !r.item.is_checked_out).sort((a, b) => shelfWalkOrder(a.shelf) - shelfWalkOrder(b.shelf)
@@ -392,6 +421,7 @@ export class ListsComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    this.flea.loadIfInSeason(); // only loads while a flea market is current
     // The header is in this component's own template, so it exists once the first render is done.
     setTimeout(() => this.watchHeaderHeight());
     document.addEventListener('visibilitychange', this.retryFailed);
@@ -650,7 +680,8 @@ export class ListsComponent implements OnInit, OnDestroy {
   filterCounts = computed(() => {
     // Counts follow the players / play time filters, so they match what each chip shows.
     const rows = this.playRows();
-    return { all: rows.length, toplay: rows.filter(r => !r.game.played).length, liked: rows.filter(r => r.liked === true).length, buy: rows.filter(r => r.buy).length };
+    return { all: rows.length, toplay: rows.filter(r => !r.game.played).length, liked: rows.filter(r => r.liked === true).length, buy: rows.filter(r => r.buy).length,
+      sale: rows.filter(r => !!this.fleaFor(r)).length };
   });
 
   togglePlayed(game: Game): void {

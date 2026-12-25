@@ -64,6 +64,9 @@ const ICONS: Record<string, string> = {
   // Flea market (2026-12-16). The gavel is solid (owner's examples): an outline read as a hammer
   // at 15 pt. Tilted head, handle, and the block it strikes.
   gavel: '<g fill="currentColor" stroke="none"><g transform="rotate(35 9.5 8.5)"><rect x="6.6" y="3" width="5.8" height="11" rx="1"/><rect x="5.6" y="2" width="7.8" height="2.6" rx="1.3"/><rect x="5.6" y="12.4" width="7.8" height="2.6" rx="1.3"/></g><rect x="4.4" y="18" width="7.4" height="1.8" rx=".9"/><path d="M2.8 22v-1.2a1.6 1.6 0 0 1 1.6-1.6h7.4a1.6 1.6 0 0 1 1.6 1.6V22z"/></g><path d="M11.2 10.2 20.6 15.4" stroke-width="3.2"/>',
+  // Storefront with an awning: an exhibitor's booth in the hall (Dec 25, 2026). Not "bag",
+  // which means Want to buy.
+  store: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M10 20v-5h4v5"/>',
   tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   bookmarkFilled: '<path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/>',

@@ -55,9 +55,9 @@
         @if (games()?.length) {
           <!-- Liked / Want to buy are your own ratings; To play hides what the group already played. -->
           <div class="bl-chips" role="radiogroup" aria-label="Show">
-            @for (c of [{ v: 'all', l: 'All' }, { v: 'toplay', l: 'To play' }, { v: 'liked', l: 'Liked' }, { v: 'buy', l: 'Marked to buy' }]; track c.v) {
-              <button type="button" class="bl-chip" role="radio" [class.on]="filter() === c.v" [attr.aria-checked]="filter() === c.v" (click)="filter.set($any(c.v))">
-                {{ c.l }} · {{ $any(filterCounts())[c.v] }}
+            @for (c of filterChips(); track c.v) {
+              <button type="button" class="bl-chip" role="radio" [class.on]="filter() === c.v" [attr.aria-checked]="filter() === c.v" (click)="filter.set(c.v)">
+                @if (c.v === 'sale') { <bl-icon name="tag" [size]="14" /> }{{ c.l }} · {{ $any(filterCounts())[c.v] }}
               </button>
             }
           </div>
@@ -195,6 +195,10 @@
                 }
                 @if (row.item) {
                   <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" [split]="true" />
+                }
+                <!-- For sale at the flea market (only while one is current): its own line, same 5 pt gap as the others. -->
+                @if (fleaFor(row); as f) {
+                  <span class="bl-flea-line"><bl-icon name="tag" [size]="14" [stroke]="2.2" /><span class="visually-hidden">For sale at the flea market: </span><span aria-hidden="true">{{ fleaText(f) }}</span><span class="visually-hidden">{{ f.count }} {{ f.count === 1 ? 'listing' : 'listings' }}{{ f.from ? ', from ' + f.from : '' }}</span></span>
                 }
                 <span class="bl-row-extra">
                   <!-- Missing pieces / damage on this copy (util/game-notice.ts). -->

@@ -185,7 +185,14 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
 - While a flea market is current or the con's hall map has booths, the Buy list splits into **At the flea market** (listings and lowest price on each row, the pick-up time in the heading, **See** opens the listings), **In the exhibit hall** ("Booth 201 · Czech Games Edition", **Map** circles the booth) and **Everywhere else** (**Prices**). Otherwise it's one list, as before.
 - The booth comes from the game's publisher (library data) matched to the hall map's directory (`MapService.boothFor`). No hall map, no exhibit hall section (BGG.Spring 2027's map has no hall).
 - Tapping a game opens **Where to buy**: the flea and booth cards, then the store searches.
-- The flea summary is shared with the game pop-up (`saleSummary` in `util/flea-market.ts`).
+- The flea summary is shared with the game pop-up and My Lists (`saleSummary` in `util/flea-market.ts`).
+- Icons: **tag** = flea market, **bag** = Want to buy, **store** (storefront with an awning) = an exhibitor's booth. Don't swap them: the bag on a list row already means Want to buy.
+
+### My Lists: for sale at the flea market (Dec 25, 2026, option A)
+
+- While a flea market is current, list rows with listings get their own line under the players and time: tag icon, "Flea · 2 from $35". Same 5 pt gap as the other lines in the row.
+- A **For sale** chip appears after Marked to buy only when some of the list's games are for sale; if the flea market ends while it's picked, the list goes back to All.
+- The flea list loads on My Lists only while a flea market is current.
 - Later ideas: import a BGG wishlist (needs the BGG token on a server, so Firebase functions: hold); a "pay up to" note per game (phone-only, since friends can see Buy list data).
 
 ### In-app messages and alerts (Dec 24, 2026)

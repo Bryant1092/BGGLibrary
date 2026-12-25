@@ -97,7 +97,7 @@ import { SheetComponent } from './sheet.component';
                 <span class="where"><bl-icon name="tag" [size]="14" /><span><span class="visually-hidden">For sale at the flea market: </span>{{ fleaShort(f) }}</span></span>
               }
               @if (r.booth; as b) {
-                <span class="where"><bl-icon name="bag" [size]="14" /><span><span class="visually-hidden">In the exhibit hall: </span>Booth {{ b.num }} · {{ b.publisher }}</span></span>
+                <span class="where"><bl-icon name="store" [size]="14" /><span><span class="visually-hidden">In the exhibit hall: </span>Booth {{ b.num }} · {{ b.publisher }}</span></span>
               }
             </span>
           </button>
@@ -134,7 +134,7 @@ import { SheetComponent } from './sheet.component';
           }
           @if (r.booth; as b) {
             <button type="button" class="buy-card" (click)="openBooth(r)">
-              <bl-icon name="bag" [size]="20" />
+              <bl-icon name="store" [size]="20" />
               <span><strong>Booth {{ b.num }} · {{ b.publisher }}</strong><small>The publisher, in the exhibit hall</small></span>
               <span class="buy-see">Map</span>
             </button>
@@ -206,7 +206,7 @@ export class BuyListComponent implements OnInit {
     const pickUp = flea[0]?.flea?.when ? 'pick up ' + flea[0].flea.when : '';
     return [
       { key: 'flea', title: 'At the flea market', icon: 'tag', note: pickUp, rows: flea },
-      { key: 'hall', title: 'In the exhibit hall', icon: 'bag', note: '', rows: hall },
+      { key: 'hall', title: 'In the exhibit hall', icon: 'store', note: '', rows: hall },
       { key: 'other', title: 'Everywhere else', icon: 'external', note: '', rows: rest },
     ].filter(s => s.rows.length);
   });
