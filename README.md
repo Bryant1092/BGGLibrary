@@ -193,6 +193,7 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
 - While a flea market is current, list rows with listings get their own line under the players and time: tag icon, "Flea · 2 from $35". Same 5 pt gap as the other lines in the row.
 - A **For sale** chip appears after Marked to buy only when some of the list's games are for sale; if the flea market ends while it's picked, the list goes back to All.
 - The flea list loads on My Lists only while a flea market is current.
+- Stress test (Dec 25, 2026, 320 / 390 / dark / iPad): longest titles with every row element at once (status + Notify, players and time, rating and weight, flea line, Missing pieces + Hot Games tags, Checked in, Liked + Want to buy). Fixed: the flea line sat 9 pt above the next line (now 5, like the rest), prices over $999 had no comma ("$1,239"), and on 320 pt phones the filter chips ran into Select. The row text lines in the floating layout must be blocks (flex / block), not inline-flex, or they pick up extra line height.
 - Later ideas: import a BGG wishlist (needs the BGG token on a server, so Firebase functions: hold); a "pay up to" note per game (phone-only, since friends can see Buy list data).
 
 ### In-app messages and alerts (Dec 24, 2026)

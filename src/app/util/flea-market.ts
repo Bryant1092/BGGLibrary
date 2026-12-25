@@ -79,7 +79,8 @@ export function isGone(l: FleaListing): boolean {
 
 /** "$20", "$7.50". */
 export function money(n: number): string {
-  return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;
+  // "$1,239", not "$1239" (stress test, Dec 25, 2026).
+  return '$' + n.toLocaleString('en-US', Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /**

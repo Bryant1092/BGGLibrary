@@ -560,7 +560,9 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 @keyframes bl-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bl-spinning bl-icon { animation: none; opacity: .5; } }
 /* "Checked in 2:14 PM · 12m ago" under a just-returned game. */
-.bl-flea-line { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--bl-accent-text); }
+/* A block (flex, width fit), not inline-flex: in the floating-row layout an inline line gets the
+   paragraph's taller line box and sat 9 pt above the next line instead of 5 (stress test, Dec 25). */
+.bl-flea-line { display: flex; width: fit-content; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--bl-accent-text); }
 .bl-chip bl-icon { margin-right: 4px; vertical-align: -2px; }
 .bl-checked-in { font-size: 13px; color: var(--bl-avail-text); font-weight: 600; }
 /* One-time "allow notifications?" card on My Lists. */

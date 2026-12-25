@@ -89,7 +89,8 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy' | 'sale';
     /* iPad split view: the Select bar spans the list column only, not the details pane. */
     .bl-page-list .select-bar { right: auto; width: var(--bl-list-w); }
     /* Filters on the left, Select / Done on the right, centered over the Played column (34px from the edge). */
-    .list-tools { display: flex; align-items: flex-end; }
+    /* gap: on a 320 pt phone the scrolling chips ran right up against Select (stress test, Dec 25). */
+    .list-tools { display: flex; align-items: flex-end; gap: 8px; }
     .list-tools app-play-filters { flex: 1; min-width: 0; }
     .select-btn { flex: none; width: 60px; margin: 12px 4px 0 0; padding: 0; min-height: 44px; font-size: 16px; font-weight: 700; text-align: center; }
     .bl-row.picked { background: var(--bl-accent-soft); }
