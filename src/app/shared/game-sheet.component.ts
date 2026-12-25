@@ -19,7 +19,7 @@ import { DeskActivity } from '../service/desk-activity.service';
 import { PlayHistoryService } from '../service/play-history.service';
 import { TimeEstimate } from '../util/play-estimate';
 import { FleaMarketService } from '../service/flea-market.service';
-import { inSeason, money } from '../util/flea-market';
+import { saleSummary } from '../util/flea-market';
 import { IconComponent } from './icon.component';
 import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
@@ -949,13 +949,7 @@ export class GameSheetComponent {
   /** "2 listings, from $18 · pick up Thu 7–8 PM" when someone is selling this game. */
   fleaSale = computed(() => {
     const id = Number(this.game()?.bgg_id);
-    const listings = id ? this.flea.byBgg().get(id) : undefined;
-    const x = this.flea.exchange();
-    if (!listings?.length || !inSeason(x, this.now())) return null;
-    const prices = listings.map(l => l.kind === 'a' ? Math.max(l.price, l.bid) : l.price).filter(p => p > 0);
-    const day = x ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short' }).format(x.start) : '';
-    const when = x && x.end > this.now() ? `${day} ${formatLibraryTime(x.start, x.start).replace(/ (AM|PM)$/, '')}–${formatLibraryTime(x.end, x.start)}` : '';
-    return { count: listings.length, from: prices.length ? money(Math.min(...prices)) : '', when };
+    return saleSummary(id ? this.flea.byBgg().get(id) : undefined, this.flea.exchange(), this.now());
   });
   openFlea(): void {
     this.fleaRouter.navigate(['/events'], { queryParams: { flea: this.game()?.bgg_id } });

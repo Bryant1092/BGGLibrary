@@ -1,3 +1,4 @@
+import { formatLibraryTime } from './library-time';
 import { searchKey } from '../service/local-search.service';
 
 /**
@@ -186,6 +187,19 @@ export interface FleaExchange { start: number; end: number; room: string }
  */
 export function inSeason(exchange: FleaExchange | null, now: number): boolean {
   return !!exchange && now <= exchange.end + 24 * 3600 * 1000;
+}
+
+/**
+ * "2 listings, from $35 · pick up Thu 7–8 PM" for one game while a flea market is current, or null.
+ * Shared by the game pop-up and the Buy list (Dec 24, 2026).
+ */
+export function saleSummary(listings: FleaListing[] | undefined, x: FleaExchange | null, now: number):
+    { count: number; from: string; when: string } | null {
+  if (!listings?.length || !inSeason(x, now)) return null;
+  const prices = listings.map(l => l.kind === 'a' ? Math.max(l.price, l.bid) : l.price).filter(p => p > 0);
+  const day = x ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short' }).format(x.start) : '';
+  const when = x && x.end > now ? `${day} ${formatLibraryTime(x.start, x.start).replace(/ (AM|PM)$/, '')}–${formatLibraryTime(x.end, x.start)}` : '';
+  return { count: listings.length, from: prices.length ? money(Math.min(...prices)) : '', when };
 }
 
 /** The next bid to suggest: $1 over the latest (or the starting bid). */

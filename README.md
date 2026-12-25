@@ -180,6 +180,14 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
   the icon on an iPhone and the iPad.
 - **Mockups before building**, on the mockups canvas.
 
+### Buy list: where to buy (Dec 24, 2026, mockup A)
+
+- While a flea market is current or the con's hall map has booths, the Buy list splits into **At the flea market** (listings and lowest price on each row, the pick-up time in the heading, **See** opens the listings), **In the exhibit hall** ("Booth 201 · Czech Games Edition", **Map** circles the booth) and **Everywhere else** (**Prices**). Otherwise it's one list, as before.
+- The booth comes from the game's publisher (library data) matched to the hall map's directory (`MapService.boothFor`). No hall map, no exhibit hall section (BGG.Spring 2027's map has no hall).
+- Tapping a game opens **Where to buy**: the flea and booth cards, then the store searches.
+- The flea summary is shared with the game pop-up (`saleSummary` in `util/flea-market.ts`).
+- Later ideas: import a BGG wishlist (needs the BGG token on a server, so Firebase functions: hold); a "pay up to" note per game (phone-only, since friends can see Buy list data).
+
 ### In-app messages and alerts (Dec 24, 2026)
 
 - One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.

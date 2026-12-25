@@ -1,12 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, mergeMap, of, Subject } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
 import { BggService } from '../service/bgg.service';
 import { ReactionsService } from '../service/reactions.service';
 import { ToastService } from '../service/toast.service';
+import { FleaMarketService } from '../service/flea-market.service';
+import { MapService } from '../service/map.service';
+import { saleSummary } from '../util/flea-market';
 import { shelfText, statusText } from '../util/game-format';
-import { InViewDirective } from './in-view.directive';
 import { ThumbComponent } from './thumb.component';
 import { IconComponent } from './icon.component';
 import { SheetComponent } from './sheet.component';
@@ -17,13 +20,19 @@ import { SheetComponent } from './sheet.component';
  * the Bazaar. Before, the "Want to buy" filter only covered the list you were looking
  * at, and games marked from the Library weren't on any list at all.
  *
- * Library availability is shown too (you may want to play it again before buying),
- * fetched only for rows on screen, like Friends' picks.
+ * Library availability is shown too (you may want to play it again before buying).
+ *
+ * Where to buy (mockup A, Dec 24, 2026): while a flea market is current or the con's hall map
+ * has booths, the list splits into "At the flea market" (listings and pick-up time, See opens
+ * them), "In the exhibit hall" (the publisher's booth from the hall map, Map circles it) and
+ * "Everywhere else" (Prices). Otherwise it's one list, as before. Tapping a game opens
+ * "Where to buy": the flea and booth cards, then the store searches. Details load for every
+ * game (not only rows on screen) because the sections need them; buy lists are short.
  */
 @Component({
   selector: 'app-buy-list',
   standalone: true,
-  imports: [InViewDirective, ThumbComponent, IconComponent, SheetComponent],
+  imports: [ThumbComponent, IconComponent, SheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--bl-muted); }
@@ -50,31 +59,62 @@ import { SheetComponent } from './sheet.component';
     .store-txt small { font-size: 12px; color: var(--bl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .store-sub { margin: 4px 0 0; font-size: 13px; color: var(--bl-muted); display: flex; align-items: center; gap: 5px; }
     .store-note { margin: 0; font-size: 13px; color: var(--bl-muted); }
+    .main { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+    .where { display: flex; align-items: flex-start; line-height: 18px; gap: 5px; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--bl-accent-text); }
+    .where > span { min-width: 0; }
+    .where bl-icon { flex: none; margin-top: 2px; }
+    .sec-n { font-weight: 600; text-transform: none; letter-spacing: 0; }
+    /* Where to buy sheet: a card each for the flea market and the booth, above the stores. */
+    .buy-card { flex: none; line-height: 1.3; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin: 12px 0 0; padding: 10px 14px; border: 0; border-radius: 14px;
+      background: var(--bl-tonal); color: var(--bl-text); font: inherit; text-align: left; box-sizing: border-box; }
+    .buy-card > bl-icon { color: var(--bl-accent-text); flex: none; }
+    .buy-card > span:nth-of-type(1) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .buy-card small { font-size: 14px; line-height: 19px; color: var(--bl-muted); }
+    .buy-card strong { line-height: 21px; }
+    .buy-see { color: var(--bl-accent-text); font-weight: 700; }
+    .stores-h { margin: 18px 0 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--bl-muted); }
   `,
   template: `
-    @for (g of reactions.buyList(); track g.id) {
-      <div class="bl-row" (blInView)="want(g.id)">
-        <div class="bl-row-main" style="align-items: center">
-          <app-thumb [src]="g.photo" [name]="g.name" [size]="52" />
-          <span class="bl-row-text">
-            <span class="bl-name">{{ g.name }}</span>
-            <span class="line">
-              @if (g.liked === true) { <span class="up"><bl-icon name="thumbUp" [size]="14" /> Liked</span> }
-              @if (details().get(g.id); as item) {
-                <span class="bl-pill" [class.out]="item.is_checked_out">{{ status(item) }}</span>
-                <!-- Same pin icon as every other game row (was the word "Shelf"). -->
-                <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
+    @for (sec of sections(); track sec.key) {
+      @if (sec.title) {
+        <h3 class="bl-section"><bl-icon [name]="sec.icon" [size]="14" /> {{ sec.title }} <span class="sec-n">· {{ sec.rows.length }}{{ sec.note ? ' · ' + sec.note : '' }}</span></h3>
+      }
+      @for (r of sec.rows; track r.g.id) {
+        <div class="bl-row">
+          <button type="button" class="bl-row-main main" style="align-items: center" [attr.aria-label]="'Where to buy ' + r.g.name" (click)="pricesFor.set(r.g)">
+            <app-thumb [src]="r.g.photo" [name]="r.g.name" [size]="52" />
+            <span class="bl-row-text">
+              <span class="bl-name">{{ r.g.name }}</span>
+              <span class="line">
+                @if (r.g.liked === true) { <span class="up"><bl-icon name="thumbUp" [size]="14" /> Liked</span> }
+                @if (r.item; as item) {
+                  <span class="bl-pill" [class.out]="item.is_checked_out">{{ status(item) }}</span>
+                  <!-- Same pin icon as every other game row (was the word "Shelf"). -->
+                  <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
+                }
+              </span>
+              @if (r.flea; as f) {
+                <span class="where"><bl-icon name="tag" [size]="14" /><span><span class="visually-hidden">For sale at the flea market: </span>{{ fleaShort(f) }}</span></span>
+              }
+              @if (r.booth; as b) {
+                <span class="where"><bl-icon name="bag" [size]="14" /><span><span class="visually-hidden">In the exhibit hall: </span>Booth {{ b.num }} · {{ b.publisher }}</span></span>
               }
             </span>
-          </span>
+          </button>
+          @if (sec.key === 'flea') {
+            <button type="button" class="prices" [attr.aria-label]="'See flea market listings for ' + r.g.name" (click)="openFlea(r)">See</button>
+          } @else if (sec.key === 'hall') {
+            <button type="button" class="prices" [attr.aria-label]="'Show booth ' + r.booth?.num + ' on the map'" (click)="openBooth(r)">Map</button>
+          } @else {
+            <!-- Store prices: opens a list of stores, each showing its own search for this game. -->
+            <button type="button" class="prices" [attr.aria-label]="'Check prices for ' + r.g.name" (click)="pricesFor.set(r.g)">Prices</button>
+          }
+          <!-- Bought it (or changed your mind): off the list, with Undo. -->
+          <button type="button" class="remove" [attr.aria-label]="'Remove ' + r.g.name + ' from your buy list'" (click)="remove(r.g)">
+            <bl-icon name="check" [size]="20" [stroke]="2.5" />
+          </button>
         </div>
-        <!-- Store prices: opens a list of stores, each showing its own search for this game. -->
-        <button type="button" class="prices" [attr.aria-label]="'Check prices for ' + g.name" (click)="pricesFor.set(g)">Prices</button>
-        <!-- Bought it (or changed your mind): off the list, with Undo. -->
-        <button type="button" class="remove" [attr.aria-label]="'Remove ' + g.name + ' from your buy list'" (click)="remove(g)">
-          <bl-icon name="check" [size]="20" [stroke]="2.5" />
-        </button>
-      </div>
+      }
     } @empty {
       <div class="bl-empty">
         <p class="title">Your buy list is empty</p>
@@ -82,8 +122,25 @@ import { SheetComponent } from './sheet.component';
       </div>
     }
     @if (pricesFor(); as g) {
-      <app-sheet [label]="'Check prices for ' + g.name" (closed)="pricesFor.set(null)">
-        <h2>Check prices · {{ g.name }}</h2>
+      <app-sheet [label]="'Where to buy ' + g.name" (closed)="pricesFor.set(null)">
+        <h2>Where to buy · {{ g.name }}</h2>
+        @if (rowFor(g.id); as r) {
+          @if (r.flea; as f) {
+            <button type="button" class="buy-card" (click)="openFlea(r)">
+              <bl-icon name="tag" [size]="20" />
+              <span><strong>For sale at the flea market</strong><small>{{ fleaText(f) }}</small></span>
+              <span class="buy-see">See</span>
+            </button>
+          }
+          @if (r.booth; as b) {
+            <button type="button" class="buy-card" (click)="openBooth(r)">
+              <bl-icon name="bag" [size]="20" />
+              <span><strong>Booth {{ b.num }} · {{ b.publisher }}</strong><small>The publisher, in the exhibit hall</small></span>
+              <span class="buy-see">Map</span>
+            </button>
+          }
+        }
+        <h3 class="stores-h">Stores</h3>
         <p class="store-sub">Each opens the store's own search for this game <bl-icon name="external" [size]="13" /></p>
         <div class="stores">
           @for (s of stores(g); track s.name) {
@@ -104,12 +161,17 @@ export class BuyListComponent implements OnInit {
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
 
+  private flea = inject(FleaMarketService);
+  private maps = inject(MapService);
+  private router = inject(Router);
+
   details = signal<Map<string, BggItem>>(new Map());
   private requested = new Set<string>();
   private queue = new Subject<string>();
   private now = Date.now();
 
   ngOnInit(): void {
+    this.flea.loadIfInSeason(); // the flea list only loads while a flea market is current
     this.queue.pipe(
       mergeMap(id => this.bgg.getBggGameInfo(id).pipe(catchError(() => of(null))), 4),
       takeUntilDestroyed(this.destroyRef),
@@ -117,6 +179,59 @@ export class BuyListComponent implements OnInit {
       const item = r?.result as BggItem | undefined;
       if (item?.id) this.details.update(m => new Map(m).set(item.id, item));
     });
+  }
+
+  /** Every game's details (status, shelf, BGG id, publisher): the sections need all of them. */
+  private loadAll = effect(() => { for (const g of this.reactions.buyList()) this.want(g.id); });
+
+  /** Each game with where it can be bought at the con. */
+  rows = computed(() => {
+    const details = this.details(), byBgg = this.flea.byBgg(), x = this.flea.exchange();
+    return this.reactions.buyList().map(g => {
+      const item = details.get(g.id);
+      const bgg = Number(item?.bgg_id);
+      const flea = saleSummary(bgg ? byBgg.get(bgg) : undefined, x, this.now);
+      const publisher = (item?.publisher_name || '').trim();
+      const num = publisher ? this.maps.boothFor(publisher) : null;
+      return { g, item, flea, booth: num ? { publisher, num } : null };
+    });
+  });
+
+  /** Sections only when something is buyable at the con; otherwise one list without headings. */
+  sections = computed(() => {
+    const rows = this.rows();
+    const flea = rows.filter(r => r.flea), hall = rows.filter(r => !r.flea && r.booth), rest = rows.filter(r => !r.flea && !r.booth);
+    if (!flea.length && !hall.length) return rows.length ? [{ key: 'all', title: '', icon: '', note: '', rows }] : [];
+    // The pick-up time is the same for every listing, so it goes in the heading, not on each row.
+    const pickUp = flea[0]?.flea?.when ? 'pick up ' + flea[0].flea.when : '';
+    return [
+      { key: 'flea', title: 'At the flea market', icon: 'tag', note: pickUp, rows: flea },
+      { key: 'hall', title: 'In the exhibit hall', icon: 'bag', note: '', rows: hall },
+      { key: 'other', title: 'Everywhere else', icon: 'external', note: '', rows: rest },
+    ].filter(s => s.rows.length);
+  });
+
+  rowFor(id: string) { return this.rows().find(r => r.g.id === id) ?? null; }
+
+  fleaText(f: { count: number; from: string; when: string }): string {
+    return `${f.count} ${f.count === 1 ? 'listing' : 'listings'}${f.from ? (f.count === 1 ? ', ' : ', from ') + f.from : ''}${f.when ? ' · pick up ' + f.when : ''}`;
+  }
+
+  /** On the row: "2 listings, from $35" (the pick-up time is in the section heading). */
+  fleaShort(f: { count: number; from: string }): string {
+    return `${f.count} ${f.count === 1 ? 'listing' : 'listings'}${f.from ? (f.count === 1 ? ', ' : ', from ') + f.from : ''}`;
+  }
+
+  openFlea(r: { item?: BggItem }): void {
+    this.pricesFor.set(null);
+    this.router.navigate(['/events'], { queryParams: { flea: r.item?.bgg_id } });
+  }
+
+  openBooth(r: { booth: { publisher: string; num: string } | null }): void {
+    const req = r.booth ? this.maps.boothRequest(r.booth.num, r.booth.publisher) : null;
+    if (!req) return;
+    this.pricesFor.set(null);
+    this.maps.show(req);
   }
 
   want(id: string): void {
