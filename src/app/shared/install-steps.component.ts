@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { InstallService } from '../service/install.service';
+import { UserService } from '../service/user.service';
+import { IconComponent } from './icon.component';
 
 /**
  * The "add to Home Screen" instructions for this phone, in one place: used by the
@@ -10,6 +12,7 @@ import { InstallService } from '../service/install.service';
   selector: 'app-install-steps',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IconComponent],
   styles: `
     :host { display: flex; flex-direction: column; gap: 12px; }
     ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
@@ -17,6 +20,8 @@ import { InstallService } from '../service/install.service';
     .step { width: 26px; height: 26px; border-radius: 13px; background: var(--bl-accent); color: var(--bl-on-accent); font-weight: 700; font-size: 14px;
       display: flex; align-items: center; justify-content: center; flex: none; }
     p { margin: 0; color: var(--bl-muted); font-size: 13px; line-height: 18px; }
+    .signin-note { display: flex; gap: 6px; align-items: flex-start; color: var(--bl-text); font-size: 14px; line-height: 19px; }
+    .signin-note bl-icon { flex: none; margin-top: 1px; color: var(--bl-accent-text); }
     .bl-btn { width: auto; align-self: flex-start; min-height: 44px; border-radius: 22px; padding: 0 20px; }
   `,
   template: `
@@ -71,9 +76,16 @@ import { InstallService } from '../service/install.service';
         <p>Open this page in Chrome or Safari and use the browser's menu: "Install app" or "Add to Home Screen".</p>
       }
     }
-    <p>Why: notifications when games come back (iPhone only sends them to Home Screen apps), works offline, full-screen app, and your saved bells and recent games aren't cleared after a week away.</p>
+    @if (iphone()) {
+      <!-- iPhone keeps Home Screen apps' storage separate from Safari (README: logged-out check, Dec 25). -->
+      <p class="signin-note"><bl-icon name="info" [size]="16" />{{ signedIn ? "You'll sign in once more in the Home Screen app: iPhone keeps it separate from the browser." : "Sign in from the Home Screen app: iPhone keeps it separate from the browser." }}</p>
+    }
+    <p>Why: notifications when games come back (iPhone only sends them to Home Screen apps), works offline, full-screen app, and your sign-in, saved bells and recent games aren't cleared after a week away.</p>
   `,
 })
 export class InstallStepsComponent {
   install = inject(InstallService);
+  /** Signed in here: the Home Screen app will ask once more. */
+  readonly signedIn = !!inject(UserService).getCurrentUid();
+  iphone(): boolean { const h = this.install.help(); return h === 'ios' || h === 'ios-chrome'; }
 }

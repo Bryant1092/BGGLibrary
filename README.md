@@ -761,7 +761,7 @@ Blaze with the $1 budget alert and spending cap during cons.
       keep running (late-night events).
 - [ ] **Test the new service worker** (`bl-sw.js`, Dec 24): after the update, send one test alert;
       check it arrives and the icon shows 1 on an iPhone and the iPad (Home Screen app).
-- [ ] **Logged out after an update** (friend's feedback, Nov): reproduce and fix before May.
+- [x] **Logged out after an update** (friend's feedback, Nov): reproduce and fix before May.
       **Checked Dec 25:** not the update. Real test on the local sign-in emulator (Chrome with a kept
       profile): signed in, closed and reopened, published a new version, Check for updates → Update
       now (version 1:33 → 4:33 PM), reopened: signed in every time. Nothing in the app clears storage.
@@ -769,9 +769,11 @@ Blaze with the $1 budget alert and spending cap during cons.
       site's storage (sign-in included) after 7 days of Safari use without opening it; Home Screen
       apps are exempt; (2) Home Screen apps keep their own storage, separate from Safari, so moving
       from Safari to the Home Screen app (the install card now always asks) means signing in once
-      more. Ask the friend which they used. Proposed fixes (owner to OK): a line in the install steps
-      ("You'll sign in once more in the Home Screen app"), and asking the browser to keep the app's
-      storage (`navigator.storage.persist()`).
+      more. Ask the friend which they used. **Fixed (owner OK, Dec 25):** the iPhone install steps
+      now say "You'll sign in once more in the Home Screen app: iPhone keeps it separate from the
+      browser" (signed out: "Sign in from the Home Screen app…"), the Why line mentions the sign-in,
+      and the app asks the browser to keep its storage at launch (`util/persist-storage.ts`,
+      `navigator.storage.persist()`; skipped on Firefox, which would show a pop-up).
 
 **Medium**
 

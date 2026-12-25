@@ -33,6 +33,7 @@ import { ToastComponent } from './shared/toast.component';
 import { OfflineReadyService } from './service/offline-ready.service';
 import { AppUpdateService } from './service/app-update.service';
 import { UpdateBarComponent } from './shared/update-bar.component';
+import { keepStorage } from './util/persist-storage';
 
 @Component({
   selector: 'app-root',
@@ -128,6 +129,8 @@ export class AppComponent implements OnInit {
         this.isHideNav = value;
         this.cdr.detectChanges();
       });
+    // Ask the browser to keep the sign-in and saved data when the phone is low on space.
+    void keepStorage();
     // Started here (not on My Lists) so bells are checked whichever tab is open.
     this.watch.start(this.destroyRef);
     // Also here, so new BGG posts are noticed (badge + message) whichever tab is open.
