@@ -1,4 +1,5 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, signal, untracked, viewChild } from '@angular/core';
+import { afterNextRender, AfterViewInit, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, signal, untracked, viewChild } from '@angular/core';
+import { fadeFrames, ghostOnRemove } from '../util/view-transition';
 import { ConventionMaps, FloorId, PlaceKind, Pt, VenueBooth, VenueMark, VenueRoom } from '../config/venue-maps';
 import { EventsService } from '../service/events.service';
 import { MapService, markId } from '../service/map.service';
@@ -228,6 +229,19 @@ const SETTLE_MS = 200;
     .vm-card { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; border-radius: 20px 20px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; background: var(--bl-surface); box-shadow: 0 -6px 24px rgba(0, 0, 0, .18); }
     .grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--bl-hair); }
     .vm-card-head { display: flex; align-items: flex-start; gap: 12px; }
+    /* Motion 32 (Dec 27): the place card slides up when you pick a place and down when it closes
+       (ghostOnRemove); the zoom buttons and Map key move with it instead of jumping. */
+    .vm-card { animation: card-up .26s cubic-bezier(.22, .9, .3, 1); }
+    @keyframes card-up { from { transform: translateY(100%); } }
+    .zoom, .key-btn { transition: bottom .26s cubic-bezier(.22, .9, .3, 1); }
+    /* Motion 33: the highlight pill eases in. */
+    .hl-pill { animation: pill-in .2s cubic-bezier(.22, .9, .3, 1); }
+    @keyframes pill-in { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
+    @media (prefers-reduced-motion: reduce) {
+      .vm-card { animation: card-fade .15s ease-out; } .hl-pill { animation: card-fade .15s ease-out; }
+      .zoom, .key-btn { transition: none; }
+    }
+    @keyframes card-fade { from { opacity: 0; } }
     .swatch { flex: none; width: 36px; height: 36px; border-radius: 10px; margin-top: 2px; border: 2px solid var(--bl-accent); box-sizing: border-box; overflow: hidden; }
     .swatch.logo { width: 52px; height: 52px; padding: 4px; background: #fff; }
     .swatch img { width: 100%; height: 100%; object-fit: contain; }
@@ -1028,6 +1042,12 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   }
 
   private mapHost = inject(ElementRef);
+  private stopCardGhost = afterNextRender(() => {
+    const stop = ghostOnRemove(this.mapHost.nativeElement, '.vm-card', () =>
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? fadeFrames() : [{ transform: 'none' }, { transform: 'translateY(100%)' }], 200);
+    this.destroyRef.onDestroy(stop);
+  });
+  private destroyRef = inject(DestroyRef);
   private leaving = false;
   /** Fades out for 160 ms (120 with Reduce Motion), then closes; a second tap meanwhile is ignored. */
   close(): void {

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input } from '@angular/core';
+import { fadeFrames, ghostOnRemove } from '../util/view-transition';
 import { NetworkHealth } from '../service/network-health';
 import { DeskActivity } from '../service/desk-activity.service';
 import { NoticeService } from '../service/notice.service';
@@ -111,5 +112,19 @@ export class OfflineBarComponent {
    */
   readonly manualDeskBar = computed(() => this.online() && this.desk.manual() && this.deskSince() != null);
   readonly sinceText = (ms: number) => formatLibraryTime(ms);
+
+  constructor() {
+    // Slides away when it clears (Motion 31, Dec 27): it used to vanish, and the page jumped up by
+    // its height. The height closes too, so nothing jumps at the end.
+    const host = inject(ElementRef).nativeElement as HTMLElement;
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      const stop = ghostOnRemove(host, '.bar', h => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? fadeFrames() : [
+        { opacity: 1, height: h + 'px', overflow: 'hidden' },
+        { opacity: 0, height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', borderTopWidth: '0px', overflow: 'hidden' },
+      ], 220);
+      destroy.onDestroy(stop);
+    });
+  }
 
 }

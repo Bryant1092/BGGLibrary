@@ -273,13 +273,29 @@ Still open from this check: the offline bar's exit (it can't fade out without An
 
 Checked Dec 27 in Chrome at 390 pt (temporary test pages for the signed-in screens, then removed): #22 Arcs glided from Available now to Checked out and jumped with Reduce Motion; #23 the Buy list row faded and "Removed Arcs · Undo" showed; #24, #27, #28, #29, #30 run as above. Not triggered in the browser: #26 (needs a starred event starting soon; code reviewed) and #25 (needs real friend requests; helper unit-tested).
 
-**More motion ideas (to work on; found while building round 4):**
-- [ ] Offline bar: slide out when the connection comes back (only the slide in is built; the bar is removed at once today).
-- [ ] Hall map: the place card at the bottom slides up when you pick a room or booth, and the highlight pill eases in.
-- [ ] iPad list + details: the selected row's highlight moves with a quick fade instead of jumping.
-- [ ] My Lists: switching to another list crossfades the rows (same idea as the Popular hour, #20).
-- [ ] Events: switching days in the schedule crossfades the list.
-- [ ] Popular page: the numbers ("52 checkouts this hour", "31% checked out") crossfade when the 5-minute update changes them, so you notice they're new.
+**Round 5 (built Dec 27, 2026; the round 4 idea list):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 31 | Offline, Wi-Fi and notice bars slide away when they clear, and the header closes the gap smoothly (it used to vanish and the page jumped up) | `ghostOnRemove()` in `util/view-transition.ts`, `OfflineBarComponent` | 220 ms | fade |
+| 32 | Hall map: the place card slides up when you pick a place and down when you close it; the zoom buttons and Map key move with it instead of jumping | `MapViewerComponent` (`.vm-card`, `ghostOnRemove`) | 260 / 200 ms | fade, buttons jump |
+| 33 | Hall map: the highlight pill ("Restrooms · 6 here") eases in | `.hl-pill` | 200 ms | fade |
+| 34 | iPad list + details: the selected row's highlight fades to the new row | `.bl-row`, `.ev-row`, `.cp-row` background | 120 ms | same (color only) |
+| 35 | My Lists: switching to another list fades its rows in (not while loading; the skeleton crossfade #14 covers that) | `ListsComponent.listSwap`, `swapFade()` | 120 ms | same (opacity only) |
+| 36 | Events: switching days fades the schedule in | `EventsComponent.selectDay`, `swapFade()` | 120 ms | same |
+| 37 | Popular card and page: numbers the 5-minute update changed ("52 checkouts this hour", "31% checked out", Busy level, each game's count) fade up once. Not on first show, not when you switch Right now / This con or the hour | `shared/changed.directive.ts` (`[blChanged]`, `[blChangedKey]`) | 260 ms | fade |
+
+#34–36 are on taps you make often, so they're opacity or color only and 120 ms (the rule: frequent actions get little or no motion). `ghostOnRemove` puts a copy of the removed element back for its exit, because Angular 19 has no leave animations without the `@angular/animations` package.
+
+Checked Dec 27 in Chrome at 390 pt: going offline then online, the header shrank 124 → 77 pt over ~250 ms with no jump at the end; the map card played `card-up`, the zoom buttons' `bottom` transitions, closing left a sliding copy that was gone by 400 ms; the highlight pill played `pill-in`; a day tap on Events faded the rows in for 0.12 s. #35 needs a signed-in list (same helper as #36); #37 has unit tests (no flash on first value or on a view switch).
+
+**More motion ideas (to work on; found while building round 5):**
+- [ ] Library rows and the game pop-up: when the 5-minute update flips a game between Available and Out while you're looking, the pill crossfades (`[blChanged]`; My Lists already does this for games coming back, #21).
+- [ ] Flea market: listings new since your last visit get the same one-time glow as new alerts (#19).
+- [ ] Account / Friends: a friend request that arrives while the card is open eases in instead of popping in.
+- [ ] Up next: "Starts in 10 min" fades when the minutes change (`[blChanged]`), so the countdown feels live.
+- [ ] Sign-in: a wrong or expired code gives the field a short shake (iOS does this for passwords), with the error text; Reduce Motion: no shake, the text only.
+- [ ] Game pop-up: the cover photo fades in when the sharper copy loads, instead of switching (check it's not already smooth on iPhone).
 - [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 

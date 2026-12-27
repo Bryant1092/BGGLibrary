@@ -35,6 +35,7 @@ import { ConCheckoutsService } from '../service/con-checkouts.service';
 import { pageScrollTo, pageScrollTop, revealControls, scrolledPast, scrollToTop } from '../util/scrolled';
 import { PrizeService } from '../service/prize.service';
 import { InViewDirective } from '../shared/in-view.directive';
+import { ChangedDirective } from '../shared/changed.directive';
 import { RatingControlsComponent } from '../shared/rating-controls.component';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
 import { NewGamesService } from '../service/new-games.service';
@@ -129,7 +130,7 @@ export class LibraryPageState {
 @Component({
   selector: 'app-library',
   standalone: true,
-  imports: [RowFactsComponent, NoticeTagComponent, InViewDirective, RatingControlsComponent, IconComponent, SheetComponent, GameSheetComponent, ListPickerSheetComponent, ThumbComponent, OfflineBarComponent, ShelfListComponent, UpNextComponent, ConPopularComponent, LocalResultsComponent],
+  imports: [ChangedDirective, RowFactsComponent, NoticeTagComponent, InViewDirective, RatingControlsComponent, IconComponent, SheetComponent, GameSheetComponent, ListPickerSheetComponent, ThumbComponent, OfflineBarComponent, ShelfListComponent, UpNextComponent, ConPopularComponent, LocalResultsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library.component.html',
 })

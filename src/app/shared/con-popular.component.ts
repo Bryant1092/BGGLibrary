@@ -16,6 +16,7 @@ import { currentOrNextConvention, dallasDateKey, shortDuration } from '../util/l
 import { deskDownSince } from '../util/desk-state';
 import { IconComponent } from './icon.component';
 import { InViewDirective } from './in-view.directive';
+import { ChangedDirective } from './changed.directive';
 import { ThumbComponent } from './thumb.component';
 import { NoticeTagComponent } from './notice-tag.component';
 import { RowFactsComponent } from './row-facts.component';
@@ -38,7 +39,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
 @Component({
   selector: 'app-con-popular',
   standalone: true,
-  imports: [RowFactsComponent, NoticeTagComponent, IconComponent, InViewDirective, ThumbComponent],
+  imports: [RowFactsComponent, NoticeTagComponent, IconComponent, InViewDirective, ThumbComponent, ChangedDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -88,14 +89,14 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                 }
               } @else if (live()) {
                 <!-- Two lines, one fact each, like the Popular page (owner: "31% / checked out" mustn't wrap). -->
-                <span class="sub">{{ nowCountText() }}</span>
-                @if (conNow.overall(); as o) { <span class="sub">{{ o.pct }}% checked out</span> }
+                <span class="sub" [blChanged]="nowCountText()">{{ nowCountText() }}</span>
+                @if (conNow.overall(); as o) { <span class="sub" [blChanged]="o.pct">{{ o.pct }}% checked out</span> }
               } @else if (updatedText()) {
                 <span class="sub">{{ updatedText() }}</span>
               }
             </span>
             @if (live() && conNow.busyLevel(); as level) {
-              <span class="now-level" [attr.data-level]="level">{{ level }}</span>
+              <span class="now-level" [attr.data-level]="level" [blChanged]="level">{{ level }}</span>
             }
             <bl-icon name="chevronDown" [size]="20" [stroke]="2.4" class="chev" [class.up]="!collapsed()" />
           </button>
@@ -121,7 +122,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                     }
                   </span>
                 </span>
-                <span class="n" [attr.aria-label]="g.count + (view() === 'now' && live() ? ' checkouts this hour' : ' checkouts this con')">{{ g.count }}<small>×</small></span>
+                <span class="n" [blChanged]="g.count" [blChangedKey]="view()" [attr.aria-label]="g.count + (view() === 'now' && live() ? ' checkouts this hour' : ' checkouts this con')">{{ g.count }}<small>×</small></span>
               </button>
             } @empty {
               <p class="cp-empty">{{ view() === 'now' ? 'No checkouts yet this hour.' : 'No checkouts yet this con.' }}</p>

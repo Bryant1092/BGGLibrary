@@ -1,4 +1,4 @@
-import { ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
+import { afterNextRender, ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { pageScrollTo, pageScrollTop, scrolledPast, scrollToTop } from '../util/scrolled';
 import { twoPane } from '../util/two-pane';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +16,7 @@ import { UserService } from '../service/user.service';
 import { FleaMarketService } from '../service/flea-market.service';
 import { saleSummary } from '../util/flea-market';
 import { ReturnTracker } from '../util/return-tracker';
-import { animateListChange, vtName } from '../util/view-transition';
+import { animateListChange, swapFade, vtName } from '../util/view-transition';
 import { WatchService } from '../service/watch.service';
 import { RecentService } from '../service/recent.service';
 import { GameSheetComponent } from '../shared/game-sheet.component';
@@ -266,6 +266,23 @@ export class ListsComponent implements OnInit, OnDestroy {
   readonly returns = new ReturnTracker();
   readonly vtName = vtName;
   private appRef = inject(ApplicationRef);
+  /**
+   * Switching to another list: its rows fade in quickly once they're on the page (Motion 35).
+   * Not the first list shown, and not while it's still loading (the skeleton crossfade, #14, does that).
+   */
+  private listsHost = inject(ElementRef);
+  private listsInjector = inject(Injector);
+  private shownListId: string | undefined | null = null;
+  private listSwap = effect(() => {
+    const id = this.selectedId(), hasRows = this.entries().some(e => !!e.row);
+    untracked(() => {
+      if (!hasRows) return;
+      if (this.shownListId !== null && this.shownListId !== id) {
+        afterNextRender(() => swapFade(this.listsHost.nativeElement), { injector: this.listsInjector });
+      }
+      this.shownListId = id;
+    });
+  });
   readonly justBack = this.returns.justBack;
   private trackBack = effect(() => {
     const details = this.details(), watched = this.watch.watched();

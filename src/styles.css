@@ -1094,3 +1094,14 @@ app-lists .pick .circle { animation: bl-circle-in .18s ease-out; }
   app-lists .pick .circle, .bl-row-out, .bl-icon-btn.star.bl-tapped.on > bl-icon { animation: none; }
   .bl-burst { display: none; }
 }
+
+/* ── Motion, round 5 (Dec 27, 2026) ──────────────────────────────────────────────────────────────── */
+/* 34. iPad list + details: the selected row's highlight fades to the new row instead of jumping. Color only. */
+.bl-row, button.bl-row, .ev-row, .cp-row { transition: background-color .12s ease; }
+/* 35–36. Switching to another list (My Lists) or day (Events): the rows fade in quickly. Frequent taps,
+   so 120 ms and opacity only (util/view-transition.ts swapFade). */
+.bl-swap :is(.bl-row, .bl-row-float, .ev-row, .time-head, .earlier, .bl-empty) { animation: bl-fade-only .12s ease-out; }
+/* 37. Popular numbers that the 5-minute update changed fade up once (shared/changed.directive.ts). */
+@keyframes bl-changed { from { opacity: .25; transform: translateY(3px); } }
+.bl-changed { animation: bl-changed .26s cubic-bezier(.22, .9, .3, 1); }
+@media (prefers-reduced-motion: reduce) { .bl-changed { animation: bl-fade-only .2s ease-out; } }

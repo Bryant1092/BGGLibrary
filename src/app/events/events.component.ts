@@ -1,5 +1,6 @@
 import { venueKey } from '../config/venues';
-import { AfterViewInit, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { afterNextRender, AfterViewInit, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { swapFade } from '../util/view-transition';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RichTextComponent } from '../shared/rich-text.component';
@@ -588,9 +589,14 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   selectDay(key: string): void {
+    if (key === this.day()) return;
     this.day.set(key);
     pageScrollTo(0);
+    // The new day's events fade in quickly (Motion 36), once they're on the page.
+    afterNextRender(() => swapFade(this.evHost.nativeElement), { injector: this.evInjector });
   }
+  private evHost = inject(ElementRef);
+  private evInjector = inject(Injector);
 
   toggleType(type: string): void {
     this.types.update(set => {

@@ -73,3 +73,48 @@ export function easeOut(el: Element | null | undefined, then: () => void): void 
   row.classList.add('bl-row-out');
   setTimeout(() => { then(); setTimeout(() => row.classList.remove('bl-row-out'), 50); }, 200);
 }
+
+/**
+ * A quick 120 ms fade of the rows after switching what a list shows (another list, another day):
+ * frequent taps, so opacity only and short (Motion 35–36, Dec 27). Color-free and movement-free, so
+ * it also plays with Reduce Motion, like the other fades.
+ */
+export function swapFade(host: Element | null | undefined): void {
+  if (!host) return;
+  host.classList.remove('bl-swap');
+  void (host as HTMLElement).offsetWidth; // restart
+  host.classList.add('bl-swap');
+  setTimeout(() => host.classList.remove('bl-swap'), 160);
+}
+
+/**
+ * Gives an element that Angular removes (an `@if` turning false) a short exit: a copy of it is put
+ * back in its place, animated with `frames(height)`, then removed. Used where the element can't be
+ * kept on the page (Angular 19 has no leave animations without @angular/animations). Only when
+ * nothing replaces it: if another element matching `selector` is still there, no copy.
+ * Returns a function that stops watching.
+ */
+export function ghostOnRemove(container: HTMLElement, selector: string, frames: (height: number) => Keyframe[], ms: number): () => void {
+  if (typeof MutationObserver === 'undefined' || !(Element.prototype as Partial<Element>).animate) return () => undefined;
+  const mo = new MutationObserver(muts => {
+    if (container.querySelector(`${selector}:not(.bl-ghost)`)) return; // replaced by another one
+    for (const m of muts) for (const n of Array.from(m.removedNodes)) {
+      if (!(n instanceof HTMLElement) || !n.matches(selector) || n.classList.contains('bl-ghost')) continue;
+      const g = n.cloneNode(true) as HTMLElement;
+      g.classList.add('bl-ghost');
+      g.removeAttribute('role'); g.removeAttribute('id');
+      g.setAttribute('aria-hidden', 'true'); g.setAttribute('inert', '');
+      g.style.pointerEvents = 'none'; g.style.animation = 'none';
+      const parent = m.target as Node;
+      parent.insertBefore(g, m.nextSibling && m.nextSibling.parentNode === parent ? m.nextSibling : null);
+      const anim = g.animate(frames(g.offsetHeight), { duration: reduceMotion() ? Math.min(ms, 120) : ms, easing: 'ease-in', fill: 'forwards' });
+      const done = () => g.remove();
+      anim.onfinish = done; setTimeout(done, ms + 200); // safety
+    }
+  });
+  mo.observe(container, { childList: true, subtree: true });
+  return () => mo.disconnect();
+}
+
+/** Opacity-only frames for `ghostOnRemove` with Reduce Motion. */
+export const fadeFrames = (): Keyframe[] => [{ opacity: 1 }, { opacity: 0 }];
