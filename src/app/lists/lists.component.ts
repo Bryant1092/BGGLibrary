@@ -224,6 +224,13 @@ export class ListsComponent implements OnInit, OnDestroy {
   playedHistory = signal<PlayedGame[]>([]);
   /** The Played section at the bottom starts collapsed (asked 2026-11-19); open stays open while here. */
   playedOpen = signal(false);
+  /** Played section just opened by a tap: its rows ease down into place (styles.css Motion 9). */
+  playedOpening = signal(false);
+  togglePlayedOpen(): void {
+    const open = !this.playedOpen();
+    this.playedOpen.set(open);
+    if (open) { this.playedOpening.set(true); setTimeout(() => this.playedOpening.set(false), 350); }
+  }
 
   /**
    * Tabletop.Events details (availability, players, time, shelf) per game id.

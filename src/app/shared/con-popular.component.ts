@@ -77,7 +77,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
         card one under the other. Right now only while the server's live data is fresh.
       -->
       @if (games().length || live()) {
-        <section class="cp" [attr.aria-label]="live() ? 'Popular' : 'Most played this con'">
+        <section class="cp" [class.opening]="opening()" [attr.aria-label]="live() ? 'Popular' : 'Most played this con'">
           <button type="button" class="cp-head" [attr.aria-expanded]="!collapsed()" (click)="toggleCollapsed()">
             <span class="text">
               <span class="kicker">{{ kicker() }}</span>
@@ -343,9 +343,12 @@ export class ConPopularComponent {
     });
   }
 
+  /** Just opened by a tap: the rows ease down into place (styles.css Motion 9). */
+  opening = signal(false);
   toggleCollapsed(): void {
     const next = !this.collapsed();
     this.collapsed.set(next);
+    if (!next) { this.opening.set(true); setTimeout(() => this.opening.set(false), 350); }
     try { localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0'); } catch { /* this session only */ }
   }
 

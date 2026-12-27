@@ -1,5 +1,5 @@
 import { NewGamesService } from '../service/new-games.service';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ConInfoService } from '../service/con-info.service';
 import { FriendsService } from '../service/friends.service';
@@ -30,7 +30,7 @@ import { scrollToTop } from '../util/scrolled';
       <a routerLink="/library/home" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="libraryLabel()">
         <span class="bl-tab-icon">
           <bl-icon name="grid" [size]="24" />
-          @if (newGames()) { <span class="bl-count" aria-hidden="true">{{ newGames() > 9 ? '9+' : newGames() }}</span> }
+          @if (newGames()) { @for (k of [bumps()['newGames'] || 0]; track k) { <span class="bl-count" [class.bl-bump]="k > 0" aria-hidden="true">{{ newGames() > 9 ? '9+' : newGames() }}</span> } }
         </span>
         Library
       </a>
@@ -41,7 +41,7 @@ import { scrollToTop } from '../util/scrolled';
       <a routerLink="/events" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="eventsLabel()">
         <span class="bl-tab-icon">
           <bl-icon name="calendar" [size]="24" />
-          @if (unread()) { <span class="bl-count" aria-hidden="true">{{ unread() > 9 ? '9+' : unread() }}</span> }
+          @if (unread()) { @for (k of [bumps()['unread'] || 0]; track k) { <span class="bl-count" [class.bl-bump]="k > 0" aria-hidden="true">{{ unread() > 9 ? '9+' : unread() }}</span> } }
         </span>
         Events
       </a>
@@ -49,7 +49,7 @@ import { scrollToTop } from '../util/scrolled';
       <a routerLink="/alerts" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="alertsLabel()">
         <span class="bl-tab-icon">
           <bl-icon name="bellOutline" [size]="24" />
-          @if (alerts()) { <span class="bl-count" aria-hidden="true">{{ alerts() > 9 ? '9+' : alerts() }}</span> }
+          @if (alerts()) { @for (k of [bumps()['alerts'] || 0]; track k) { <span class="bl-count" [class.bl-bump]="k > 0" aria-hidden="true">{{ alerts() > 9 ? '9+' : alerts() }}</span> } }
         </span>
         Alerts
       </a>
@@ -57,7 +57,7 @@ import { scrollToTop } from '../util/scrolled';
       <a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="accountLabel()">
         <span class="bl-tab-icon">
           <bl-icon name="user" [size]="24" />
-          @if (requests()) { <span class="bl-count" aria-hidden="true">{{ requests() > 9 ? '9+' : requests() }}</span> }
+          @if (requests()) { @for (k of [bumps()['requests'] || 0]; track k) { <span class="bl-count" [class.bl-bump]="k > 0" aria-hidden="true">{{ requests() > 9 ? '9+' : requests() }}</span> } }
         </span>
         Account
       </a>
@@ -92,6 +92,26 @@ export class TabBarComponent {
     return n ? `Alerts, ${n} new` : null;
   });
   requests = computed(() => this.friends.incoming().length);
+
+  /**
+   * Badge bumps (styles.css Motion 13; Dec 27, 2026): each time a count goes up while the app is
+   * open, its key changes, so the template redraws that badge and the bump plays once. Not on launch.
+   */
+  readonly bumps = signal<Record<string, number>>({});
+  private lastCounts: Record<string, number> = {};
+  private watchBumps = effect(() => {
+    const now: Record<string, number> = { newGames: this.newGames(), unread: this.unread(), alerts: this.alerts(), requests: this.requests() };
+    untracked(() => {
+      const next = { ...this.bumps() };
+      let changed = false;
+      for (const [k, n] of Object.entries(now)) {
+        const before = this.lastCounts[k];
+        if (before !== undefined && n > before) { next[k] = (next[k] || 0) + 1; changed = true; }
+        this.lastCounts[k] = n;
+      }
+      if (changed) this.bumps.set(next);
+    });
+  });
   accountLabel = computed(() => {
     const n = this.requests();
     return n ? `Account, ${n} friend ${n === 1 ? 'request' : 'requests'}` : null;

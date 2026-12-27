@@ -213,14 +213,29 @@ Rules (Apple HIG Motion, Nielsen Norman Group, Material): motion only when it gi
 
 Checked Dec 27 in Chrome (390 and 1376 pt, Reduce Motion on and off): each effect runs and turns off as above. Real iPhone check still to do: the slide in #5 on iOS Safari 18+ (falls back to no animation without View Transitions).
 
-**More motion ideas (to work on; found while building):**
-- [ ] Same small pop on the other one-tap toggles: Notify bell, Liked / Not for me, Want to buy, Played (feedback on a tap, like #1).
-- [ ] Collapsible cards (Most played / Popular card, section headers) open and close with a quick height change (~200 ms) instead of jumping; CSS `interpolate-size` or grid-rows trick.
-- [ ] Segmented controls (Right now | This con, Top 100, Events views): the white "selected" pill slides to the tapped option (~200 ms).
-- [ ] "Checked out by shelf" bars grow from 0 to their value when the sheet opens (~300 ms), so the comparison reads at a glance; instant with Reduce Motion.
-- [ ] Hall map: opens with a short fade/zoom from where it was tapped, and the circled booth or room pulses once on arrival (the pin pulse exists; check it's once, not forever).
-- [ ] Alerts tab badge: a small bump when the count goes up while the app is open.
-- [ ] Loading placeholders → content: a quick crossfade instead of a swap.
+**Round 2 (built Dec 27, 2026, owner's OK on the second mockup):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 8 | Same pop on Notify, Played (box + check draws in), Liked / Not for me; only right after a tap. Want to buy is a switch, its knob already slides | `.bl-tapped` from `app.component` | 180 ms | off |
+| 9 | Cards opening (Most played / Popular card, Played section): rows ease down into place. Closing stays instant | `ConPopularComponent.opening`, `ListsComponent.playedOpening`, `.bl-expand-in` | 200 ms | fade only |
+| 10 | Segmented controls: the selected pill slides to the tapped option (every `.bl-view-switch`, 2 or 3 options, light and dark) | CSS only (`::before`, `:has`) | 200 ms | instant |
+| 11 | "Checked out by shelf" bars grow to their value when the sheet opens | `.out-bar > span` | 300 ms | instant |
+| 12 | Hall map opens with a short fade and zoom; the location pin pulses once when it lands (was forever) | `MapViewerComponent` styles | 220 ms / 1 s | fade only / no pulse |
+| 13 | Tab bar badges (Library, Events, Alerts, Account) bump when the count goes up while the app is open; not on launch, not when it goes down | `TabBarComponent.bumps` (test in `tab-bar.component.spec.ts`) | 250 ms | off |
+| 14 | Loading placeholders → content crossfade on every page that has them | one `MutationObserver` in `app.component` (marks what replaces `.bl-skel` rows with `.bl-fade-in`) | 200 ms | 120 ms fade |
+
+Checked Dec 27 in Chrome at 390 pt, light and dark, Reduce Motion on and off: each runs and turns down as above; the 3-option switch pill lands exactly on its button (240 pt in, 114 wide). Found and fixed while checking: the Popular page slide (#5) runs the page change a moment later, so "See all" on Right now opened Top 100 (anything set after `openTop()` was overwritten); `openTop(id, view)` now sets everything inside the one step, and picking another con while already on the page no longer slides.
+
+**More motion ideas (to work on; found while building round 2):**
+- [ ] Closing a card or the Played section: a quick ease up (~150 ms) instead of an instant collapse; needs the rows kept a moment after closing.
+- [ ] Game pop-up "More" (description): the text opens smoothly instead of jumping to full length.
+- [ ] Game pop-up Back (to the game it came from, `GameSheetHistory`): a short sideways slide between games, so it's clear you went back.
+- [ ] Library rows: the same soft glow as My Lists (#3) when a watched game comes back while you're on the Library page; and a quick crossfade when a row's status pill changes (Out → Available).
+- [ ] Alerts page: a just-arrived alert row gets the glow once.
+- [ ] Popular page Hour ▾: the list crossfades when you pick another hour (it's the same list with new numbers).
+- [ ] Flea market: a listing that sells while you're looking fades to its sold style instead of jumping.
+- [ ] Real-device check on iPhone and iPad (Safari): #5 slide, #10 pill, #12 map zoom, #14 crossfade; and that nothing feels slow on an older iPhone.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 
 ### In-app messages and alerts (Dec 24, 2026)

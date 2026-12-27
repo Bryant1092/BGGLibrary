@@ -383,14 +383,20 @@ export class LibraryComponent implements OnInit, OnDestroy {
     // Not while "Popular right now" is on the home (ConNowService): one way in at a time.
     return latest && !this.conCheckouts.available() && !this.conNow.live() ? latest : null;
   });
-  openTop(id: string): void {
-    // Slides in from the right on iPhone (a page you go into; Back slides it out).
-    drill('in', this.appRef, () => {
+  openTop(id: string, view: 'now' | 'top' = 'top'): void {
+    // Everything that changes goes inside one step: the slide runs it a moment later, so anything
+    // set after openTop() would be overwritten (bug found in the motion check, Dec 27).
+    const apply = () => {
       this.sheet.set(null);
       this.topCon.set(id);
-      this.popularView.set('top');
+      this.popularView.set(view);
+      if (view === 'now') this.nowHour.set(null);
       pageScrollTo(0);
-    });
+    };
+    // Already on the Popular page (picking another con): just switch, no slide.
+    if (this.topCon()) { apply(); return; }
+    // Slides in from the right on iPhone (a page you go into; Back slides it out).
+    drill('in', this.appRef, apply);
   }
 
   /**
@@ -427,9 +433,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
     return min < 1 ? 'Updated just now' : `Updated ${min} min ago`;
   });
   openPopularNow(): void {
-    this.openTop('live');
-    this.popularView.set('now');
-    this.nowHour.set(null);
+    this.openTop('live', 'now');
   }
   setPopularView(view: 'now' | 'top'): void {
     this.popularView.set(view);

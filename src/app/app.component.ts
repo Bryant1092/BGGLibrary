@@ -134,13 +134,35 @@ export class AppComponent implements OnInit {
     // + to ✓ pop (styles.css "Motion" 1): mark the round List button that was just tapped, before
     // Angular's own click handler runs (capture), so only a real tap pops, not rows that load on.
     const markTap = (e: Event) => {
-      const btn = (e.target as Element | null)?.closest?.('.bl-add');
+      // The List button, Notify, Played and Liked / Not for me (Motion 1 and 8).
+      const btn = (e.target as Element | null)?.closest?.('.bl-add, .bl-notify, .bl-check, app-rating-controls .thumbs button');
       if (!btn) return;
       btn.classList.add('bl-tapped');
       setTimeout(() => btn.classList.remove('bl-tapped'), 1200); // covers a slow save
     };
     document.addEventListener('click', markTap, true);
     this.destroyRef.onDestroy(() => document.removeEventListener('click', markTap, true));
+    // Loading placeholders → content (Motion 14): whatever replaces a block of placeholder rows
+    // fades in, on every page that has them, without each page doing it.
+    const fadeIn = new MutationObserver(records => {
+      const lostSkeleton = new Set<Node>();
+      for (const r of records) {
+        for (const n of Array.from(r.removedNodes)) {
+          if (n instanceof Element && (n.classList.contains('bl-skel') || n.querySelector('.bl-skel'))) { lostSkeleton.add(r.target); break; }
+        }
+      }
+      if (!lostSkeleton.size) return;
+      for (const r of records) {
+        if (!lostSkeleton.has(r.target)) continue;
+        for (const n of Array.from(r.addedNodes)) {
+          if (!(n instanceof HTMLElement) || n.querySelector('.bl-skel')) continue;
+          n.classList.add('bl-fade-in');
+          setTimeout(() => n.classList.remove('bl-fade-in'), 400);
+        }
+      }
+    });
+    fadeIn.observe(document.body, { childList: true, subtree: true });
+    this.destroyRef.onDestroy(() => fadeIn.disconnect());
     // Started here (not on My Lists) so bells are checked whichever tab is open.
     this.watch.start(this.destroyRef);
     // Also here, so new BGG posts are noticed (badge + message) whichever tab is open.

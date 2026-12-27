@@ -96,6 +96,11 @@ const SETTLE_MS = 200;
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--bl-surface); color: var(--bl-text); font-family: var(--bl-font); }
+    /* Opens with a short fade and zoom (Motion 12, Dec 27, 2026); a plain fade with Reduce Motion. */
+    :host { animation: map-in .22s cubic-bezier(.2, .8, .2, 1); }
+    @keyframes map-in { from { opacity: 0; transform: scale(.96); } }
+    @keyframes map-fade { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { :host { animation: map-fade .15s ease-out; } }
     button { font: inherit; cursor: pointer; }
     button:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .top { flex: none; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--bl-hair); background: var(--bl-surface); z-index: 3; }
@@ -190,7 +195,7 @@ const SETTLE_MS = 200;
     .hl-pill .icon-btn { color: #fff; }
     .key-sheet p { margin: 12px 0 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
     .pin { position: absolute; width: 44px; height: 44px; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--inv, 1)); border: 3px solid var(--bl-accent); box-shadow: 0 0 0 3px #fff; pointer-events: none; }
-    .pin::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--bl-accent); animation: pulse 1.6s ease-out infinite; }
+    .pin::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--bl-accent); animation: pulse 1s ease-out 1; } /* once when it lands, then still (was forever; Dec 27, mockup) */
     @keyframes pulse { to { transform: scale(1.8); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .pin::after { animation: none; } }
     .floor-name { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 5px 12px; border-radius: 14px; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 1px 6px rgba(0, 0, 0, .2); z-index: 2; pointer-events: none; }
