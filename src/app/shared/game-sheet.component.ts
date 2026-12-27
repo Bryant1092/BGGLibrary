@@ -677,6 +677,24 @@ export class GameSheetComponent {
   statusOf(item: BggItem): string { return statusText(item, this.now()); }
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
+
+  /**
+   * iPad list + details: the details fade in when another game is picked (styles.css "Motion" 4;
+   * Dec 27, 2026). Not on the first one, which appears with the pane.
+   */
+  private lastPaneId: string | null = null;
+  private paneFade = effect(() => {
+    const id = this.game().id, docked = this.docked();
+    untracked(() => {
+      const el = this.host.nativeElement as HTMLElement;
+      if (docked && this.lastPaneId && this.lastPaneId !== id) {
+        el.classList.remove('bl-pane-fade');
+        void el.offsetWidth; // restart the animation
+        el.classList.add('bl-pane-fade');
+      }
+      this.lastPaneId = id;
+    });
+  });
   /** Back to the game this pop-up came from (GameSheetHistory). */
   readonly history = inject(GameSheetHistory);
   /** Titles longer than this take the full width under the cover (about 3+ lines beside it at 375 pt). */

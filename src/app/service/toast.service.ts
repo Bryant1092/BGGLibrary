@@ -27,6 +27,8 @@ export interface Toast {
 
 /** Pause between one message closing and the next showing, so it reads as a new message. */
 const GAP_MS = 250;
+/** The fade out before a message goes. */
+const CLOSE_MS = 160;
 
 /**
  * One app-wide message bar (shown by ToastComponent above the tab bar).
@@ -42,6 +44,8 @@ const GAP_MS = 250;
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   readonly current = signal<Toast | null>(null);
+  /** Fading out (160 ms) before it goes (styles.css "Motion" 2). */
+  readonly closing = signal(false);
   private queue: { toast: Toast; ms: number }[] = [];
   private currentMs = 0;
   private timer?: ReturnType<typeof setTimeout>;
@@ -53,13 +57,13 @@ export class ToastService {
     const isGameAlert = !!(toast.persist && (toast.game || toast.games));
     if (isGameAlert) {
       const cur = this.current();
-      if (cur && this.isGameAlert(cur)) { this.current.set(this.merge(cur, toast)); return; }
+      if (cur && this.isGameAlert(cur) && !this.closing()) { this.current.set(this.merge(cur, toast)); return; }
       const waiting = this.queue.find(q => this.isGameAlert(q.toast));
       if (waiting) { waiting.toast = this.merge(waiting.toast, toast); return; }
     }
     const cur = this.current();
     if (!cur && !this.gapTimer) { this.display(toast, durationMs); return; }
-    if (cur && cur.persist && !toast.persist) {
+    if (cur && cur.persist && !toast.persist && !this.closing()) {
       // A quick confirmation goes in front of a waiting-for-you game alert; the alert comes back after.
       this.queue.unshift({ toast: cur, ms: this.currentMs });
       this.clear();
@@ -74,8 +78,14 @@ export class ToastService {
   }
 
   dismiss(): void {
-    this.clear();
-    this.next();
+    if (!this.current() || this.closing()) return;
+    // A short fade out first, then the next message (Dec 27, 2026). Instant with Reduce Motion.
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { this.clear(); this.next(); return; }
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.closing.set(true);
+    setTimeout(() => { this.closing.set(false); this.clear(); this.next(); }, CLOSE_MS);
   }
 
   runAction(): void {
@@ -114,6 +124,7 @@ export class ToastService {
   }
 
   private clear(): void {
+    this.closing.set(false);
     clearTimeout(this.timer);
     this.timer = undefined;
     this.pausedLeft = null;

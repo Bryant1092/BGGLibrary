@@ -19,7 +19,7 @@ import { ThumbComponent } from './thumb.component';
   template: `
     <div role="status" aria-live="polite">
       @if (toast.current(); as t) {
-        <div class="bl-toast" [class.error]="t.error" [class.with-game]="!!t.game || !!t.games"
+        <div class="bl-toast" [class.closing]="toast.closing()" [class.error]="t.error" [class.with-game]="!!t.game || !!t.games"
              (focusin)="toast.pause()" (focusout)="focusOut($event)"
              (touchstart)="dragStart($event)" (touchmove)="dragMove($event)" (touchend)="dragEnd($event)" (touchcancel)="dragEnd($event)">
           @if (t.games; as gs) {

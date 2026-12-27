@@ -10,13 +10,14 @@ describe('ToastService', () => {
   it('short messages time out', fakeAsync(() => {
     s.show({ text: 'Added' });
     tick(3999); expect(s.current()?.text).toBe('Added');
-    tick(1); expect(s.current()).toBeNull();
+    tick(1); expect(s.closing()).toBeTrue();
+    tick(160); expect(s.current()).toBeNull();
   }));
 
   it('game alerts stay until closed', fakeAsync(() => {
     s.show(game('Arcs'));
     tick(60_000); expect(s.current()?.game?.name).toBe('Arcs');
-    s.dismiss(); expect(s.current()).toBeNull();
+    s.dismiss(); expect(s.closing()).toBeTrue(); tick(160); expect(s.current()).toBeNull();
   }));
 
   it('a second game alert joins the first', fakeAsync(() => {
@@ -35,21 +36,22 @@ describe('ToastService', () => {
   it('messages wait in line instead of replacing each other', fakeAsync(() => {
     s.show({ text: 'One' }); s.show({ text: 'Two' });
     expect(s.current()?.text).toBe('One');
-    tick(4000); expect(s.current()).toBeNull();
+    tick(4000); expect(s.closing()).toBeTrue();
+    tick(160); expect(s.current()).toBeNull();
     tick(250); expect(s.current()?.text).toBe('Two');
   }));
 
   it('a confirmation goes in front of a game alert, which comes back after', fakeAsync(() => {
     s.show(game('Arcs')); s.show({ text: 'Added to list' });
     expect(s.current()?.text).toBe('Added to list');
-    tick(4000); tick(250);
+    tick(4000 + 160 + 250);
     expect(s.current()?.game?.name).toBe('Arcs');
   }));
 
   it('a game alert behind a short message waits, then shows', fakeAsync(() => {
     s.show({ text: 'Added to list' }); s.show(game('Arcs'));
     expect(s.current()?.text).toBe('Added to list');
-    tick(4250); expect(s.current()?.game?.name).toBe('Arcs');
+    tick(4000 + 160 + 250); expect(s.current()?.game?.name).toBe('Arcs');
   }));
 
   it('the countdown pauses while focused', fakeAsync(() => {
@@ -57,6 +59,13 @@ describe('ToastService', () => {
     tick(1000); s.pause(); tick(20_000);
     expect(s.current()?.text).toBe('Added');
     s.resume(); tick(2999); expect(s.current()?.text).toBe('Added');
-    tick(1); expect(s.current()).toBeNull();
+    tick(1 + 160); expect(s.current()).toBeNull();
+  }));
+
+  it('fades out before the next message, and a new message during the fade waits', fakeAsync(() => {
+    s.show({ text: 'One' });
+    s.dismiss(); s.show({ text: 'Two' });
+    expect(s.current()?.text).toBe('One');
+    tick(160 + 250); expect(s.current()?.text).toBe('Two');
   }));
 });

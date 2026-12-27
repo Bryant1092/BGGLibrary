@@ -919,3 +919,64 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
   width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important;
   clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; position: absolute !important;
 }
+
+/* ── Motion (Dec 27, 2026; research + owner's OK on the 7-effect mockup) ───────────────────────────
+   Short (150–260 ms), only where it helps (feedback, orientation), and off or a plain fade with
+   Reduce Motion (block at the end). Tab switches, filters and sorts stay instant on purpose: you do
+   them all the time, and native iPhone tabs don't animate either. README → Motion. */
+
+/* 1. + to ✓ on add: a small pop and the check drawing in. Only right after a tap (app.component
+   marks the tapped button .bl-tapped), so rows that load already on the list don't pop. */
+@keyframes bl-pop { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
+@keyframes bl-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.bl-add.bl-tapped.on > bl-icon { animation: bl-pop .18s cubic-bezier(.3, 1.4, .5, 1); }
+.bl-add.bl-tapped.on > bl-icon svg { animation: bl-draw .2s .04s ease-out both; }
+
+/* 2. Messages slide in from their edge and fade out (ToastService "closing"). */
+@keyframes bl-toast-in-up { from { transform: translateY(16px); opacity: 0; } }
+@keyframes bl-toast-in-down { from { transform: translateY(-16px); opacity: 0; } }
+.bl-toast { animation: bl-toast-in-up .22s cubic-bezier(.2, .8, .2, 1); }
+.bl-sheet-open .bl-toast { animation-name: bl-toast-in-down; }
+.bl-toast.closing { opacity: 0; transition: opacity .16s ease-in; pointer-events: none; }
+
+/* 3. A watched game that just came back: a soft glow on its row that fades out (color only, so it
+   stays with Reduce Motion: nothing moves). */
+@keyframes bl-just-back { 0%, 35% { background-color: var(--bl-late-bg); } 100% { background-color: transparent; } }
+.bl-just-back { animation: bl-just-back 1.1s ease-out; }
+
+/* 4. iPad list + details: the details fade in when you pick another game. */
+@keyframes bl-pane-in { from { opacity: 0; transform: translateY(4px); } }
+.bl-pane-fade .bl-sheet.docked > * { animation: bl-pane-in .18s ease-out; }
+
+/* 5. iPhone: going into a page (Library → Popular) slides it in from the right; Back slides it
+   out. util/view-transition.ts; phones only (on iPad the sidebar stays put and it's a fade).
+   The tab bar and the status-bar band stay still. */
+.bl-tabbar { view-transition-name: bl-tabbar; }
+.bl-statusbar-band { view-transition-name: bl-statusbar; }
+::view-transition-group(root) { animation-duration: .26s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+@keyframes bl-vt-in-new { from { transform: translateX(100%); } }
+@keyframes bl-vt-in-old { to { transform: translateX(-25%); opacity: .6; } }
+@keyframes bl-vt-back-new { from { transform: translateX(-25%); opacity: .6; } }
+@keyframes bl-vt-back-old { to { transform: translateX(100%); } }
+html[data-vt="in"]::view-transition-new(root) { animation: bl-vt-in-new .26s cubic-bezier(.2, .8, .2, 1); }
+html[data-vt="in"]::view-transition-old(root) { animation: bl-vt-in-old .26s cubic-bezier(.2, .8, .2, 1); }
+html[data-vt="back"]::view-transition-new(root) { animation: bl-vt-back-new .22s ease-out; z-index: 0; }
+html[data-vt="back"]::view-transition-old(root) { animation: bl-vt-back-old .22s ease-in; z-index: 1; }
+html[data-vt="fade"]::view-transition-old(root), html[data-vt="fade"]::view-transition-new(root) { animation-duration: .18s; }
+
+/* 6. Pointer hover (iPad trackpad, mouse): a light background under the row, besides the underline. */
+@media (hover: hover) and (pointer: fine) {
+  .bl-row, button.bl-row { transition: background-color .12s ease; }
+  .bl-row:has(> .bl-row-main:hover), button.bl-row:hover { background-color: color-mix(in srgb, var(--bl-field) 70%, transparent); }
+  .bl-row.bl-row-on:has(> .bl-row-main:hover), button.bl-row.bl-row-on:hover { background-color: var(--bl-accent-soft); }
+}
+
+/* Reduce Motion: movement off; fades stay short; color-only effects (3) unchanged. */
+@media (prefers-reduced-motion: reduce) {
+  .bl-add.bl-tapped.on > bl-icon, .bl-add.bl-tapped.on > bl-icon svg { animation: none; }
+  .bl-toast, .bl-sheet-open .bl-toast { animation: bl-fade-only .15s ease-out; }
+  .bl-update-bar { animation: none; } /* 7. was the one rise that ignored Reduce Motion */
+  .bl-pane-fade .bl-sheet.docked > * { animation: bl-fade-only .15s ease-out; }
+  html[data-vt]::view-transition-old(root), html[data-vt]::view-transition-new(root) { animation: none; }
+}
+@keyframes bl-fade-only { from { opacity: 0; } }

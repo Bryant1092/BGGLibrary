@@ -197,6 +197,32 @@ Rules the owner has asked for. Follow them in the app **and in every mockup**.
 - Stress test (Dec 25, 2026, 320 / 390 / dark / iPad): longest titles with every row element at once (status + Notify, players and time, rating and weight, flea line, Missing pieces + Hot Games tags, Checked in, Liked + Want to buy). Fixed: the flea line sat 9 pt above the next line (now 5, like the rest), prices over $999 had no comma ("$1,239"), and on 320 pt phones the filter chips ran into Select. The row text lines in the floating layout must be blocks (flex / block), not inline-flex, or they pick up extra line height.
 - Later ideas: import a BGG wishlist (needs the BGG token on a server, so Firebase functions: hold); a "pay up to" note per game (phone-only, since friends can see Buy list data).
 
+### Motion (Dec 27, 2026)
+
+Rules (Apple HIG Motion, Nielsen Norman Group, Material): motion only when it gives feedback or keeps you oriented; 100–500 ms (most here 150–260 ms); little or none on things you do over and over; never the only cue; Reduce Motion turns movement off (a plain fade or instant), and color-only effects may stay. Tab switches, filters and sorts stay instant on purpose (native iPhone tabs don't animate). No haptics: iPhone web apps can't do them reliably (the switch-input trick was patched in iOS 26.5). All styles: the "Motion" block at the end of `styles.css`.
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 1 | + to ✓ pop, check draws in | Round List button, only right after a tap (`app.component` marks `.bl-tapped`, capture phase) | 180 ms | off |
+| 2 | Messages slide in from their edge, fade out | `ToastService.closing`, `.bl-toast` | 220 in / 160 out | fade only |
+| 3 | Soft glow on a watched game's row when it comes back while My Lists is open | `ListsComponent.justBack`, `.bl-just-back` | 1.1 s | stays (color only) |
+| 4 | iPad details fade in when another game is picked | `GameSheetComponent` docked, `.bl-pane-fade` | 180 ms | fade only |
+| 5 | iPhone: the Popular page slides in, Back slides it out (View Transitions); iPad fades | `util/view-transition.ts` `drill()`, `LibraryComponent.openTop/closeTop` | 260 / 220 ms | off |
+| 6 | Pointer hover: light row background (iPad trackpad, mouse) | `@media (hover: hover) and (pointer: fine)` | 120 ms | n/a |
+| 7 | Update bar rise now respects Reduce Motion | `.bl-update-bar` | 320 ms | off |
+
+Checked Dec 27 in Chrome (390 and 1376 pt, Reduce Motion on and off): each effect runs and turns off as above. Real iPhone check still to do: the slide in #5 on iOS Safari 18+ (falls back to no animation without View Transitions).
+
+**More motion ideas (to work on; found while building):**
+- [ ] Same small pop on the other one-tap toggles: Notify bell, Liked / Not for me, Want to buy, Played (feedback on a tap, like #1).
+- [ ] Collapsible cards (Most played / Popular card, section headers) open and close with a quick height change (~200 ms) instead of jumping; CSS `interpolate-size` or grid-rows trick.
+- [ ] Segmented controls (Right now | This con, Top 100, Events views): the white "selected" pill slides to the tapped option (~200 ms).
+- [ ] "Checked out by shelf" bars grow from 0 to their value when the sheet opens (~300 ms), so the comparison reads at a glance; instant with Reduce Motion.
+- [ ] Hall map: opens with a short fade/zoom from where it was tapped, and the circled booth or room pulses once on arrival (the pin pulse exists; check it's once, not forever).
+- [ ] Alerts tab badge: a small bump when the count goes up while the app is open.
+- [ ] Loading placeholders → content: a quick crossfade instead of a swap.
+- [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
+
 ### In-app messages and alerts (Dec 24, 2026)
 
 - One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.

@@ -231,6 +231,27 @@ export class ListsComponent implements OnInit, OnDestroy {
    * re-download them; the refresh button gets fresh availability.
    */
   details = signal<Map<string, BggItem>>(this.cache.items());
+
+  /**
+   * Watched games that just came back while this page is open: a 1.1 s glow on the row (styles.css
+   * "Motion" 3; Dec 27, 2026). Only a change from out to available that happens here, not games
+   * that were already back when the page loaded.
+   */
+  readonly justBack = signal<ReadonlySet<string>>(new Set());
+  private lastOut = new Map<string, boolean>();
+  private trackBack = effect(() => {
+    const details = this.details(), watched = this.watch.watched();
+    untracked(() => {
+      const back: string[] = [];
+      for (const [id, item] of details) {
+        if (this.lastOut.get(id) === true && !item.is_checked_out && watched.has(id)) back.push(id);
+        this.lastOut.set(id, !!item.is_checked_out);
+      }
+      if (!back.length) return;
+      this.justBack.update(s => new Set([...s, ...back]));
+      setTimeout(() => this.justBack.update(s => new Set([...s].filter(id => !back.includes(id)))), 1200);
+    });
+  });
   private failedIds = signal<Set<string>>(new Set());
   private pendingIds = new Set<string>();
   private detailRequests = new Subject<string[]>();

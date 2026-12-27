@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injectable, OnDestroy, OnInit, signal, untracked } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injectable, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap } from 'rxjs';
@@ -18,6 +18,7 @@ import { ThumbComponent } from '../shared/thumb.component';
 import { OfflineBarComponent } from '../shared/offline-bar.component';
 import { ShelfIndex, ShelfInfo, ShelfService } from '../service/shelf.service';
 import { ShelfListComponent } from './shelf-list.component';
+import { drill } from '../util/view-transition';
 import { currentOrNextConvention, dallasDateKey, formatDeadline, formatLibraryTime, libraryStatus, shortDuration } from '../util/library-time';
 import { deskDownSince, deskManual } from '../util/desk-state';
 import { isNewArrival, minutesText, playerChoiceText, playersFilterText, playersText, returnedText, shelfText, statusText } from '../util/game-format';
@@ -141,6 +142,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   private toast = inject(ToastService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private appRef = inject(ApplicationRef);
   private saved = inject(LibraryPageState);
   private route = inject(ActivatedRoute);
   watch = inject(WatchService);
@@ -382,10 +384,13 @@ export class LibraryComponent implements OnInit, OnDestroy {
     return latest && !this.conCheckouts.available() && !this.conNow.live() ? latest : null;
   });
   openTop(id: string): void {
-    this.sheet.set(null);
-    this.topCon.set(id);
-    this.popularView.set('top');
-    pageScrollTo(0);
+    // Slides in from the right on iPhone (a page you go into; Back slides it out).
+    drill('in', this.appRef, () => {
+      this.sheet.set(null);
+      this.topCon.set(id);
+      this.popularView.set('top');
+      pageScrollTo(0);
+    });
   }
 
   /**
@@ -441,8 +446,10 @@ export class LibraryComponent implements OnInit, OnDestroy {
     pageScrollTo(0);
   }
   closeTop(): void {
-    this.topCon.set(null);
-    this.search();
+    drill('back', this.appRef, () => {
+      this.topCon.set(null);
+      this.search();
+    });
   }
   // The ranking's own con first: after BGG.CON ends the next con is BGG.Spring, but the list
   // still showing is BGG.CON's.

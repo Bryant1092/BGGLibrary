@@ -131,6 +131,16 @@ export class AppComponent implements OnInit {
       });
     // Ask the browser to keep the sign-in and saved data when the phone is low on space.
     void keepStorage();
+    // + to ✓ pop (styles.css "Motion" 1): mark the round List button that was just tapped, before
+    // Angular's own click handler runs (capture), so only a real tap pops, not rows that load on.
+    const markTap = (e: Event) => {
+      const btn = (e.target as Element | null)?.closest?.('.bl-add');
+      if (!btn) return;
+      btn.classList.add('bl-tapped');
+      setTimeout(() => btn.classList.remove('bl-tapped'), 1200); // covers a slow save
+    };
+    document.addEventListener('click', markTap, true);
+    this.destroyRef.onDestroy(() => document.removeEventListener('click', markTap, true));
     // Started here (not on My Lists) so bells are checked whichever tab is open.
     this.watch.start(this.destroyRef);
     // Also here, so new BGG posts are noticed (badge + message) whichever tab is open.
