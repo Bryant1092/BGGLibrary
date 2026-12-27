@@ -227,15 +227,32 @@ Checked Dec 27 in Chrome (390 and 1376 pt, Reduce Motion on and off): each effec
 
 Checked Dec 27 in Chrome at 390 pt, light and dark, Reduce Motion on and off: each runs and turns down as above; the 3-option switch pill lands exactly on its button (240 pt in, 114 wide). Found and fixed while checking: the Popular page slide (#5) runs the page change a moment later, so "See all" on Right now opened Top 100 (anything set after `openTop()` was overwritten); `openTop(id, view)` now sets everything inside the one step, and picking another con while already on the page no longer slides.
 
-**More motion ideas (to work on; found while building round 2):**
-- [ ] Closing a card or the Played section: a quick ease up (~150 ms) instead of an instant collapse; needs the rows kept a moment after closing.
-- [ ] Game pop-up "More" (description): the text opens smoothly instead of jumping to full length.
-- [ ] Game pop-up Back (to the game it came from, `GameSheetHistory`): a short sideways slide between games, so it's clear you went back.
-- [ ] Library rows: the same soft glow as My Lists (#3) when a watched game comes back while you're on the Library page; and a quick crossfade when a row's status pill changes (Out → Available).
-- [ ] Alerts page: a just-arrived alert row gets the glow once.
-- [ ] Popular page Hour ▾: the list crossfades when you pick another hour (it's the same list with new numbers).
-- [ ] Flea market: a listing that sells while you're looking fades to its sold style instead of jumping.
-- [ ] Real-device check on iPhone and iPad (Safari): #5 slide, #10 pill, #12 map zoom, #14 crossfade; and that nothing feels slow on an older iPhone.
+**Round 3 (built Dec 27, 2026):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 15 | A row's status pill crossfades when it changes (Out ↔ Available) while you look; Library rows also get the watched-game glow (#3) | `util/return-tracker.ts` (`ReturnTracker`, tests), Library and My Lists | 250 ms / 1.1 s | fade stays (color only) |
+| 16 | Closing the Popular / Most played card or the Played section: rows ease up for 150 ms, then go | `ConPopularComponent.closing`, `ListsComponent.playedClosing`, `.bl-collapse-out` | 150 ms | instant |
+| 17 | Game pop-up "More" / "Less": the description opens and closes smoothly | `GameSheetComponent.toggleDesc` (Web Animations, height) | 200 ms | instant |
+| 18 | Game pop-up: More like this slides the next game in from the right, Back from the left | `GameSheetComponent.navDir`, `.bl-nav-fwd` / `.bl-nav-back` | 220 ms | fade only |
+| 19 | Alerts page: an alert that arrives while it's open glows once (only alerts created after the page opened, so the saved ones loading in don't) | `AlertsComponent.arrived` | 1.1 s | stays (color only) |
+| 20 | Popular page: picking another hour crossfades the list | `@for` keyed on the hour, `.bl-swap-in` | 180 ms | stays (fade) |
+| 21 | Flea market: a listing that sells while you look turns to its sold look for 2 s, fades out, then goes (with Show sold on, it just stays) | `FleaMarketComponent.lingering` / `leaving` | 300 ms fades | instant |
+
+Checked Dec 27 in Chrome at 390 pt with test data: each runs as above. Found and fixed while checking: the Alerts glow would have lit every saved alert as they loaded in after the page opened; it now only counts alerts created after that.
+
+**More motion ideas (to work on; found while building round 3):**
+- [ ] My Lists: when a game moves between sections (Available now ↔ Checked out) the row jumps; a short move animation (View Transitions per row) shows where it went.
+- [ ] Removing a game from a list or the Buy list (✓): the row eases out (~200 ms) instead of vanishing, with Undo as now.
+- [ ] Select mode on My Lists: the pick circles ease in where Notify / Played were.
+- [ ] Up next card (starred event soon): slides down into place when it appears, fades when dismissed.
+- [ ] Offline bar: slides in and out instead of popping (it can come and go often on con Wi-Fi).
+- [ ] Hall map: switching floors crossfades; the zoom buttons zoom smoothly instead of jumping.
+- [ ] Back to top (tapping the active tab or the title): smooth scroll, instant with Reduce Motion.
+- [ ] Friend requests on Account: accepting or declining eases the row out.
+- [ ] "You won!" prize sheet: the one moment where a small, short celebration fits (a single burst under a second; none with Reduce Motion).
+- [ ] Event star (Events): the same tap pop as the other toggles (#8).
+- [ ] Real-device check on iPhone and iPad (Safari): #5 slide, #10 pill, #12 map zoom, #14 crossfade, #17 More text, #18 pop-up slide; and that nothing feels slow on an older iPhone.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 
 ### In-app messages and alerts (Dec 24, 2026)

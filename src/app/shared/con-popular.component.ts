@@ -77,7 +77,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
         card one under the other. Right now only while the server's live data is fresh.
       -->
       @if (games().length || live()) {
-        <section class="cp" [class.opening]="opening()" [attr.aria-label]="live() ? 'Popular' : 'Most played this con'">
+        <section class="cp" [class.opening]="opening()" [class.closing]="closing()" [attr.aria-label]="live() ? 'Popular' : 'Most played this con'">
           <button type="button" class="cp-head" [attr.aria-expanded]="!collapsed()" (click)="toggleCollapsed()">
             <span class="text">
               <span class="kicker">{{ kicker() }}</span>
@@ -345,8 +345,18 @@ export class ConPopularComponent {
 
   /** Just opened by a tap: the rows ease down into place (styles.css Motion 9). */
   opening = signal(false);
+  /** Just closed by a tap: the rows ease up for 150 ms before they go (Motion 16). */
+  closing = signal(false);
   toggleCollapsed(): void {
     const next = !this.collapsed();
+    if (next && !this.closing() && !(typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) {
+      this.closing.set(true);
+      setTimeout(() => { this.closing.set(false); this.setCollapsed(true); }, 150);
+      return;
+    }
+    this.setCollapsed(next);
+  }
+  private setCollapsed(next: boolean): void {
     this.collapsed.set(next);
     if (!next) { this.opening.set(true); setTimeout(() => this.opening.set(false), 350); }
     try { localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0'); } catch { /* this session only */ }

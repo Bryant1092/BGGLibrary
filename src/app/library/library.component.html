@@ -170,10 +170,15 @@
       </div>
       @if (showNow()) {
         @if (nowGames().length) {
+          <!-- Keyed on the hour: picking another hour redraws the list with a quick crossfade (Motion 20). -->
+          @for (h of [nowHour()]; track h) {
+          <div [class.bl-swap-in]="h !== null || hourPicked()">
           <app-con-popular mode="list" [source]="nowGames()" [past]="true" [countSuffix]="nowHour() === null ? ' this hour' : ' that hour'" [showHeading]="false"
                            [query]="filters().query" [availableOnly]="filters().availableOnly"
                            [players]="filters().players" [playTime]="filters().playTime"
                            [inList]="listGameIds()" [busy]="busyIds()" (open)="openDetails($event)" (listToggle)="toggleGame($event)" />
+          </div>
+          }
         } @else {
           <p class="bl-sheet-note" style="padding: 14px 16px">No checkouts {{ nowHour() === null ? 'in the last hour yet' : 'that hour' }}.</p>
         }
@@ -280,7 +285,7 @@
       -->
       <div aria-busy="true">
         @for (row of previewRows(); track row.item.id) {
-          <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === row.item.id">
+          <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === row.item.id" [class.bl-just-back]="returns.justBack().has(row.item.id)">
             <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === row.item.id ? 'true' : null" (click)="openPreview(row.item)">
               <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" />
               <span class="bl-row-text">
@@ -353,7 +358,7 @@
           @if (group.note) { <p class="bl-sheet-note" style="padding: 0 16px 6px">{{ group.note }}</p> }
         }
         @for (row of group.rows; track row.item.id) {
-          <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === row.item.id">
+          <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === row.item.id" [class.bl-just-back]="returns.justBack().has(row.item.id)">
             <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === row.item.id ? 'true' : null" (click)="openDetails(row.item)">
               <!-- Fixed size so rows don't jump as images load; shows a letter tile when there's no thumbnail. -->
               <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" />
@@ -365,7 +370,7 @@
                 <!-- Row layout, the same in every list (2026-12-16): 1 name · 2 status, shelf · 3 players,
                      time, rating (app-row-facts) · 4 tags, then the number this list is sorted by. -->
                 <span class="bl-status-line">
-                  <span class="bl-pill" [class.out]="row.out" [class.new]="row.isNew">{{ row.status }}</span>
+                  <span class="bl-pill" [class.out]="row.out" [class.new]="row.isNew" [class.bl-flip]="returns.flipped().has(row.item.id)">{{ row.status }}</span>
                   <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ row.shelf }}</span>
                 </span>
                 <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" />

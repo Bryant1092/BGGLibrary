@@ -143,7 +143,7 @@
             (.bl-row-open::after), so Notify can sit inside the row; Notify, Played and the rating line
             sit above it.
           -->
-          <div class="bl-row bl-row-float" style="padding-right: 8px" [class.bl-row-on]="paneId() && paneId() === row.item?.id" [class.bl-just-back]="justBack().has(row.game.id!)" [class.bl-expand-in]="playedOpening() && !!row.game.played" [class.has-rate]="!selecting() && (row.game.played || row.liked !== null || row.buy)"
+          <div class="bl-row bl-row-float" style="padding-right: 8px" [class.bl-row-on]="paneId() && paneId() === row.item?.id" [class.bl-just-back]="justBack().has(row.game.id!)" [class.bl-expand-in]="playedOpening() && !!row.game.played" [class.bl-collapse-out]="playedClosing() && !!row.game.played" [class.has-rate]="!selecting() && (row.game.played || row.liked !== null || row.buy)"
                [class.picked]="selecting() && picked().has(row.game.id!)">
             <!-- The whole row opens the game (in Select mode a tap picks the row instead): an invisible
                  button under the row's other buttons, labeled with the game's name. -->
@@ -179,7 +179,7 @@
                     @if (row.historyOnly) {
                       <span class="bl-removed">Removed from this list</span>
                     } @else if (row.item) {
-                      @if (!hidePill) { <span class="bl-pill" [class.out]="e.out">{{ row.status }}</span> }
+                      @if (!hidePill) { <span class="bl-pill" [class.out]="e.out" [class.bl-flip]="returns.flipped().has(row.game.id!)">{{ row.status }}</span> }
                       @if (notify) {
                         <button type="button" class="bl-notify" [class.on]="watch.isWatched(row.game.id!)" (click)="toggleWatch(row)"
                                 [attr.aria-label]="watch.isWatched(row.game.id!) ? 'Notifying you when ' + row.game.name + ' is back. Turn off' : 'Notify me when ' + row.game.name + ' is back'">

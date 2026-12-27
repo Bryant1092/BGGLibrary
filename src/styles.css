@@ -1033,3 +1033,26 @@ app-rating-controls .thumbs button.bl-tapped[aria-pressed="true"] > bl-icon { an
   .out-bar > span { animation: none; }
   .bl-fade-in { animation-duration: .12s; }
 }
+
+/* ── Motion, round 3 (Dec 27, 2026) ─────────────────────────────────────────────────────────────── */
+
+/* 15. A row's status pill changes (Out ↔ Available) while you look: a quick crossfade (ReturnTracker). */
+.bl-pill.bl-flip { animation: bl-fade-only .25s ease-out; }
+
+/* 16. Closing a card or the Played section: rows ease up for 150 ms before they go. */
+@keyframes bl-collapse-out { to { opacity: 0; transform: translateY(-6px); } }
+.cp.closing > :not(.cp-head), .bl-collapse-out { animation: bl-collapse-out .15s ease-in forwards; }
+
+/* 18. Game pop-up: More like this slides the next game in from the right; Back from the left. */
+@keyframes bl-nav-in-fwd { from { opacity: 0; transform: translateX(28px); } }
+@keyframes bl-nav-in-back { from { opacity: 0; transform: translateX(-28px); } }
+.bl-nav-fwd .bl-sheet > :not(.bl-grab) { animation: bl-nav-in-fwd .22s cubic-bezier(.2, .8, .2, 1); }
+.bl-nav-back .bl-sheet > :not(.bl-grab) { animation: bl-nav-in-back .22s cubic-bezier(.2, .8, .2, 1); }
+
+/* 20. Popular page: another hour's list crossfades in. */
+.bl-swap-in { animation: bl-fade-only .18s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-collapse-out, .cp.closing > :not(.cp-head) { animation: none; }
+  .bl-nav-fwd .bl-sheet > :not(.bl-grab), .bl-nav-back .bl-sheet > :not(.bl-grab) { animation: bl-fade-only .15s ease-out; }
+}

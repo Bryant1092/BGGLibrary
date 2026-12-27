@@ -15,6 +15,7 @@ import { ToastService } from '../service/toast.service';
 import { UserService } from '../service/user.service';
 import { FleaMarketService } from '../service/flea-market.service';
 import { saleSummary } from '../util/flea-market';
+import { ReturnTracker } from '../util/return-tracker';
 import { WatchService } from '../service/watch.service';
 import { RecentService } from '../service/recent.service';
 import { GameSheetComponent } from '../shared/game-sheet.component';
@@ -226,8 +227,15 @@ export class ListsComponent implements OnInit, OnDestroy {
   playedOpen = signal(false);
   /** Played section just opened by a tap: its rows ease down into place (styles.css Motion 9). */
   playedOpening = signal(false);
+  /** Played section just closed: its rows ease up for 150 ms before they go (Motion 16). */
+  playedClosing = signal(false);
   togglePlayedOpen(): void {
     const open = !this.playedOpen();
+    if (!open && !this.playedClosing() && !(typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) {
+      this.playedClosing.set(true);
+      setTimeout(() => { this.playedClosing.set(false); this.playedOpen.set(false); }, 150);
+      return;
+    }
     this.playedOpen.set(open);
     if (open) { this.playedOpening.set(true); setTimeout(() => this.playedOpening.set(false), 350); }
   }
@@ -240,24 +248,14 @@ export class ListsComponent implements OnInit, OnDestroy {
   details = signal<Map<string, BggItem>>(this.cache.items());
 
   /**
-   * Watched games that just came back while this page is open: a 1.1 s glow on the row (styles.css
-   * "Motion" 3; Dec 27, 2026). Only a change from out to available that happens here, not games
-   * that were already back when the page loaded.
+   * Watched games that just came back while this page is open (a glow on the row) and any status
+   * flip (a crossfade on the pill): ReturnTracker, shared with the Library (Dec 27, 2026).
    */
-  readonly justBack = signal<ReadonlySet<string>>(new Set());
-  private lastOut = new Map<string, boolean>();
+  readonly returns = new ReturnTracker();
+  readonly justBack = this.returns.justBack;
   private trackBack = effect(() => {
     const details = this.details(), watched = this.watch.watched();
-    untracked(() => {
-      const back: string[] = [];
-      for (const [id, item] of details) {
-        if (this.lastOut.get(id) === true && !item.is_checked_out && watched.has(id)) back.push(id);
-        this.lastOut.set(id, !!item.is_checked_out);
-      }
-      if (!back.length) return;
-      this.justBack.update(s => new Set([...s, ...back]));
-      setTimeout(() => this.justBack.update(s => new Set([...s].filter(id => !back.includes(id)))), 1200);
-    });
+    untracked(() => this.returns.update([...details].map(([id, item]) => [id, !!item.is_checked_out] as const), id => watched.has(id)));
   });
   private failedIds = signal<Set<string>>(new Set());
   private pendingIds = new Set<string>();

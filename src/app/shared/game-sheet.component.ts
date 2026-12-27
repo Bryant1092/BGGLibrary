@@ -492,7 +492,7 @@ const LONG_TITLE = 30;
           @if (d.d) {
             <p class="desc" [class.open]="descOpen()">{{ d.d }}</p>
             @if (d.d.length > 240) {
-              <button type="button" class="bl-link-btn" [attr.aria-expanded]="descOpen()" (click)="descOpen.set(!descOpen())">{{ descOpen() ? 'Less' : 'More' }}</button>
+              <button type="button" class="bl-link-btn" [attr.aria-expanded]="descOpen()" (click)="toggleDesc()">{{ descOpen() ? 'Less' : 'More' }}</button>
             }
           }
           @if (langNote(); as l) {
@@ -683,15 +683,18 @@ export class GameSheetComponent {
    * Dec 27, 2026). Not on the first one, which appears with the pane.
    */
   private lastPaneId: string | null = null;
+  /** Set by More like this (forward) and Back: the next game slides in from that side (Motion 18). */
+  private navDir: 'fwd' | 'back' | null = null;
   private paneFade = effect(() => {
     const id = this.game().id, docked = this.docked();
     untracked(() => {
       const el = this.host.nativeElement as HTMLElement;
-      if (docked && this.lastPaneId && this.lastPaneId !== id) {
-        el.classList.remove('bl-pane-fade');
-        void el.offsetWidth; // restart the animation
-        el.classList.add('bl-pane-fade');
+      if (this.lastPaneId && this.lastPaneId !== id) {
+        const cls = this.navDir === 'fwd' ? 'bl-nav-fwd' : this.navDir === 'back' ? 'bl-nav-back' : docked ? 'bl-pane-fade' : null;
+        el.classList.remove('bl-pane-fade', 'bl-nav-fwd', 'bl-nav-back');
+        if (cls) { void el.offsetWidth; el.classList.add(cls); } // restart the animation
       }
+      this.navDir = null;
       this.lastPaneId = id;
     });
   });
@@ -745,6 +748,18 @@ export class GameSheetComponent {
     this.hdReady.set(true);
   }
   descOpen = signal(false);
+  /** "More" / "Less": the text opens and closes smoothly instead of jumping (Motion 17). */
+  toggleDesc(): void {
+    const el = this.host.nativeElement.querySelector('.desc') as HTMLElement | null;
+    const from = el?.getBoundingClientRect().height ?? 0;
+    this.descOpen.set(!this.descOpen());
+    if (!el || !el.animate || typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    setTimeout(() => { // after the page shows the new length
+      const to = el.getBoundingClientRect().height;
+      if (Math.abs(to - from) < 2) return;
+      el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    });
+  }
   tagsOpen = signal(false);
   expOpen = signal(false);
   readonly expLimit = 4;
@@ -877,6 +892,7 @@ export class GameSheetComponent {
    */
   openGame(g: SearchGame): void {
     if (g.id === this.game().id) return;
+    this.navDir = 'fwd';
     // Remember where we were, for Back (GameSheetHistory).
     this.history.forward({ id: this.game().id, name: this.game().name, scrollTop: this.sheetEl()?.scrollTop ?? 0 });
     this.go(g.id);
@@ -885,7 +901,7 @@ export class GameSheetComponent {
   /** Back to the previous game, where it was scrolled. */
   goBack(): void {
     const entry = this.history.back();
-    if (entry) this.go(entry.id);
+    if (entry) { this.navDir = 'back'; this.go(entry.id); }
   }
 
   /** × or swiping down: closes the pop-up, and with it the Back history. */

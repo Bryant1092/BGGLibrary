@@ -33,6 +33,11 @@
 .fm-bid { display: inline-flex; align-items: center; gap: 3px; color: var(--bl-accent-text); font-weight: 600; }
 .fm-claimed { color: var(--bl-muted); font-weight: 600; }
 .fm-mine { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; background: var(--bl-accent-soft); color: var(--bl-accent-text); }
+/* Sold while you look (Motion 21): eases into the sold look, then fades out before it goes. */
+.bl-row app-thumb { transition: opacity .3s ease; }
+.bl-row .bl-name { transition: color .3s ease; }
+.bl-row.fm-leaving { opacity: 0; transition: opacity .3s ease; }
+@media (prefers-reduced-motion: reduce) { .bl-row app-thumb, .bl-row .bl-name, .bl-row.fm-leaving { transition: none; } }
 .fm-gone app-thumb { opacity: .45; }
 .fm-gone .bl-name { color: var(--bl-muted); }
 /* Save: the round button + label every list row has, with "Save" for this one. */

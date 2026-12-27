@@ -94,7 +94,36 @@ export class FleaMarketComponent implements OnDestroy {
   }));
   results = computed(() => {
     const all = this.flea.listings();
-    return all ? filterListings(all, this.filters(), { myBggIds: this.flea.myBggIds(), saved: this.flea.saved(), seenAt: this.since }) : null;
+    if (!all) return null;
+    const f = this.filters(), ctx = { myBggIds: this.flea.myBggIds(), saved: this.flea.saved(), seenAt: this.since };
+    const keep = this.lingering();
+    if (f.showGone || !keep.size) return filterListings(all, f, ctx);
+    // A listing that sold while you were looking stays a moment in its sold look, then fades out.
+    return filterListings(all, { ...f, showGone: true }, ctx).filter(l => !isGone(l) || keep.has(l.id));
+  });
+
+  /**
+   * Sold while this page is open (Motion 21; Dec 27, 2026): instead of vanishing, the row turns to
+   * its sold look (grayed, "Sold") for 2 s, fades out, then goes. With "Show sold" on it just stays.
+   */
+  readonly lingering = signal<ReadonlySet<FleaListing['id']>>(new Set());
+  readonly leaving = signal<ReadonlySet<FleaListing['id']>>(new Set());
+  private lastGone = new Map<FleaListing['id'], boolean>();
+  private watchSold = effect(() => {
+    const all = this.flea.listings() || [];
+    untracked(() => {
+      const sold: FleaListing['id'][] = [];
+      for (const l of all) {
+        const g = isGone(l), before = this.lastGone.get(l.id);
+        if (before === false && g) sold.push(l.id);
+        this.lastGone.set(l.id, g);
+      }
+      if (!sold.length) return;
+      const drop = (sig: typeof this.lingering) => sig.update(s => new Set([...s].filter(id => !sold.includes(id))));
+      this.lingering.update(s => new Set([...s, ...sold]));
+      setTimeout(() => this.leaving.update(s => new Set([...s, ...sold])), 2000);
+      setTimeout(() => { drop(this.leaving); drop(this.lingering); }, 2300);
+    });
   });
   /** Chip counts: what each chip would show on its own (ignoring the other chips), like the Library's. */
   counts = computed(() => {

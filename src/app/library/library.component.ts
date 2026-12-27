@@ -19,6 +19,7 @@ import { OfflineBarComponent } from '../shared/offline-bar.component';
 import { ShelfIndex, ShelfInfo, ShelfService } from '../service/shelf.service';
 import { ShelfListComponent } from './shelf-list.component';
 import { drill } from '../util/view-transition';
+import { ReturnTracker } from '../util/return-tracker';
 import { currentOrNextConvention, dallasDateKey, formatDeadline, formatLibraryTime, libraryStatus, shortDuration } from '../util/library-time';
 import { deskDownSince, deskManual } from '../util/desk-state';
 import { isNewArrival, minutesText, playerChoiceText, playersFilterText, playersText, returnedText, shelfText, statusText } from '../util/game-format';
@@ -165,6 +166,12 @@ export class LibraryComponent implements OnInit, OnDestroy {
   // DEFAULT_FILTERS first: state saved before the BGG filters existed lacks them.
   filters = signal<Filters>({ ...DEFAULT_FILTERS, ...this.saved.filters });
   items = signal<BggItem[]>(this.saved.items);
+  /** Status flips while the page is open: glow for watched games that came back, pill crossfade (Motion 3, 15). */
+  readonly returns = new ReturnTracker();
+  private trackReturns = effect(() => {
+    const items = this.items(), watched = this.watch.watched();
+    untracked(() => this.returns.update(items.map(i => [i.id, !!i.is_checked_out] as const), id => watched.has(id)));
+  });
   total = signal(this.saved.total);
   private page = this.saved.page;
   loading = signal(false);
@@ -444,7 +451,10 @@ export class LibraryComponent implements OnInit, OnDestroy {
     this.conNow.loadHours();
     this.sheet.set('hour');
   }
+  /** An hour was picked from Hour ▾ (so going back to "This hour" crossfades too; Motion 20). */
+  hourPicked = signal(false);
   pickHour(start: number | null): void {
+    this.hourPicked.set(true);
     this.nowHour.set(start);
     this.sheet.set(null);
     pageScrollTo(0);

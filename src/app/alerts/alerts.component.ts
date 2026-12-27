@@ -68,7 +68,7 @@ const REFRESH_MS = 2 * 60_000;
                 <div class="burst-head"><strong>{{ g.title }}</strong><span>{{ g.when }}</span></div>
               }
               @for (r of g.rows; track r.alert.id) {
-                <button type="button" class="row" [class.is-new]="r.isNew" [class.bl-row-on]="split() && selected()?.id === r.alert.gameId"
+                <button type="button" class="row" [class.is-new]="r.isNew" [class.bl-just-back]="arrived().has(r.alert.id)" [class.bl-row-on]="split() && selected()?.id === r.alert.gameId"
                         [attr.aria-current]="split() && selected()?.id === r.alert.gameId ? 'true' : null" (click)="open(r.alert)" [attr.aria-label]="label(r)">
                   <span class="dot-slot">@if (r.isNew) { <span class="new-dot" aria-hidden="true"></span> }</span>
                   <app-thumb [src]="r.thumb" [name]="r.alert.name" [size]="44" [radius]="8" />
@@ -200,6 +200,25 @@ export class AlertsComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     clearInterval(this.timer);
   }
+
+  /**
+   * Alerts that arrive while this page is open get the same soft glow once (Motion 19). The ones
+   * already there when it opened don't.
+   */
+  readonly arrived = signal<ReadonlySet<string>>(new Set());
+  private knownAlerts = new Set<string>();
+  /** Only alerts created after the page opened count: the saved ones load a moment later too. */
+  private openedAt = Date.now() - 30_000;
+  private watchArrivals = effect(() => {
+    const alerts = this.alertsService.alerts();
+    untracked(() => {
+      const fresh = alerts.filter(a => !this.knownAlerts.has(a.id) && a.createdAt > this.openedAt).map(a => a.id);
+      alerts.forEach(a => this.knownAlerts.add(a.id));
+      if (!fresh.length) return;
+      this.arrived.update(s => new Set([...s, ...fresh]));
+      setTimeout(() => this.arrived.update(s => new Set([...s].filter(id => !fresh.includes(id)))), 1200);
+    });
+  });
 
   sections = computed<Section[]>(() => {
     const now = this.now();
