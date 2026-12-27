@@ -42,6 +42,12 @@ import { keepStorage } from './util/persist-storage';
   templateUrl: './app.component.html',
 })
 export class AppComponent implements OnInit {
+  /** The prize sheet's burst (Motion 29): 18 dots flying out in a ring, in the app's colors. */
+  readonly burstDots = Array.from({ length: 18 }, (_, i) => {
+    const a = i / 18 * Math.PI * 2, d = 60 + (i % 3) * 22;
+    return { x: Math.round(Math.cos(a) * d), y: Math.round(Math.sin(a) * d * 0.7), c: ['#c2410c', '#b45309', '#3f7d20', '#2563eb', '#be185d'][i % 5] };
+  });
+
   /** ⌘F and ↑/↓ for an iPad with a keyboard (util/keyboard.ts). */
   @HostListener('document:keydown', ['$event'])
   onKeydown(e: KeyboardEvent): void { handleShortcut(e); }
@@ -135,7 +141,7 @@ export class AppComponent implements OnInit {
     // Angular's own click handler runs (capture), so only a real tap pops, not rows that load on.
     const markTap = (e: Event) => {
       // The List button, Notify, Played and Liked / Not for me (Motion 1 and 8).
-      const btn = (e.target as Element | null)?.closest?.('.bl-add, .bl-notify, .bl-check, app-rating-controls .thumbs button');
+      const btn = (e.target as Element | null)?.closest?.('.bl-add, .bl-notify, .bl-check, app-rating-controls .thumbs button, .bl-icon-btn.star');
       if (!btn) return;
       btn.classList.add('bl-tapped');
       setTimeout(() => btn.classList.remove('bl-tapped'), 1200); // covers a slow save

@@ -30,6 +30,11 @@ const DISMISSED_KEY = 'bgglibrary.upNextDismissed';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
+    /* Slides down into place when it appears, fades when you hide it (Motion 26, Dec 27). */
+    .un { animation: un-in .24s cubic-bezier(.2, .8, .2, 1); }
+    .un.bye { opacity: 0; transition: opacity .18s ease-in; }
+    @keyframes un-in { from { opacity: 0; transform: translateY(-10px); } }
+    @media (prefers-reduced-motion: reduce) { .un { animation: none; } .un.bye { transition: none; } }
     .un { margin: 12px 16px 4px; padding: 12px 8px 12px 14px; border-radius: 14px; display: flex; gap: 10px; align-items: center;
       background: var(--bl-accent-soft); border: 1.5px solid var(--bl-accent-text); color: var(--bl-text); }
     .un > bl-icon { color: var(--bl-accent-text); flex: none; }
@@ -57,7 +62,7 @@ const DISMISSED_KEY = 'bgglibrary.upNextDismissed';
           @if (place(n.event); as p) {
             <button type="button" class="bl-icon-btn" aria-label="Show on map" (click)="map.show(p)"><bl-icon name="map" [size]="22" /></button>
           }
-          <button type="button" class="bl-icon-btn close" aria-label="Hide this reminder" (click)="dismiss(n.event.id)"><bl-icon name="close" [size]="18" /></button>
+          <button type="button" class="bl-icon-btn close" aria-label="Hide this reminder" (click)="dismiss(n.event.id, $event)"><bl-icon name="close" [size]="18" /></button>
         </div>
       </div>
     }
@@ -102,7 +107,10 @@ export class UpNextComponent {
     this.router.navigate(['/events'], { queryParams: { event: e.id } });
   }
 
-  dismiss(id: string): void {
+  dismiss(id: string, e?: Event): void {
+    const card = (e?.target as Element | null)?.closest?.('.un');
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (card && !reduce && !card.classList.contains('bye')) { card.classList.add('bye'); setTimeout(() => this.dismiss(id), 180); return; }
     const next = new Set(this.dismissed()).add(id);
     this.dismissed.set(next);
     try { sessionStorage.setItem(DISMISSED_KEY, JSON.stringify([...next])); } catch { /* this view only */ }

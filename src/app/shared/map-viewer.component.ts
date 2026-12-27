@@ -127,6 +127,12 @@ const SETTLE_MS = 200;
      */
     .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
     .stage.moving { will-change: transform; }
+    /* Zoom buttons glide instead of jumping; another floor fades in (Motion 28, Dec 27). Pinch and
+       drag stay direct (no glide) so the map follows your fingers. */
+    .stage.glide { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+    .stage.floor-in { animation: floor-in .2s ease-out; }
+    @keyframes floor-in { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .stage.glide { transition: none; } .stage.floor-in { animation: none; } }
     .floor-img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
     /* Dark mode: the plans are drawn dark-on-white, so they're inverted (hue kept) rather than redrawn. */
     :host-context([data-theme="dark"]) .floor-img { filter: invert(.9) hue-rotate(180deg) brightness(.95); }
@@ -1067,10 +1073,15 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     if (!hasSelection && !keepView) this.clearSelection();
     this.pendingView = keepView || hasSelection ? 'selection' : 'fit';
     this.floorId.set(id);
+    const stage = this.stage()?.nativeElement;
+    if (stage) { stage.classList.remove('floor-in'); void stage.offsetWidth; stage.classList.add('floor-in'); }
   }
 
+  private glideTimer?: ReturnType<typeof setTimeout>;
   zoomBy(factor: number): void {
     const el = this.viewport()?.nativeElement;
+    const stage = this.stage()?.nativeElement;
+    if (stage) { stage.classList.add('glide'); clearTimeout(this.glideTimer); this.glideTimer = setTimeout(() => stage.classList.remove('glide'), 300); }
     if (el) this.zoomAt(factor, el.clientWidth / 2, (el.clientHeight - this.cardHeight()) / 2);
   }
 

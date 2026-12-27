@@ -1056,3 +1056,34 @@ app-rating-controls .thumbs button.bl-tapped[aria-pressed="true"] > bl-icon { an
   .bl-collapse-out, .cp.closing > :not(.cp-head) { animation: none; }
   .bl-nav-fwd .bl-sheet > :not(.bl-grab), .bl-nav-back .bl-sheet > :not(.bl-grab) { animation: bl-fade-only .15s ease-out; }
 }
+
+/* ── Motion, round 4 (Dec 27, 2026) ─────────────────────────────────────────────────────────────── */
+
+/* 22–23. My Lists and Buy list rows: glide to a new section, and close the gap when one is removed
+   (util/view-transition.ts animateListChange; rows carry a view-transition-name). The page itself
+   doesn't crossfade, only the rows move. */
+html[data-vt="list"]::view-transition-old(root), html[data-vt="list"]::view-transition-new(root) { animation: none; }
+html[data-vt="list"]::view-transition-group(*) { animation-duration: .25s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+html[data-vt="list"]::view-transition-old(*) { animation-duration: .2s; }
+
+/* 24. Select mode: the pick circles ease in where Notify / Played were. */
+@keyframes bl-circle-in { from { opacity: 0; transform: scale(.6); } }
+app-lists .pick .circle { animation: bl-circle-in .18s ease-out; }
+
+/* 25. A row that goes away because of what you tapped (friend request) eases out first. */
+@keyframes bl-row-out { to { opacity: 0; transform: translateX(-12px); } }
+.bl-row-out { animation: bl-row-out .2s ease-in forwards; pointer-events: none; }
+
+/* 29. "You won!" prize sheet: a single burst of dots, under a second. */
+.bl-burst { position: relative; height: 0; left: 50%; top: 40px; z-index: 0; }
+.bl-burst + h2 { position: relative; z-index: 1; } /* the dots pass behind the heading, not over it */
+.bl-burst i { position: absolute; width: 7px; height: 7px; border-radius: 4px; opacity: 0; animation: bl-burst .7s .1s ease-out; }
+@keyframes bl-burst { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
+
+/* 30. Event star: the same tap pop as the other toggles. */
+.bl-icon-btn.star.bl-tapped.on > bl-icon { animation: bl-pop .18s cubic-bezier(.3, 1.4, .5, 1); display: inline-flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  app-lists .pick .circle, .bl-row-out, .bl-icon-btn.star.bl-tapped.on > bl-icon { animation: none; }
+  .bl-burst { display: none; }
+}

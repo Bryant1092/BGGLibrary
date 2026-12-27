@@ -241,18 +241,32 @@ Checked Dec 27 in Chrome at 390 pt, light and dark, Reduce Motion on and off: ea
 
 Checked Dec 27 in Chrome at 390 pt with test data: each runs as above. Found and fixed while checking: the Alerts glow would have lit every saved alert as they loaded in after the page opened; it now only counts alerts created after that.
 
-**More motion ideas (to work on; found while building round 3):**
-- [ ] My Lists: when a game moves between sections (Available now ↔ Checked out) the row jumps; a short move animation (View Transitions per row) shows where it went.
-- [ ] Removing a game from a list or the Buy list (✓): the row eases out (~200 ms) instead of vanishing, with Undo as now.
-- [ ] Select mode on My Lists: the pick circles ease in where Notify / Played were.
-- [ ] Up next card (starred event soon): slides down into place when it appears, fades when dismissed.
-- [ ] Offline bar: slides in and out instead of popping (it can come and go often on con Wi-Fi).
-- [ ] Hall map: switching floors crossfades; the zoom buttons zoom smoothly instead of jumping.
-- [ ] Back to top (tapping the active tab or the title): smooth scroll, instant with Reduce Motion.
-- [ ] Friend requests on Account: accepting or declining eases the row out.
-- [ ] "You won!" prize sheet: the one moment where a small, short celebration fits (a single burst under a second; none with Reduce Motion).
-- [ ] Event star (Events): the same tap pop as the other toggles (#8).
-- [ ] Real-device check on iPhone and iPad (Safari): #5 slide, #10 pill, #12 map zoom, #14 crossfade, #17 More text, #18 pop-up slide; and that nothing feels slow on an older iPhone.
+**Round 4 (built Dec 27, 2026):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 22 | My Lists: a game that changes between available and checked out glides to its new section | `ListsComponent.applyDetail` → `animateListChange` (`util/view-transition.ts`); rows carry `view-transition-name` (`vtName`) | 250 ms | instant |
+| 23 | Removing a game (My Lists pop-up "Remove", Buy list ✓): the row fades and the rest close the gap; Undo as before. Waits at most 300 ms for the save, so offline never freezes the page | `animateListChange` | 200–250 ms | instant |
+| 24 | Select mode: the pick circles ease in | `app-lists .pick .circle` | 180 ms | off |
+| 25 | Friend requests (Accept, Decline, Cancel): the row eases out first, then the answer is saved | `easeOut()` in `FriendsCardComponent` | 200 ms | instant |
+| 26 | Up next card: slides down into place, fades when hidden | `UpNextComponent` styles, `dismiss()` | 240 / 180 ms | off |
+| 27 | Offline and notice bars slide in instead of popping | `OfflineBarComponent` styles | 220 ms | off |
+| 28 | Hall map: + / − zoom buttons glide (pinch and drag stay direct); another floor fades in | `MapViewerComponent.zoomBy` (`.stage.glide`), `switchFloor` (`.floor-in`) | 250 / 200 ms | off |
+| 29 | "You won!" prize sheet: one burst of 18 dots behind the heading, under a second | `.bl-burst` in `app.component.html` | 700 ms | none |
+| 30 | Event star: the same tap pop as the other toggles | `.bl-icon-btn.star` + `.bl-tapped` | 180 ms | off |
+| — | Back to top was already smooth (tab tap, title); the "bring the search box back" scroll now also respects Reduce Motion | `util/scrolled.ts` | — | instant |
+
+Checked Dec 27 in Chrome at 390 pt (temporary test pages for the signed-in screens, then removed): #22 Arcs glided from Available now to Checked out and jumped with Reduce Motion; #23 the Buy list row faded and "Removed Arcs · Undo" showed; #24, #27, #28, #29, #30 run as above. Not triggered in the browser: #26 (needs a starred event starting soon; code reviewed) and #25 (needs real friend requests; helper unit-tested).
+
+**More motion ideas (to work on; found while building round 4):**
+- [ ] Undo after removing a game: the row glides back in (same `animateListChange`) instead of popping back.
+- [ ] Offline bar: slide out when the connection comes back (only the slide in is built; the bar is removed at once today).
+- [ ] Hall map: the place card at the bottom slides up when you pick a room or booth, and the highlight pill eases in.
+- [ ] iPad list + details: the selected row's highlight moves with a quick fade instead of jumping.
+- [ ] My Lists: switching to another list crossfades the rows (same idea as the Popular hour, #20).
+- [ ] Events: switching days in the schedule crossfades the list.
+- [ ] Popular page: the numbers ("52 checkouts this hour", "31% checked out") crossfade when the 5-minute update changes them, so you notice they're new.
+- [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 
 ### In-app messages and alerts (Dec 24, 2026)

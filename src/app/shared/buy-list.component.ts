@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, mergeMap, of, Subject } from 'rxjs';
@@ -9,6 +9,7 @@ import { ToastService } from '../service/toast.service';
 import { FleaMarketService } from '../service/flea-market.service';
 import { MapService } from '../service/map.service';
 import { saleSummary } from '../util/flea-market';
+import { animateListChange, vtName } from '../util/view-transition';
 import { shelfText, statusText } from '../util/game-format';
 import { ThumbComponent } from './thumb.component';
 import { IconComponent } from './icon.component';
@@ -80,7 +81,7 @@ import { SheetComponent } from './sheet.component';
         <h3 class="bl-section"><bl-icon [name]="sec.icon" [size]="14" /> {{ sec.title }} <span class="sec-n">· {{ sec.rows.length }}{{ sec.note ? ' · ' + sec.note : '' }}</span></h3>
       }
       @for (r of sec.rows; track r.g.id) {
-        <div class="bl-row">
+        <div class="bl-row" style="view-transition-class: bl-vt-row" [style.view-transition-name]="vtName(r.g.id)">
           <button type="button" class="bl-row-main main" style="align-items: center" [attr.aria-label]="'Where to buy ' + r.g.name" (click)="pricesFor.set(r.g)">
             <app-thumb [src]="r.g.photo" [name]="r.g.name" [size]="52" />
             <span class="bl-row-text">
@@ -162,6 +163,8 @@ export class BuyListComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   private flea = inject(FleaMarketService);
+  private appRef = inject(ApplicationRef);
+  readonly vtName = vtName;
   private maps = inject(MapService);
   private router = inject(Router);
 
@@ -290,7 +293,8 @@ export class BuyListComponent implements OnInit {
 
   remove(g: { id: string; name: string; photo: string }): void {
     const game = { id: g.id, name: g.name, photo: g.photo };
-    this.reactions.set(game, { buy: false }).then(() => this.toast.show({
+    // The row fades and the rest close the gap (Motion 23).
+    animateListChange(this.appRef, () => this.reactions.set(game, { buy: false })).then(() => this.toast.show({
       text: `Removed ${g.name}`, actionLabel: 'Undo',
       action: () => { this.reactions.set(game, { buy: true }).catch(() => { /* the toast already said it's removed */ }); },
     })).catch(() => this.toast.error("Couldn't change that. Check your connection."));

@@ -53,7 +53,8 @@ export function scrolledPast(px: number): Signal<boolean> {
  */
 export function revealControls(input?: HTMLInputElement): void {
   input?.focus({ preventScroll: true });
-  pageScrollTo(0, 'smooth');
+  const reduce = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  pageScrollTo(0, reduce ? 'auto' : 'smooth');
 }
 
 /**

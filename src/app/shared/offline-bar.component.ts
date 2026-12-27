@@ -31,6 +31,10 @@ import { formatLibraryTime } from '../util/library-time';
       font-size: 14px; line-height: 19px;
     }
     svg { flex: none; }
+    /* Slides in instead of popping (Motion 27, Dec 27): it can come and go often on con Wi-Fi. */
+    .bar { animation: bar-in .22s cubic-bezier(.2, .8, .2, 1); }
+    @keyframes bar-in { from { opacity: 0; transform: translateY(-8px); } }
+    @media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
     .notice { background: var(--bl-tonal); color: var(--bl-on-tonal); border-top-color: transparent; padding-right: 4px; }
     .notice span { flex: 1; white-space: pre-line; }
     .notice button { flex: none; width: 44px; height: 44px; margin: -12px 0; display: grid; place-items: center;

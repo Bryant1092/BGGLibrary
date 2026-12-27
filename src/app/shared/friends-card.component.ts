@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { easeOut } from '../util/view-transition';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Friend, FriendsService, normalizeCode } from '../service/friends.service';
 import { FirestoreTimeout } from '../service/firestore-connection';
@@ -88,8 +89,8 @@ import { initialsOf } from '../service/person-badges.service';
             <div class="fr-row">
               <span class="avatar" aria-hidden="true">{{ initial(f) }}</span>
               <span class="who"><strong>{{ f.name }}</strong><small>wants to be friends</small></span>
-              <button type="button" class="bl-btn" (click)="accept(f)">Accept</button>
-              <button type="button" class="bl-btn secondary" [attr.aria-label]="'Decline ' + f.name" (click)="remove(f, 'Declined')">✕</button>
+              <button type="button" class="bl-btn" (click)="accept(f, $event)">Accept</button>
+              <button type="button" class="bl-btn secondary" [attr.aria-label]="'Decline ' + f.name" (click)="remove(f, 'Declined', $event)">✕</button>
             </div>
           }
         </div>
@@ -101,7 +102,7 @@ import { initialsOf } from '../service/person-badges.service';
             <div class="fr-row">
               <span class="avatar" aria-hidden="true">{{ initial(f) }}</span>
               <span class="who"><strong>{{ f.name }}</strong><small>{{ f.code }}</small></span>
-              <button type="button" class="bl-btn secondary" (click)="remove(f, 'Request cancelled')">Cancel</button>
+              <button type="button" class="bl-btn secondary" (click)="remove(f, 'Request cancelled', $event)">Cancel</button>
             </div>
           }
         </div>
@@ -213,14 +214,20 @@ export class FriendsCardComponent implements OnInit {
     }
   }
 
-  accept(f: Friend): void {
-    this.friends.accept(f.uid).then(() => this.toast.show({ text: `You and ${f.name} are now friends` }))
-      .catch(() => this.toast.error("Couldn't accept. Check your connection."));
+  /** The request row eases out first (Motion 25), then the answer is saved. */
+  accept(f: Friend, e?: Event): void {
+    easeOut(this.rowOf(e), () => this.friends.accept(f.uid).then(() => this.toast.show({ text: `You and ${f.name} are now friends` }))
+      .catch(() => this.toast.error("Couldn't accept. Check your connection.")));
   }
 
-  remove(f: Friend, done: string): void {
-    this.friends.remove(f.uid).then(() => this.toast.show({ text: done }))
-      .catch(() => this.toast.error("That didn't work. Check your connection."));
+  remove(f: Friend, done: string, e?: Event): void {
+    easeOut(this.rowOf(e), () => this.friends.remove(f.uid).then(() => this.toast.show({ text: done }))
+      .catch(() => this.toast.error("That didn't work. Check your connection.")));
+  }
+
+  /** The request row the tap came from (only requests ease out; friends removed from a menu don't). */
+  private rowOf(e?: Event): Element | null {
+    return (e?.target as Element | null)?.closest?.('.fr-row') ?? null;
   }
 
   toggleShareRatings(): void {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { pageScrollTo, pageScrollTop, scrolledPast, scrollToTop } from '../util/scrolled';
 import { twoPane } from '../util/two-pane';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,6 +16,7 @@ import { UserService } from '../service/user.service';
 import { FleaMarketService } from '../service/flea-market.service';
 import { saleSummary } from '../util/flea-market';
 import { ReturnTracker } from '../util/return-tracker';
+import { animateListChange, vtName } from '../util/view-transition';
 import { WatchService } from '../service/watch.service';
 import { RecentService } from '../service/recent.service';
 import { GameSheetComponent } from '../shared/game-sheet.component';
@@ -227,6 +228,17 @@ export class ListsComponent implements OnInit, OnDestroy {
   playedOpen = signal(false);
   /** Played section just opened by a tap: its rows ease down into place (styles.css Motion 9). */
   playedOpening = signal(false);
+  /**
+   * A game's fresh details. One that changed between available and checked out moves to the other
+   * section: its row glides there instead of jumping (Motion 22).
+   */
+  applyDetail(id: string, item: BggItem): void {
+    const before = this.details().get(id);
+    const moved = !!before && !!before.is_checked_out !== !!item.is_checked_out;
+    const apply = () => this.details.update(m => new Map(m).set(id, item));
+    if (moved) void animateListChange(this.appRef, apply); else apply();
+  }
+
   /** Played section just closed: its rows ease up for 150 ms before they go (Motion 16). */
   playedClosing = signal(false);
   togglePlayedOpen(): void {
@@ -252,6 +264,8 @@ export class ListsComponent implements OnInit, OnDestroy {
    * flip (a crossfade on the pill): ReturnTracker, shared with the Library (Dec 27, 2026).
    */
   readonly returns = new ReturnTracker();
+  readonly vtName = vtName;
+  private appRef = inject(ApplicationRef);
   readonly justBack = this.returns.justBack;
   private trackBack = effect(() => {
     const details = this.details(), watched = this.watch.watched();
@@ -478,7 +492,7 @@ export class ListsComponent implements OnInit, OnDestroy {
         return;
       }
       this.cache.set(id, item);
-      this.details.update(m => new Map(m).set(id, item));
+      this.applyDetail(id, item);
       this.failedIds.update(s => {
         const next = new Set(s);
         next.delete(id);
@@ -790,7 +804,8 @@ export class ListsComponent implements OnInit, OnDestroy {
     const selected = this.selectedGame();
     if (!list || !selected) return;
     this.busy.set(true);
-    this.gameService.removeGamefromList(list.id, { id: selected.game.id }).then(() => {
+    // The row fades and the rest close the gap (Motion 23).
+    animateListChange(this.appRef, () => this.gameService.removeGamefromList(list.id, { id: selected.game.id })).then(() => {
       this.sheet.set(null);
       this.paneOpen.set(false);
       this.toast.show({
