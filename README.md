@@ -241,6 +241,8 @@ Checked Dec 27 in Chrome at 390 pt, light and dark, Reduce Motion on and off: ea
 
 Checked Dec 27 in Chrome at 390 pt with test data: each runs as above. Found and fixed while checking: the Alerts glow would have lit every saved alert as they loaded in after the page opened; it now only counts alerts created after that.
 
+**#18 reworked (Dec 27, 2026; owner: "a bit quick or not as smooth"):** More like this and Back now play in two parts that read as one move: the current game slides out (120 ms), then the next one slides in (280 ms, was 220 ms) from that side. Back now puts you at your old scroll spot *before* the slide starts (it used to jump there 80 ms into the slide); if late-loading details change the height, it glides the last bit instead of jumping. A second tap during the slide is ignored. Reduce Motion: no slide-out, just the short fade. Checked in Chrome at 390 pt: out 0–120 ms, next game on screen at ~170 ms, fully in by ~420 ms; Back landed on the same spot (706 pt) on the first frame.
+
 **Round 4 (built Dec 27, 2026):**
 
 | # | Effect | Where | Time | Reduce Motion |

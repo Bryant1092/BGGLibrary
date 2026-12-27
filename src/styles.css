@@ -1044,10 +1044,16 @@ app-rating-controls .thumbs button.bl-tapped[aria-pressed="true"] > bl-icon { an
 .cp.closing > :not(.cp-head), .bl-collapse-out { animation: bl-collapse-out .15s ease-in forwards; }
 
 /* 18. Game pop-up: More like this slides the next game in from the right; Back from the left. */
-@keyframes bl-nav-in-fwd { from { opacity: 0; transform: translateX(28px); } }
-@keyframes bl-nav-in-back { from { opacity: 0; transform: translateX(-28px); } }
-.bl-nav-fwd .bl-sheet > :not(.bl-grab) { animation: bl-nav-in-fwd .22s cubic-bezier(.2, .8, .2, 1); }
-.bl-nav-back .bl-sheet > :not(.bl-grab) { animation: bl-nav-in-back .22s cubic-bezier(.2, .8, .2, 1); }
+/*     Dec 27: two parts so it reads as one move: the current game slides out (120 ms), the next slides in (280 ms). */
+@keyframes bl-nav-in-fwd { from { opacity: 0; transform: translateX(36px); } }
+@keyframes bl-nav-in-back { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes bl-nav-out-fwd { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes bl-nav-out-back { to { opacity: 0; transform: translateX(24px); } }
+.bl-nav-fwd .bl-sheet > :not(.bl-grab) { animation: bl-nav-in-fwd .28s cubic-bezier(.22, .9, .3, 1) both; }
+.bl-nav-back .bl-sheet > :not(.bl-grab) { animation: bl-nav-in-back .28s cubic-bezier(.22, .9, .3, 1) both; }
+.bl-nav-out-fwd .bl-sheet > :not(.bl-grab) { animation: bl-nav-out-fwd .12s ease-in forwards; }
+.bl-nav-out-back .bl-sheet > :not(.bl-grab) { animation: bl-nav-out-back .12s ease-in forwards; }
+.bl-nav-out-fwd .bl-sheet, .bl-nav-out-back .bl-sheet, .bl-nav-fwd .bl-sheet, .bl-nav-back .bl-sheet { overflow-x: hidden; }
 
 /* 20. Popular page: another hour's list crossfades in. */
 .bl-swap-in { animation: bl-fade-only .18s ease-out; }

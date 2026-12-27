@@ -1,5 +1,5 @@
 import { inSeries } from '../util/series';
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { BggDataService, BggDetails, bestText, countText, KIND_NAMES, MIN_RATINGS, MIN_WEIGHT_VOTES, WEIGHT_LABELS, weightBand } from '../service/bgg-data.service';
 import { LocalSearchService, picOf, SearchGame } from '../service/local-search.service';
@@ -683,21 +683,48 @@ export class GameSheetComponent {
    * Dec 27, 2026). Not on the first one, which appears with the pane.
    */
   private lastPaneId: string | null = null;
-  /** Set by More like this (forward) and Back: the next game slides in from that side (Motion 18). */
+  /**
+   * Set by More like this (forward) and Back (Motion 18). Smoother since Dec 27, 2026 (owner: "a bit
+   * quick or not as smooth"): the current game first slides out (120 ms), then the next one slides
+   * in (280 ms) from that side, and Back puts you where you were scrolled BEFORE the slide starts,
+   * instead of jumping there in the middle of it.
+   */
   private navDir: 'fwd' | 'back' | null = null;
+  private navLeaving = false;
+  private restoreTop = 0;
+  private injector = inject(Injector);
   private paneFade = effect(() => {
     const id = this.game().id, docked = this.docked();
     untracked(() => {
       const el = this.host.nativeElement as HTMLElement;
       if (this.lastPaneId && this.lastPaneId !== id) {
         const cls = this.navDir === 'fwd' ? 'bl-nav-fwd' : this.navDir === 'back' ? 'bl-nav-back' : docked ? 'bl-pane-fade' : null;
-        el.classList.remove('bl-pane-fade', 'bl-nav-fwd', 'bl-nav-back');
-        if (cls) { void el.offsetWidth; el.classList.add(cls); } // restart the animation
+        // Wait until the new game is on the page (still hidden by the slide-out), then scroll and slide in.
+        afterNextRender(() => {
+          const top = this.restoreTop; this.restoreTop = 0;
+          if (top) this.sheetEl()?.scrollTo({ top });
+          el.classList.remove('bl-pane-fade', 'bl-nav-fwd', 'bl-nav-back', 'bl-nav-out-fwd', 'bl-nav-out-back');
+          this.navLeaving = false;
+          if (cls) { void el.offsetWidth; el.classList.add(cls); } // restart the animation
+        }, { injector: this.injector });
       }
       this.navDir = null;
       this.lastPaneId = id;
     });
   });
+
+  /** The current game slides out toward `dir` for 120 ms, then `then` opens the next one. */
+  private leave(dir: 'fwd' | 'back', then: () => void): void {
+    if (this.navLeaving) return; // a second tap during the slide
+    const el = this.host.nativeElement as HTMLElement;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { then(); return; }
+    this.navLeaving = true;
+    el.classList.remove('bl-nav-fwd', 'bl-nav-back', 'bl-pane-fade');
+    el.classList.add(dir === 'fwd' ? 'bl-nav-out-fwd' : 'bl-nav-out-back');
+    setTimeout(then, 120);
+    // Safety: never leave the sheet hidden (e.g. the next game failed to open).
+    setTimeout(() => { if (this.navLeaving) { this.navLeaving = false; el.classList.remove('bl-nav-out-fwd', 'bl-nav-out-back'); } }, 1500);
+  }
   /** Back to the game this pop-up came from (GameSheetHistory). */
   readonly history = inject(GameSheetHistory);
   /** Titles longer than this take the full width under the cover (about 3+ lines beside it at 375 pt). */
@@ -891,17 +918,19 @@ export class GameSheetComponent {
    * (add to list, notify me) belong to that game. From other pages it opens in the Library.
    */
   openGame(g: SearchGame): void {
-    if (g.id === this.game().id) return;
-    this.navDir = 'fwd';
+    if (g.id === this.game().id || this.navLeaving) return;
     // Remember where we were, for Back (GameSheetHistory).
-    this.history.forward({ id: this.game().id, name: this.game().name, scrollTop: this.sheetEl()?.scrollTop ?? 0 });
-    this.go(g.id);
+    const from = { id: this.game().id, name: this.game().name, scrollTop: this.sheetEl()?.scrollTop ?? 0 };
+    this.leave('fwd', () => { this.navDir = 'fwd'; this.history.forward(from); this.go(g.id); });
   }
 
   /** Back to the previous game, where it was scrolled. */
   goBack(): void {
-    const entry = this.history.back();
-    if (entry) { this.navDir = 'back'; this.go(entry.id); }
+    if (this.navLeaving || !this.history.previous()) return;
+    this.leave('back', () => {
+      const entry = this.history.back();
+      if (entry) { this.navDir = 'back'; this.go(entry.id); }
+    });
   }
 
   /** × or swiping down: closes the pop-up, and with it the Back history. */
@@ -970,7 +999,14 @@ export class GameSheetComponent {
     if (!id || id === this.shownId) return;
     this.shownId = id;
     const top = untracked(() => this.history.shown());
-    if (top) for (const wait of [80, 500]) setTimeout(() => this.sheetEl()?.scrollTo({ top }), wait);
+    if (!top) return;
+    this.restoreTop = top; // set right away, before the slide in (paneFade)
+    // Details like "About" and "More like this" can load a moment later and change the height: if
+    // the first scroll fell short, glide the rest of the way rather than jump.
+    setTimeout(() => {
+      const el = this.sheetEl();
+      if (el && Math.abs(el.scrollTop - top) > 4) el.scrollTo({ top, behavior: 'smooth' });
+    }, 500);
   });
   players = computed(() => playersText(this.game()));
   minutes = computed(() => minutesText(this.game()));
