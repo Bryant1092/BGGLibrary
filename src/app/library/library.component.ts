@@ -402,6 +402,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
     };
     // Already on the Popular page (picking another con): just switch, no slide.
     if (this.topCon()) { apply(); return; }
+    this.homeScroll = pageScrollTop(); // for Back
     // Slides in from the right on iPhone (a page you go into; Back slides it out).
     drill('in', this.appRef, apply);
   }
@@ -459,11 +460,14 @@ export class LibraryComponent implements OnInit, OnDestroy {
     this.sheet.set(null);
     pageScrollTo(0);
   }
+  /** Where the Library list was scrolled when the Popular page opened. */
+  private homeScroll = 0;
   closeTop(): void {
+    const top = this.homeScroll; this.homeScroll = 0;
     drill('back', this.appRef, () => {
       this.topCon.set(null);
       this.search();
-    });
+    }, () => pageScrollTo(top)); // before the slide, so the list doesn't jump after it
   }
   // The ranking's own con first: after BGG.CON ends the next con is BGG.Spring, but the list
   // still showing is BGG.CON's.

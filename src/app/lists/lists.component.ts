@@ -784,12 +784,14 @@ export class ListsComponent implements OnInit, OnDestroy {
     const removed = (this.games() || []).filter(g => ids.includes(g.id!));
     const label = ids.length === 1 ? removed[0]?.name || '1 game' : `${ids.length} games`;
     this.busy.set(true);
-    this.gameService.removeGamesFromList(list.id, ids).then(() => {
+    // The rows fade and the rest close the gap (Motion 23), like removing one.
+    animateListChange(this.appRef, () => this.gameService.removeGamesFromList(list.id, ids)).then(() => {
       this.stopSelecting();
       this.toast.show({
         text: `Removed ${label} from ${list.name}`,
         actionLabel: 'Undo',
-        action: () => this.gameService.addGamesToList(list.id, removed)
+        // Undo: they glide back into their places instead of popping in.
+        action: () => animateListChange(this.appRef, () => this.gameService.addGamesToList(list.id, removed))
           .catch(() => this.toast.error("Couldn't put them back. Add them again from the Library.")),
       }, 6000);
     }).catch(err => {
@@ -811,7 +813,7 @@ export class ListsComponent implements OnInit, OnDestroy {
       this.toast.show({
         text: `Removed from ${list.name}`,
         actionLabel: 'Undo',
-        action: () => this.gameService.addGameToList(list.id, selected.game)
+        action: () => animateListChange(this.appRef, () => this.gameService.addGameToList(list.id, selected.game))
           .catch(() => this.toast.error("Couldn't put it back. Add it again from the Library.")),
       });
     }).catch(err => {

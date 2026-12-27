@@ -101,6 +101,11 @@ const SETTLE_MS = 200;
     @keyframes map-in { from { opacity: 0; transform: scale(.96); } }
     @keyframes map-fade { from { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { :host { animation: map-fade .15s ease-out; } }
+    /* Closing mirrors the opening (Dec 27 motion check: it opened with a fade and zoom but vanished). */
+    :host(.leaving) { animation: map-out .16s ease-in forwards; pointer-events: none; }
+    @keyframes map-out { to { opacity: 0; transform: scale(.97); } }
+    @media (prefers-reduced-motion: reduce) { :host(.leaving) { animation: map-fade-out .12s ease-in forwards; } }
+    @keyframes map-fade-out { to { opacity: 0; } }
     button { font: inherit; cursor: pointer; }
     button:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .top { flex: none; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--bl-hair); background: var(--bl-surface); z-index: 3; }
@@ -1022,8 +1027,17 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     else if (e.key === '-') this.zoomBy(1 / 1.6);
   }
 
+  private mapHost = inject(ElementRef);
+  private leaving = false;
+  /** Fades out for 160 ms (120 with Reduce Motion), then closes; a second tap meanwhile is ignored. */
   close(): void {
-    this.service.close();
+    if (this.leaving) return;
+    const el = this.mapHost.nativeElement as HTMLElement;
+    if (!el.animate) { this.service.close(); return; }
+    this.leaving = true;
+    el.classList.add('leaving');
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => { this.leaving = false; el.classList.remove('leaving'); this.service.close(); }, reduce ? 120 : 160);
   }
 
   kindColor(kind: PlaceKind): string {

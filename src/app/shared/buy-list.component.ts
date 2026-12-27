@@ -296,7 +296,8 @@ export class BuyListComponent implements OnInit {
     // The row fades and the rest close the gap (Motion 23).
     animateListChange(this.appRef, () => this.reactions.set(game, { buy: false })).then(() => this.toast.show({
       text: `Removed ${g.name}`, actionLabel: 'Undo',
-      action: () => { this.reactions.set(game, { buy: true }).catch(() => { /* the toast already said it's removed */ }); },
+      // Undo: the row glides back into its place.
+      action: () => { animateListChange(this.appRef, () => this.reactions.set(game, { buy: true })).catch(() => { /* the toast already said it's removed */ }); },
     })).catch(() => this.toast.error("Couldn't change that. Check your connection."));
   }
 }

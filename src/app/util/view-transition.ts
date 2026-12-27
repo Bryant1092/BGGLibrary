@@ -9,18 +9,21 @@ import { ApplicationRef } from '@angular/core';
  * Phones only for the slide: from 840 pt (iPad sidebar) the page fades instead. No transition at
  * all with Reduce Motion or without the API: then it's just `update()`.
  */
-export function drill(dir: 'in' | 'back', appRef: ApplicationRef, update: () => void): void {
+export function drill(dir: 'in' | 'back', appRef: ApplicationRef, update: () => void, after?: () => void): void {
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!doc.startViewTransition || reduce) { update(); return; }
+  if (!doc.startViewTransition || reduce) { update(); if (after) { appRef.tick(); after(); } return; }
   const root = document.documentElement;
   root.dataset['vt'] = window.innerWidth >= 840 ? 'fade' : dir;
   try {
-    const t = doc.startViewTransition(() => { update(); appRef.tick(); });
+    // `after` runs once the new page is on screen but before the slide is filmed (e.g. Back puts
+    // the list where you were scrolled, so it doesn't jump after sliding in; Dec 27).
+    const t = doc.startViewTransition(() => { update(); appRef.tick(); after?.(); });
     t.finished.finally(() => { delete root.dataset['vt']; }).catch(() => undefined);
   } catch {
     delete root.dataset['vt'];
     update();
+    after?.();
   }
 }
 
@@ -66,6 +69,7 @@ export function vtName(id: string | number | undefined | null): string | null {
 export function easeOut(el: Element | null | undefined, then: () => void): void {
   const row = el instanceof Element ? el : null;
   if (!row || reduceMotion()) { then(); return; }
+  if (row.classList.contains('bl-row-out')) return; // already going: a double tap sends it once
   row.classList.add('bl-row-out');
   setTimeout(() => { then(); setTimeout(() => row.classList.remove('bl-row-out'), 50); }, 200);
 }

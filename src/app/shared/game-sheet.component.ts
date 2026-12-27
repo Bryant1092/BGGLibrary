@@ -779,13 +779,23 @@ export class GameSheetComponent {
   toggleDesc(): void {
     const el = this.host.nativeElement.querySelector('.desc') as HTMLElement | null;
     const from = el?.getBoundingClientRect().height ?? 0;
-    this.descOpen.set(!this.descOpen());
-    if (!el || !el.animate || typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    setTimeout(() => { // after the page shows the new length
+    const closing = this.descOpen();
+    this.descOpen.set(!closing);
+    const reduce = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // Right after the new length is on the page and before it's painted (was a setTimeout, which
+    // could show the full text for one frame before the animation started; Dec 27 motion check).
+    afterNextRender(() => {
+      if (!el) return;
+      // "Less" far down a long description: keep its top in view instead of leaving you lower on the page.
+      const sheet = this.sheetEl();
+      if (closing && sheet && el.getBoundingClientRect().top < sheet.getBoundingClientRect().top) {
+        sheet.scrollTo({ top: sheet.scrollTop + el.getBoundingClientRect().top - sheet.getBoundingClientRect().top - 12, behavior: reduce ? 'auto' : 'smooth' });
+      }
+      if (!el.animate || reduce) return;
       const to = el.getBoundingClientRect().height;
       if (Math.abs(to - from) < 2) return;
-      el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
-    });
+      el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 220, easing: 'cubic-bezier(.22, .9, .3, 1)' });
+    }, { injector: this.injector });
   }
   tagsOpen = signal(false);
   expOpen = signal(false);

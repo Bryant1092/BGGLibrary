@@ -16,6 +16,13 @@ describe('view-transition helpers', () => {
     tick(200); expect(done).toBeTrue();
     tick(50); expect(row.classList.contains('bl-row-out')).toBeFalse();
   }));
+  it('easeOut runs the action once on a double tap', fakeAsync(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const row = document.createElement('div');
+    let n = 0;
+    easeOut(row, () => n++); easeOut(row, () => n++);
+    tick(300); expect(n).toBe(1);
+  }));
   it('easeOut without a row just runs the action', () => {
     let done = false; easeOut(null, () => { done = true; }); expect(done).toBeTrue();
   });

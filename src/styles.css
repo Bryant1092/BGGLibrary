@@ -953,15 +953,16 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
    The tab bar and the status-bar band stay still. */
 .bl-tabbar { view-transition-name: bl-tabbar; }
 .bl-statusbar-band { view-transition-name: bl-statusbar; }
-::view-transition-group(root) { animation-duration: .26s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+/* Dec 27 (after #18 felt quick): 300 ms in, 280 ms back, the same curve both ways. */
+::view-transition-group(root) { animation-duration: .3s; animation-timing-function: cubic-bezier(.22, .9, .3, 1); }
 @keyframes bl-vt-in-new { from { transform: translateX(100%); } }
 @keyframes bl-vt-in-old { to { transform: translateX(-25%); opacity: .6; } }
 @keyframes bl-vt-back-new { from { transform: translateX(-25%); opacity: .6; } }
 @keyframes bl-vt-back-old { to { transform: translateX(100%); } }
-html[data-vt="in"]::view-transition-new(root) { animation: bl-vt-in-new .26s cubic-bezier(.2, .8, .2, 1); }
-html[data-vt="in"]::view-transition-old(root) { animation: bl-vt-in-old .26s cubic-bezier(.2, .8, .2, 1); }
-html[data-vt="back"]::view-transition-new(root) { animation: bl-vt-back-new .22s ease-out; z-index: 0; }
-html[data-vt="back"]::view-transition-old(root) { animation: bl-vt-back-old .22s ease-in; z-index: 1; }
+html[data-vt="in"]::view-transition-new(root) { animation: bl-vt-in-new .3s cubic-bezier(.22, .9, .3, 1); }
+html[data-vt="in"]::view-transition-old(root) { animation: bl-vt-in-old .3s cubic-bezier(.22, .9, .3, 1); }
+html[data-vt="back"]::view-transition-new(root) { animation: bl-vt-back-new .28s cubic-bezier(.22, .9, .3, 1); z-index: 0; }
+html[data-vt="back"]::view-transition-old(root) { animation: bl-vt-back-old .28s cubic-bezier(.22, .9, .3, 1); z-index: 1; }
 html[data-vt="fade"]::view-transition-old(root), html[data-vt="fade"]::view-transition-new(root) { animation-duration: .18s; }
 
 /* 6. Pointer hover (iPad trackpad, mouse): a light background under the row, besides the underline. */

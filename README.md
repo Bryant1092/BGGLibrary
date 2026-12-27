@@ -207,7 +207,7 @@ Rules (Apple HIG Motion, Nielsen Norman Group, Material): motion only when it gi
 | 2 | Messages slide in from their edge, fade out | `ToastService.closing`, `.bl-toast` | 220 in / 160 out | fade only |
 | 3 | Soft glow on a watched game's row when it comes back while My Lists is open | `ListsComponent.justBack`, `.bl-just-back` | 1.1 s | stays (color only) |
 | 4 | iPad details fade in when another game is picked | `GameSheetComponent` docked, `.bl-pane-fade` | 180 ms | fade only |
-| 5 | iPhone: the Popular page slides in, Back slides it out (View Transitions); iPad fades | `util/view-transition.ts` `drill()`, `LibraryComponent.openTop/closeTop` | 260 / 220 ms | off |
+| 5 | iPhone: the Popular page slides in, Back slides it out (View Transitions); iPad fades | `util/view-transition.ts` `drill()`, `LibraryComponent.openTop/closeTop` | 300 / 280 ms (was 260 / 220) | off |
 | 6 | Pointer hover: light row background (iPad trackpad, mouse) | `@media (hover: hover) and (pointer: fine)` | 120 ms | n/a |
 | 7 | Update bar rise now respects Reduce Motion | `.bl-update-bar` | 320 ms | off |
 
@@ -233,8 +233,8 @@ Checked Dec 27 in Chrome at 390 pt, light and dark, Reduce Motion on and off: ea
 |---|---|---|---|---|
 | 15 | A row's status pill crossfades when it changes (Out ↔ Available) while you look; Library rows also get the watched-game glow (#3) | `util/return-tracker.ts` (`ReturnTracker`, tests), Library and My Lists | 250 ms / 1.1 s | fade stays (color only) |
 | 16 | Closing the Popular / Most played card or the Played section: rows ease up for 150 ms, then go | `ConPopularComponent.closing`, `ListsComponent.playedClosing`, `.bl-collapse-out` | 150 ms | instant |
-| 17 | Game pop-up "More" / "Less": the description opens and closes smoothly | `GameSheetComponent.toggleDesc` (Web Animations, height) | 200 ms | instant |
-| 18 | Game pop-up: More like this slides the next game in from the right, Back from the left | `GameSheetComponent.navDir`, `.bl-nav-fwd` / `.bl-nav-back` | 220 ms | fade only |
+| 17 | Game pop-up "More" / "Less": the description opens and closes smoothly | `GameSheetComponent.toggleDesc` (Web Animations, height) | 220 ms (was 200) | instant |
+| 18 | Game pop-up: More like this slides the next game in from the right, Back from the left | `GameSheetComponent.navDir`, `.bl-nav-fwd` / `.bl-nav-back` | 120 out + 280 in (was 220 in) | fade only |
 | 19 | Alerts page: an alert that arrives while it's open glows once (only alerts created after the page opened, so the saved ones loading in don't) | `AlertsComponent.arrived` | 1.1 s | stays (color only) |
 | 20 | Popular page: picking another hour crossfades the list | `@for` keyed on the hour, `.bl-swap-in` | 180 ms | stays (fade) |
 | 21 | Flea market: a listing that sells while you look turns to its sold look for 2 s, fades out, then goes (with Show sold on, it just stays) | `FleaMarketComponent.lingering` / `leaving` | 300 ms fades | instant |
@@ -242,6 +242,19 @@ Checked Dec 27 in Chrome at 390 pt, light and dark, Reduce Motion on and off: ea
 Checked Dec 27 in Chrome at 390 pt with test data: each runs as above. Found and fixed while checking: the Alerts glow would have lit every saved alert as they loaded in after the page opened; it now only counts alerts created after that.
 
 **#18 reworked (Dec 27, 2026; owner: "a bit quick or not as smooth"):** More like this and Back now play in two parts that read as one move: the current game slides out (120 ms), then the next one slides in (280 ms, was 220 ms) from that side. Back now puts you at your old scroll spot *before* the slide starts (it used to jump there 80 ms into the slide); if late-loading details change the height, it glides the last bit instead of jumping. A second tap during the slide is ignored. Reduce Motion: no slide-out, just the short fade. Checked in Chrome at 390 pt: out 0–120 ms, next game on screen at ~170 ms, fully in by ~420 ms; Back landed on the same spot (706 pt) on the first frame.
+
+**Motion check after the #18 fix (Dec 27, 2026; owner: "check the other animations and apply the same rules"):** what made #18 feel off, as rules for every effect, and what changed:
+
+1. *Nothing should vanish while something else animates in* (give it a short exit). Fixed: the hall map now fades out (160 ms) the way it fades in, instead of disappearing; removing several games in Select mode now fades them like removing one; Undo makes the game glide back into its place instead of popping in (My Lists and Buy list).
+2. *Moves across the whole screen need ~300 ms*; small things stay 150–250 ms. Fixed: the Popular page slide (#5) is 300 ms in and 280 ms back (was 260 / 220), with the same curve both ways (Back used to start slow and end fast).
+3. *No jumps during or right after an animation* (set scroll and height before it starts). Fixed: Back from the Popular page now puts the Library where you were scrolled before the slide (it used to come back at the top); "More" in a game's description no longer shows the full text for one frame before growing, and "Less" far down a long description keeps its top in view instead of leaving you further down the page.
+4. *A second tap during an animation must not do the action twice.* Fixed: friend requests (Accept / Decline / Cancel), the map's close button. Already safe: #16 closing cards, #26 Up next, #18.
+
+Checked and left as they are: #1, #2, #8, #10, #13, #24, #30 (small and quick by design, they're on frequent taps); #4 iPad details (frequent; a quick fade in is right, an exit would slow every pick); #9 / #16 (open 200 ms, close 150 ms, matching); #14, #20 (crossfades); #3, #15, #19, #21 (glows and fades, nothing moves); #22, #23, #25–#29.
+
+Checked in Chrome at 390 pt: Popular Back kept the list at 900 pt on the first frame of the slide (300 ms); the description grew 84 → 483 pt over the frames with no full-height frame first, and "Less" left its top 116 pt below the pop-up's top; the map got `leaving` and its fade, a second tap did nothing, and it was gone after 300 ms. Undo's glide uses the same helper as #22–23 (not triggered here: needs a signed-in list).
+
+Still open from this check: the offline bar's exit (it can't fade out without Angular's animations package or Angular 20's leave animations; listed below).
 
 **Round 4 (built Dec 27, 2026):**
 
@@ -261,7 +274,6 @@ Checked Dec 27 in Chrome at 390 pt with test data: each runs as above. Found and
 Checked Dec 27 in Chrome at 390 pt (temporary test pages for the signed-in screens, then removed): #22 Arcs glided from Available now to Checked out and jumped with Reduce Motion; #23 the Buy list row faded and "Removed Arcs · Undo" showed; #24, #27, #28, #29, #30 run as above. Not triggered in the browser: #26 (needs a starred event starting soon; code reviewed) and #25 (needs real friend requests; helper unit-tested).
 
 **More motion ideas (to work on; found while building round 4):**
-- [ ] Undo after removing a game: the row glides back in (same `animateListChange`) instead of popping back.
 - [ ] Offline bar: slide out when the connection comes back (only the slide in is built; the bar is removed at once today).
 - [ ] Hall map: the place card at the bottom slides up when you pick a room or booth, and the highlight pill eases in.
 - [ ] iPad list + details: the selected row's highlight moves with a quick fade instead of jumping.
