@@ -64,6 +64,14 @@ import { formatLibraryTime } from '../util/library-time';
         <!-- Grey statuses: .bl-stale (NetworkHealth.statusesStale), so old ones can't pass for live ones. -->
         <span><strong>You're offline.</strong> {{ offlineNote() }}</span>
       </div>
+    } @else if (health.busyUntil()) {
+      <!-- "Too busy" pause (2026-12-28, NetworkHealth.busy): Tabletop.Events asked the app to slow
+           down, so this phone sends it nothing until the time shown. Statuses are grey meanwhile. -->
+      <div class="bar" role="status">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
+        <span><strong>Tabletop.Events is busy.</strong> Paused checking until {{ resumeText() }} so it isn't overloaded. Grey statuses are the last ones this phone saw.</span>
+      </div>
     } @else if ((health.struggling() || health.answeredFromSaved() || health.waitingLong()) && !desk.manual()) {
       <!-- answeredFromSaved: Tabletop.Events answered only from the saved copy (~8 s), so statuses are
            grey; say why (offline audit, 2026-12-16). -->
@@ -112,6 +120,8 @@ export class OfflineBarComponent {
    */
   readonly manualDeskBar = computed(() => this.online() && this.desk.manual() && this.deskSince() != null);
   readonly sinceText = (ms: number) => formatLibraryTime(ms);
+  /** When the "too busy" pause ends, e.g. "2:41 PM". */
+  readonly resumeText = computed(() => formatLibraryTime(this.health.busyUntil()));
 
   constructor() {
     // Slides away when it clears (Motion 31, Dec 27): it used to vanish, and the page jumped up by

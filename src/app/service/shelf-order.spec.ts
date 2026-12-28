@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Subject } from 'rxjs';
 import { ShelfService } from './shelf.service';
 import { BggService } from './bgg.service';
+import { NetworkHealth } from './network-health';
 
 // Status check order (2026-12-28): rows on screen are checked before rows that scrolled past
 // and before bulk requests, 4 at a time, so a fast scroll doesn't leave the screen "Checking…".
@@ -53,6 +54,21 @@ describe('ShelfService status order', () => {
     await tick();
     ['1', '2', '3', '4'].forEach(answer);
     expect(started.slice(4)).toEqual(['x', '7', '5', '6']);
+  });
+
+  it('holds the line during a "too busy" pause and carries on when it ends', async () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(1_000_000));
+    try {
+      TestBed.inject(NetworkHealth).busy(0); // 1-minute pause
+      ['a', 'b'].forEach(id => shelf.want(id));
+      await tick();
+      expect(started).toEqual([]);
+      jasmine.clock().tick(61_000);
+      expect(started).toEqual(['a', 'b']);
+    } finally {
+      jasmine.clock().uninstall();
+    }
   });
 
   it("doesn't ask again for a game checked in the last 2 minutes", async () => {

@@ -6,6 +6,7 @@ import { BggItem } from '../model/bgg.model';
 import { BggService } from './bgg.service';
 import { correctRow } from '../util/game-corrections';
 import { LocalSearchService, SearchGame } from './local-search.service';
+import { NetworkHealth } from './network-health';
 
 /** One game from a shelf list (built at deploy by scripts/build-shelf-index.mjs). */
 export interface ShelfGame {
@@ -80,6 +81,8 @@ export class ShelfService {
   /** Rows seen in the current moment, added to `seen` together so they keep top-to-bottom order. */
   private arriving: string[] = [];
   private running = 0;
+  private health = inject(NetworkHealth);
+  private resumeTimer?: ReturnType<typeof setTimeout>;
   private index$?: Observable<ShelfIndex | null>;
   private shelves = new Map<string, Observable<ShelfGame[] | null>>();
   private localSearch = inject(LocalSearchService);
@@ -90,6 +93,13 @@ export class ShelfService {
 
   /** Starts checks while there's room (PARALLEL at once): rows on screen first, then bulk ones. */
   private pump(): void {
+    // "Too busy" pause (NetworkHealth.busy): the line waits and starts again when the pause ends,
+    // so rows already on screen get their status without having to be scrolled past again.
+    if (this.health.paused()) {
+      clearTimeout(this.resumeTimer);
+      this.resumeTimer = setTimeout(() => this.pump(), Math.max(0, this.health.busyUntil() - Date.now()) + 50);
+      return;
+    }
     while (this.running < PARALLEL) {
       const id = this.seen.shift() ?? this.bulk.shift() ?? this.passed.shift();
       if (!id) return;
@@ -99,6 +109,8 @@ export class ShelfService {
         catchError(() => of(undefined)),
       ).subscribe(item => {
         this.running--;
+        // Turned away because a pause started while it was out: back to the front of the line.
+        if (!item?.id && this.health.paused()) { this.seen.unshift(id); this.pump(); return; }
         this.pending.delete(id);
         // Offline or failed: the row keeps "Checking…" and retries when seen again.
         if (item?.id) {

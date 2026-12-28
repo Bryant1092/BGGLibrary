@@ -25,6 +25,7 @@ import { deskDownSince, deskManual } from '../util/desk-state';
 import { isNewArrival, minutesText, playerChoiceText, playersFilterText, playersText, returnedText, shelfText, statusText } from '../util/game-format';
 import { isHotGame, matchHotGames } from '../util/hot-games';
 import { MapService } from '../service/map.service';
+import { NetworkHealth } from '../service/network-health';
 import { UpNextComponent } from '../shared/up-next.component';
 import { twoPane } from '../util/two-pane';
 import { ConNowService, hourLabel, NowGame } from '../service/con-now.service';
@@ -183,6 +184,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** The "Load more" spot under the results, re-checked after each page (see the search stream). */
   private moreSpot = viewChild('moreSpot', { read: InViewDirective });
   private injector = inject(Injector);
+  private health = inject(NetworkHealth);
   private trackReturns = effect(() => {
     const items = this.items(), watched = this.watch.watched();
     untracked(() => this.returns.update(items.map(i => [i.id, !!i.is_checked_out] as const), id => watched.has(id)));
@@ -690,7 +692,10 @@ export class LibraryComponent implements OnInit, OnDestroy {
       if (error || !data) {
         console.error('Failed to load library games', error);
         if (append) {
-          this.toast.error("Couldn't load more games. Check your connection.");
+          // During a "too busy" pause (NetworkHealth.busy) the connection is fine: say what's going on.
+          this.toast.error(this.health.paused()
+            ? `Tabletop.Events is busy. More games after ${formatLibraryTime(this.health.busyUntil())}.`
+            : "Couldn't load more games. Check your connection.");
         } else {
           this.loadError.set(true);
           this.items.set([]);

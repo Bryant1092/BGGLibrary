@@ -37,6 +37,19 @@ const SAVED_ANSWER_MS = 7_500;
 const WAITING_LONG_MS = 9_000;
 /** Failed requests in a row (after retries) before the "Wi-Fi is struggling" bar shows. */
 const STRUGGLING_AFTER = 2;
+/**
+ * "Too busy" pause (2026-12-28): after Tabletop.Events answers 429 (too many requests) or 503
+ * (overloaded), this phone sends it nothing for this long, or for its Retry-After if longer, so
+ * the app never adds to their load or gets itself blocked. Each retry used to wait on its own while
+ * the phone's other checks kept going. The server has the same rule (functions/tte-polite.js).
+ */
+const BUSY_PAUSE_MS = 60_000;
+/** Longest pause: a busy answer soon after the last pause doubles it, up to this. */
+const BUSY_PAUSE_MAX_MS = 10 * 60_000;
+/** A busy answer within this long after a pause ended counts as "still busy" (pause doubles). */
+const BUSY_AGAIN_WITHIN_MS = 5 * 60_000;
+/** statusText of the error the app makes up for requests it holds back during a pause. */
+const PAUSED = 'Paused: Tabletop.Events asked to slow down';
 
 /**
  * Whether Tabletop.Events requests are getting through. Read by the offline
@@ -54,12 +67,38 @@ export class NetworkHealth {
    * While true, AppComponent puts .bl-stale on <html> and every status pill turns grey
    * (styles.css), so an old "Available" can't pass for a live one (offline audit, 2026-12-16).
    */
-  readonly statusesStale = computed(() => !this.online() || this.struggling() || this.answeredFromSaved() || this.waitingLong());
+  readonly statusesStale = computed(() => !this.online() || this.struggling() || this.answeredFromSaved() || this.waitingLong() || this.busyUntil() > 0);
   /** The last Tabletop.Events answer took ~8 s, so it was probably a saved copy (SAVED_ANSWER_MS). */
   readonly answeredFromSaved = signal(false);
   /** A Tabletop.Events request has waited over WAITING_LONG_MS; cleared by the next quick answer. */
   readonly waitingLong = signal(false);
   private failuresInARow = 0;
+  /** While set, Tabletop.Events asked this phone to slow down: no requests until this time (ms). */
+  readonly busyUntil = signal(0);
+  private lastPauseMs = 0;
+  private pauseTimer?: ReturnType<typeof setTimeout>;
+
+  /** True during a "too busy" pause. */
+  paused(now = Date.now()): boolean {
+    return this.busyUntil() > now;
+  }
+
+  /**
+   * Tabletop.Events answered "too busy": pause every request from this phone for BUSY_PAUSE_MS, its
+   * Retry-After if longer, or double the last pause if it's still busy soon after (up to 10 min).
+   */
+  busy(retryAfterMs = 0, now = Date.now()): void {
+    if (this.paused(now)) return;
+    const again = this.lastPauseEnd > 0 && now - this.lastPauseEnd < BUSY_AGAIN_WITHIN_MS;
+    const ms = Math.min(BUSY_PAUSE_MAX_MS, Math.max(BUSY_PAUSE_MS, retryAfterMs, again ? this.lastPauseMs * 2 : 0));
+    this.lastPauseMs = ms;
+    this.lastPauseEnd = now + ms;
+    this.busyUntil.set(now + ms);
+    clearTimeout(this.pauseTimer);
+    // Clears the signal so statuses stop being grey and the bar goes away when the pause ends.
+    this.pauseTimer = setTimeout(() => this.busyUntil.set(0), ms);
+  }
+  private lastPauseEnd = 0;
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -104,10 +143,25 @@ function retryable(err: unknown): boolean {
  * network (or Tabletop.Events) over again. A server's Retry-After wins.
  */
 function retryDelay(err: unknown, attempt: number): number {
-  const after = err instanceof HttpErrorResponse ? Number(err.headers?.get('Retry-After')) : NaN;
-  if (after > 0) return Math.min(after * 1000, MAX_RETRY_AFTER_MS);
+  const after = retryAfterMs(err);
+  if (after > 0) return Math.min(after, MAX_RETRY_AFTER_MS);
   const base = BACKOFF_MS[Math.min(attempt - 1, BACKOFF_MS.length - 1)];
   return Math.round(base * (0.7 + Math.random() * 0.6));
+}
+
+/** A Retry-After header in ms (seconds or a date), or 0. */
+export function retryAfterMs(err: unknown, now = Date.now()): number {
+  const value = err instanceof HttpErrorResponse ? err.headers?.get('Retry-After') : null;
+  if (!value) return 0;
+  const seconds = Number(value);
+  if (seconds > 0) return seconds * 1000;
+  const at = Date.parse(value);
+  return at > now ? at - now : 0;
+}
+
+/** Tabletop.Events (or a proxy in front of it) saying it's overloaded, as opposed to a dropped connection. */
+function tooBusy(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && (err.status === 429 || err.status === 503) && err.statusText !== PAUSED;
 }
 
 /**
@@ -123,6 +177,11 @@ export function tteResilience(req: HttpRequest<unknown>, next: HttpHandlerFn): O
   if (req.method !== 'GET' || !req.url.startsWith('https://tabletop.events/api')) return next(req);
   const health = inject(NetworkHealth);
   const desk = inject(DeskActivity);
+  // "Too busy" pause: held back without contacting Tabletop.Events at all. Callers treat it like
+  // any failed request (rows keep their last status, greyed; the bar explains why).
+  if (health.paused()) {
+    return throwError(() => new HttpErrorResponse({ status: 429, statusText: PAUSED, url: req.url }));
+  }
   // Tabletop.Events clearly down (desk-down switch on, or several failures in a row): one try,
   // no retries. Before (Nov 21 outage) every screen spun ~50 s (3 tries x 15 s) before giving
   // up. FAST_FAIL_MS stays above the service worker's 8 s so a saved copy can still answer.
@@ -142,8 +201,15 @@ export function tteResilience(req: HttpRequest<unknown>, next: HttpHandlerFn): O
     timeout(down ? FAST_FAIL_MS : ATTEMPT_TIMEOUT_MS),
     retry({
       count: down ? 0 : RETRIES,
-      delay: (err, attempt) => retryable(err) ? timer(retryDelay(err, attempt)) : throwError(() => err),
+      // A "too busy" answer starts the pause and isn't retried: retrying is what it asked us not to do.
+      delay: (err, attempt) => {
+        if (tooBusy(err)) { health.busy(retryAfterMs(err)); return throwError(() => err); }
+        return retryable(err) ? timer(retryDelay(err, attempt)) : throwError(() => err);
+      },
     }),
-    tap({ error: err => { if (retryable(err)) health.failed(); } }),
+    tap({ error: err => {
+      if (tooBusy(err)) health.busy(retryAfterMs(err)); // also when no retries were left (down)
+      else if (retryable(err) && !(err instanceof HttpErrorResponse && err.statusText === PAUSED)) health.failed();
+    } }),
   );
 }
