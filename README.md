@@ -305,8 +305,9 @@ Checked Dec 27 in Chrome at 390 pt: a wrong sign-in (no network here, so the "Co
 
 **#6 checked (cover photo):** the game pop-up's cover already does this: the sharp picture fades in over the small one in 0.2 s at the same crop, so nothing shifts (since Dec 15), and More like this covers do the same. Two places still pop in, shown to the owner in a side-by-side mockup to decide: the full-size cover (tap the cover; a grey box, then the picture appears as it downloads) and the small row pictures (pop in when they load while scrolling).
 
+**#42 Full-size cover (built Dec 27, 2026; owner's pick from the mockup):** tapping the cover shows the small cover right away, enlarged and soft, and the sharp one fades in over it (250 ms) once downloaded while the frame eases from the square to the cover's shape. If the pop-up already has the sharp picture (usual), it shows at once with no small one first. Offline or BGG's image server down: the small one stays with "The sharp cover needs a connection. This is the small one."; no small one either: the game's first letter. Reduce Motion: a 150 ms fade, no resize animation. `GameSheetComponent.coverState` / `coverLoaded`. Checked in Chrome with the image server faked: already downloaded → sharp on the first frame; slow (1.2 s) → small one, then the frame went 350 → 490 pt and the sharp one 0 → 1 over ~250 ms; blocked → small one and the note.
+
 **More motion ideas (to work on; found while building round 6):**
-- [ ] Full-size cover: show the small cover enlarged right away and fade the sharp one in over it (owner to decide from the mockup).
 - [ ] Row pictures: fade in when they load late (not when already saved on the phone, so a list you've seen doesn't flicker) (owner to decide from the mockup).
 - [ ] Library search: the "No games match" message fades in instead of replacing the rows at once.
 - [ ] Events: starring an event that overlaps another starred one: the "Overlaps a starred event" note eases in on both rows, so you notice the clash.

@@ -211,6 +211,15 @@ const LONG_TITLE = 30;
     .like-hd.ready { opacity: 1; }
     @media (prefers-reduced-motion: reduce) { .like-hd { transition: none; } }
     .cover-full { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; border-radius: 12px; background: var(--bl-field); min-height: 200px; }
+    /* Full-size cover (Motion 42, Dec 27, owner's pick from the mockup): the small cover shows right
+       away, enlarged and soft; the sharp one fades in over it once downloaded, and the frame eases to
+       its shape. Offline or BGG's image server down: the small one stays, with a note. */
+    .cover-wrap { position: relative; border-radius: 12px; overflow: hidden; background: var(--bl-field); }
+    .cover-wrap .cover-full { border-radius: 0; position: relative; }
+    .cover-wrap .behind { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+    .cover-wrap .cover-full.waiting { position: absolute; inset: 0; opacity: 0; height: 100%; }
+    .cover-soft { display: block; width: 100%; aspect-ratio: 1; max-height: 75vh; object-fit: cover; filter: blur(5px); transform: scale(1.04); }
+    .cover-letter { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-height: 75vh; font-size: 64px; font-weight: 700; color: var(--bl-muted); }
     .hot { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bl-accent-soft); font-size: 14px; line-height: 19px; display: flex; gap: 10px; align-items: flex-start; }
     .hot > bl-icon { color: var(--bl-accent-text); }
     .hot-text { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
@@ -628,8 +637,24 @@ const LONG_TITLE = 30;
           <h2>{{ game().name }}</h2>
           <button type="button" class="bl-icon-btn" aria-label="Close" (click)="coverOpen.set(false)"><bl-icon name="close" /></button>
         </div>
-        <img class="cover-full" [src]="coverUrl()" [alt]="'Box cover of ' + game().name" />
-        <span class="note" style="text-align: center">Image from BoardGameGeek</span>
+        <div class="cover-wrap">
+          @if (coverState() !== 'ready' || !softGone()) {
+            @if (game().bgg_icon_uri && !softFailed()) {
+              <img class="cover-soft" [class.behind]="coverState() === 'ready'" [src]="game().bgg_icon_uri" alt="" (error)="softFailed.set(true)" />
+            } @else {
+              <span class="cover-letter" [class.behind]="coverState() === 'ready'" aria-hidden="true">{{ (game().name || '?').charAt(0).toUpperCase() }}</span>
+            }
+          }
+          @if (coverState() !== 'failed') {
+            <img class="cover-full" [class.waiting]="coverState() === 'loading'" [src]="coverUrl()" [alt]="'Box cover of ' + game().name"
+                 (load)="coverLoaded($event)" (error)="coverState.set('failed')" />
+          }
+        </div>
+        @if (coverState() === 'failed') {
+          <span class="note" style="text-align: center" role="status">The sharp cover needs a connection. This is the small one.</span>
+        } @else {
+          <span class="note" style="text-align: center">Image from BoardGameGeek</span>
+        }
       </app-sheet>
     }
   `,
@@ -740,6 +765,44 @@ export class GameSheetComponent {
     switchMap(id => id ? this.bggData.details(id) : of(null))), { initialValue: null as BggDetails | null });
   coverUrl = computed(() => { const img = this.info()?.img; return img ? this.bggData.imageUrl(img) : ''; });
   coverOpen = signal(false);
+  /** Full-size cover: 'loading' (small one showing), 'ready' (sharp one in), 'failed' (offline / server down). */
+  coverState = signal<'loading' | 'ready' | 'failed'>('loading');
+  softFailed = signal(false);
+  /** The small cover stays under the sharp one while it fades in, then goes. */
+  softGone = signal(false);
+  private coverOpenedAt = 0;
+  private resetCover = effect(() => {
+    if (!this.coverOpen()) return;
+    void this.game();
+    untracked(() => {
+      // The pop-up already downloaded this same sharp picture (hdReady): show it at once, no small one first.
+      const have = this.hdReady() && this.hdUrl() === this.coverUrl();
+      this.coverState.set(have ? 'ready' : 'loading'); this.softFailed.set(false); this.softGone.set(have);
+      this.coverOpenedAt = performance.now();
+    });
+  });
+  /**
+   * The sharp cover arrived: it takes the small one's place. Already on the phone (shows within
+   * 80 ms): just swap. Otherwise it fades in over 250 ms and the frame eases from the square to the
+   * cover's shape, so nothing jumps.
+   */
+  coverLoaded(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    const wrap = img.parentElement;
+    const from = wrap?.getBoundingClientRect().height ?? 0;
+    const quick = performance.now() - this.coverOpenedAt < 80;
+    this.coverState.set('ready');
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (quick || !wrap || !img.animate) { this.softGone.set(true); return; }
+    setTimeout(() => this.softGone.set(true), 300);
+    afterNextRender(() => {
+      img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? 150 : 250, easing: 'ease-out' });
+      const to = wrap.getBoundingClientRect().height;
+      if (!reduce && Math.abs(to - from) > 2) {
+        wrap.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 250, easing: 'cubic-bezier(.22, .9, .3, 1)' });
+      }
+    }, { injector: this.injector });
+  }
 
   /**
    * The pop-up's cover in full resolution. Tabletop.Events only has a 100×100 picture, soft on a
