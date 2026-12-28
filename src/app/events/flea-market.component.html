@@ -141,7 +141,8 @@
       </div>
     }
     @if ((results()?.length || 0) > shown()) {
-      <div class="fm-more" (blInView)="more()"><button type="button" class="bl-btn" (click)="more()">Show more</button></div>
+      <!-- The next 40 listings are drawn about a screen and a half before the end (2026-12-28). -->
+      <div class="fm-more" (blInView)="more()" blInViewMargin="1200px"><button type="button" class="bl-btn" (click)="more()">Show more</button></div>
     }
     <p class="fm-credit">Listings from BoardGameGeek's Virtual Flea Market list. Buying happens on BGG.</p>
   }

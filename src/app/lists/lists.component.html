@@ -154,7 +154,7 @@
                 Box art first: at the shelf you're scanning for the box, so the picture is what you
                 match against. The shelf badge stays big on the right: which shelf, then which box.
               -->
-              <app-thumb [src]="row.item?.bgg_icon_uri || row.game.photo" [name]="row.game.name || ''" [style.opacity]="e.out ? 0.6 : 1" />
+              <app-thumb [src]="row.item?.bgg_icon_uri || row.game.photo || row.savedItem?.bgg_icon_uri" [name]="row.game.name || ''" [style.opacity]="e.out ? 0.6 : 1" />
               <!--
                 The same lines as every list: 1 name · 2 status · 3 players, time, rating, weight · 4 tags.
                 The shelf is the big badge on the right instead of on line 2: this list is used standing
@@ -193,8 +193,9 @@
                     }
                   </span>
                 }
-                @if (row.item) {
-                  <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" [split]="true" />
+                <!-- Facts show at once from the saved list (row.savedItem) while the live record loads (2026-12-28). -->
+                @if (row.item ?? row.savedItem; as facts) {
+                  <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="facts.bgg_id" [split]="true" />
                 }
                 <!-- For sale at the flea market (only while one is current): its own line, same 5 pt gap as the others. -->
                 @if (fleaFor(row); as f) {
@@ -214,7 +215,7 @@
               <div class="bl-row-side">
                 <!-- No pin in the badge: the column is labeled once, in the section header. Screen readers
                      still hear "Shelf" on each one (visually hidden). -->
-                @if (row.item) {
+                @if (row.item || row.savedItem) {
                   <span class="bl-shelf-badge" [class.out]="e.out" [class.mid]="row.shelfFit === 'mid'" [class.long]="row.shelfFit === 'long'" [class.two]="row.shelfFit === 'two'">
                     @if (row.badgeTop) {
                       <!-- NEW and the card racks are filed A–Z: short shelf name over the game's letter. -->

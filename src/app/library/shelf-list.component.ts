@@ -80,7 +80,8 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
         @if (row.letterStart) {
           <h3 class="bl-section shelf-letter" [attr.id]="'shelf-letter-' + row.letter">{{ row.letter }}</h3>
         }
-        <div class="bl-row bl-row-float" (blInView)="shelf.want(row.game.id)">
+        <!-- Status asked for ~8 rows before a row appears (800px, 2026-12-28; was 200px) so it's usually there when it scrolls in. -->
+        <div class="bl-row bl-row-float" (blInView)="shelf.want(row.game.id)" blInViewMargin="800px">
           <button type="button" class="bl-row-main" (click)="openGame(row.game)">
             <app-thumb [src]="row.game.thumb" [name]="row.game.name" />
             <span class="bl-row-text">
@@ -122,8 +123,9 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
         </div>
       }
       @if (visibleRows().length < filtered().length) {
-        <!-- Drawing more rows as this comes into view keeps long shelves fast on phones. -->
-        <div class="bl-more" (blInView)="showMore()">
+        <!-- Drawing more rows as this comes into view keeps long shelves fast on phones; 1200px (about a screen
+             and a half, 2026-12-28) draws them before the end is reached. -->
+        <div class="bl-more" (blInView)="showMore()" blInViewMargin="1200px">
           <button type="button" class="bl-btn outline" (click)="showMore()">Show more games</button>
         </div>
       }

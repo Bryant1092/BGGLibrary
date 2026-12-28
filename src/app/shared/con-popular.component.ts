@@ -136,7 +136,8 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
         <h2 class="bl-section">Most played this con{{ updatedText() ? ' · ' + updatedText() : '' }}</h2>
       }
       @for (r of rows(); track r.game.name) {
-        <div class="bl-row bl-row-float" (blInView)="want(r.game)">
+        <!-- Status asked for ~8 rows early (800px, 2026-12-28) so it's usually there when the row scrolls in. -->
+        <div class="bl-row bl-row-float" (blInView)="want(r.game)" blInViewMargin="800px">
           <button type="button" class="bl-row-main" (click)="openGame(r.game)">
             <app-thumb [src]="r.item?.bgg_icon_uri || r.game.thumb" [name]="r.game.name" />
             <span class="bl-row-text">

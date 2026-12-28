@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { catchError, filter, map, mergeMap, Observable, of, shareReplay, Subject, take, timeout } from 'rxjs';
+import { catchError, filter, map, Observable, of, shareReplay, take, timeout } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
 import { BggService } from './bgg.service';
 import { correctRow } from '../util/game-corrections';
@@ -35,6 +35,13 @@ export interface ShelfIndex {
 const FRESH_MS = 2 * 60_000;
 /** Status checks in flight at once: fast enough while scrolling, gentle on Tabletop.Events. */
 const PARALLEL = 4;
+/**
+ * Rows seen while scrolling that keep their place at the front of the line, at most. A fling past a
+ * long shelf used to line up every row it passed, so the rows on screen waited behind dozens already
+ * gone (2026-12-28). Past this, the longest-waiting move to the back (`passed`): still checked, in
+ * case they're still on screen (a tall iPad shows ~30 rows), but after everything newer.
+ */
+const SEEN_WAITING_MAX = 24;
 
 /**
  * "Browse a shelf" data.
@@ -64,7 +71,15 @@ export class ShelfService {
   readonly live = signal<Map<string, BggItem>>(new Map());
   private fetchedAt = new Map<string, number>();
   private pending = new Set<string>();
-  private queue = new Subject<string>();
+  /** Rows that came into view, newest first: what's on screen now is checked before what scrolled past. */
+  private seen: string[] = [];
+  /** Asked for all at once (wantAll: "Available now" over search results), checked in order after seen rows. */
+  private bulk: string[] = [];
+  /** Seen rows pushed back by newer ones (SEEN_WAITING_MAX), checked last, most recent first. */
+  private passed: string[] = [];
+  /** Rows seen in the current moment, added to `seen` together so they keep top-to-bottom order. */
+  private arriving: string[] = [];
+  private running = 0;
   private index$?: Observable<ShelfIndex | null>;
   private shelves = new Map<string, Observable<ShelfGame[] | null>>();
   private localSearch = inject(LocalSearchService);
@@ -73,19 +88,30 @@ export class ShelfService {
     filter(Boolean), take(1), map(() => this.localSearch.all()),
     timeout({ first: 10_000, with: () => of(null) }));
 
-  constructor() {
-    this.queue.pipe(
-      mergeMap(id => this.bgg.getBggGameInfo(id).pipe(
+  /** Starts checks while there's room (PARALLEL at once): rows on screen first, then bulk ones. */
+  private pump(): void {
+    while (this.running < PARALLEL) {
+      const id = this.seen.shift() ?? this.bulk.shift() ?? this.passed.shift();
+      if (!id) return;
+      this.running++;
+      this.bgg.getBggGameInfo(id).pipe(
         map(r => r?.result as BggItem | undefined),
         catchError(() => of(undefined)),
-        map(item => ({ id, item }))
-      ), PARALLEL)
-    ).subscribe(({ id, item }) => {
-      this.pending.delete(id);
-      if (!item?.id) return; // offline or failed: the row keeps "Checking…" and retries when seen again
-      this.fetchedAt.set(id, Date.now());
-      this.live.update(m => new Map(m).set(id, item));
-    });
+      ).subscribe(item => {
+        this.running--;
+        this.pending.delete(id);
+        // Offline or failed: the row keeps "Checking…" and retries when seen again.
+        if (item?.id) {
+          this.fetchedAt.set(id, Date.now());
+          this.live.update(m => new Map(m).set(id, item));
+        }
+        this.pump();
+      });
+    }
+  }
+
+  private needs(id: string): boolean {
+    return !this.pending.has(id) && Date.now() - (this.fetchedAt.get(id) || 0) >= FRESH_MS;
   }
 
   /** Which shelves exist (letters, NEW, racks, bins) and how many games each has. */
@@ -122,11 +148,39 @@ export class ShelfService {
     return games$;
   }
 
-  /** Asks for a game's live status (a row came into view). Skipped if fresh or already asked. */
+  /**
+   * Asks for a game's live status (a row came into view). Skipped if fresh or already asked. Rows
+   * arriving together (a screenful) join the front of the line as a group, top to bottom; a row
+   * seen again while still waiting moves back to the front.
+   */
   want(id: string): void {
-    if (this.pending.has(id) || Date.now() - (this.fetchedAt.get(id) || 0) < FRESH_MS) return;
+    if (this.arriving.includes(id)) return;
+    // Still waiting (seen earlier, or in a bulk request): move it up. Otherwise only if not
+    // fresh and not already being checked.
+    const waiting = [this.seen, this.bulk, this.passed].find(q => q.includes(id));
+    if (waiting) waiting.splice(waiting.indexOf(id), 1);
+    else if (!this.needs(id)) return;
     this.pending.add(id);
-    this.queue.next(id);
+    if (!this.arriving.length) queueMicrotask(() => this.flushArriving());
+    this.arriving.push(id);
+  }
+
+  private flushArriving(): void {
+    this.seen.unshift(...this.arriving);
+    this.arriving = [];
+    // Older sightings beyond the limit wait behind everything else, newest of them first.
+    this.passed.unshift(...this.seen.splice(SEEN_WAITING_MAX));
+    this.pump();
+  }
+
+  /** Asks for several games' status in this order, after any rows on screen (e.g. every search match for "Available now"). */
+  wantAll(ids: string[]): void {
+    for (const id of ids) {
+      if (!this.needs(id)) continue;
+      this.pending.add(id);
+      this.bulk.push(id);
+    }
+    this.pump();
   }
 }
 

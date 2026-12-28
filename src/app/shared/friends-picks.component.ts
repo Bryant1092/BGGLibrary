@@ -115,7 +115,8 @@ type Filter = 'all' | 'most' | 'any';
       <app-play-filters [(players)]="players" [(playTime)]="playTime" />
       <div class="rows-gap"></div>
       @for (p of shown(); track p.game.id) {
-        <div class="bl-row bl-row-float" (blInView)="wantCopies(p)">
+        <!-- Status asked for ~8 rows early (800px, 2026-12-28) so it's usually there when the row scrolls in. -->
+        <div class="bl-row bl-row-float" (blInView)="wantCopies(p)" blInViewMargin="800px">
           <!-- Tapping opens the same details sheet as Library / My Lists (players, BGG link, add to a list, who wants it). -->
           <button type="button" class="bl-row-main" (click)="open(p)">
             <app-thumb [src]="p.game.photo" [name]="p.game.name || ''" />

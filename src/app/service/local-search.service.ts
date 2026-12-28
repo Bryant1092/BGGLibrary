@@ -134,6 +134,17 @@ export class LocalSearchService {
    * one the list approved in its place (search.json "pics": not on the keep-the-library's-picture
    * list, scripts/build-shelf-index.mjs). For the pop-up's full-size cover.
    */
+  /**
+   * A saved game by its Tabletop.Events id, or undefined. My Lists fills players, time, shelf and
+   * cover from it while each game's live record loads (2026-12-28).
+   */
+  game(id: string): SearchGame | undefined {
+    if (!this.ready()) return undefined;
+    if (!this.gameById) this.gameById = new Map(this.games.map(g => [g.id, g]));
+    return this.gameById.get(id);
+  }
+  private gameById?: Map<string, SearchGame>;
+
   /** The saved cover link of a library game by its Tabletop.Events id (for CoverCacheService). */
   thumbFor(id: string): string | undefined {
     if (!this.ready()) return undefined;

@@ -42,7 +42,8 @@ const STATUS_ALL_MAX = 120;
   `,
   template: `
     @for (g of shown(); track g.id) {
-      <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === g.id" (blInView)="shelf.want(g.id)">
+      <!-- Status asked for ~8 rows early (800px, 2026-12-28) so it's usually there when the row scrolls in. -->
+      <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === g.id" (blInView)="shelf.want(g.id)" blInViewMargin="800px">
         <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === g.id ? 'true' : null" (click)="openGame(g)">
           <app-thumb [src]="g.thumb" [name]="g.name" />
           <span class="bl-row-text">
@@ -94,7 +95,8 @@ const STATUS_ALL_MAX = 120;
       }
     }
     @if (filtered().length > shown().length) {
-      <div class="more" (blInView)="showMore()"></div>
+      <!-- The next 40 rows are drawn about a screen and a half before the end (2026-12-28). -->
+      <div class="more" (blInView)="showMore()" blInViewMargin="1200px"></div>
     }
     @if (checkingCount(); as n) {
       <p class="bl-sheet-note note" role="status">Checking {{ n }} more {{ n === 1 ? 'game' : 'games' }}…</p>
@@ -227,7 +229,7 @@ export class LocalResultsComponent {
     // "Available now" / "Available first": ask for every match's status (up to 120).
     effect(() => {
       // The first 120 in the chosen order and filters (e.g. the 120 highest rated heavy games).
-      if (this.needsAllStatus()) this.ordered().slice(0, STATUS_ALL_MAX).forEach(g => this.shelf.want(g.id));
+      if (this.needsAllStatus()) this.shelf.wantAll(this.ordered().slice(0, STATUS_ALL_MAX).map(g => g.id));
     });
   }
 

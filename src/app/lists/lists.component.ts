@@ -38,6 +38,8 @@ import { dueInfo, shortDuration } from '../util/library-time';
 import { checkedInText, fitsPlayers, fitsPlayTime, minutesText, PLAY_TIME_CHOICES, PlayTimeChoice, playersFilterText, playersText, shelfKey, shelfLetterOf, shelfText, statusText } from '../util/game-format';
 import { PlayFiltersComponent } from '../shared/play-filters.component';
 import { GameDetailsCache } from '../service/game-details-cache';
+import { LocalSearchService } from '../service/local-search.service';
+import { itemFromSaved } from '../util/saved-game';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
 import { RowFactsComponent } from '../shared/row-facts.component';
@@ -55,6 +57,8 @@ type ListSheet = 'lists' | 'rate' | 'details' | 'actions' | 'create' | 'rename' 
 interface ListRow {
   game: Game;
   item?: BggItem;
+  /** The game from the phone's saved list while `item` (live) loads: facts and shelf only, never Available / Out. */
+  savedItem?: BggItem;
   failed: boolean;
   shelf: string;
   /** Badge text size by length: 'short' (1–2), 'mid' (NEW), 'long' (CARD RACK…). */
@@ -169,6 +173,7 @@ export class ListsComponent implements OnInit, OnDestroy {
   private resetSale = effect(() => { if (this.filter() === 'sale' && !this.filterCounts().sale) untracked(() => this.filter.set('all')); });
   /** Shared with Friends' picks (service/game-details-cache.ts). */
   private cache = inject(GameDetailsCache);
+  private localSearch = inject(LocalSearchService);
   private recent = inject(RecentService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -337,17 +342,23 @@ export class ListsComponent implements OnInit, OnDestroy {
     return (this.games() || []).map(game => {
       const reaction = reactions.get(game.id!) || {};
       const item = details.get(game.id!);
-      const shelf = item ? shelfText(item) : '';
+      // Until the live record arrives, players, time, shelf and cover come from the phone's saved
+      // list (2026-12-28: rows used to show only the name and "Checking…" for the first second or
+      // two). Only Available / Out waits for Tabletop.Events.
+      const saved = item ? undefined : this.localSearch.game(game.id!);
+      const savedItem = saved && itemFromSaved(saved);
+      const facts = item ?? savedItem;
+      const shelf = facts ? shelfText(facts) : '';
       return {
-        game, item, failed: failed.has(game.id!), shelf, shelfFit: LETTERED_SHELVES[shelf.toUpperCase()] ? 'two' : shelf.length <= 2 ? 'short' : shelf.length === 3 ? 'mid' : 'long', badgeShelf: shelfBadgeText(shelf),
+        game, item, savedItem, failed: failed.has(game.id!), shelf, shelfFit: LETTERED_SHELVES[shelf.toUpperCase()] ? 'two' : shelf.length <= 2 ? 'short' : shelf.length === 3 ? 'mid' : 'long', badgeShelf: shelfBadgeText(shelf),
         badgeTop: LETTERED_SHELVES[shelf.toUpperCase()] ?? '', badgeLetter: LETTERED_SHELVES[shelf.toUpperCase()] ? shelfLetterOf(game.name || '') : '',
         liked: reaction.liked ?? null, buy: !!reaction.buy,
         checkedIn: item ? checkedInText(item, now) : '',
         status: item ? statusText(item, now) : '',
         /** Also on the Hot Games tables (tag on the row). */
         hot: isHotGame(game.name || '', now),
-        players: item ? playersText(item) : '',
-        minutes: item ? minutesText(item) : '',
+        players: facts ? playersText(facts) : '',
+        minutes: facts ? minutesText(facts) : '',
         // Sort key for "Checked out": soonest due first; stale checkouts (likely
         // never checked back in) go last since they say nothing about when it's back.
         dueAt: (() => {
@@ -676,9 +687,13 @@ export class ListsComponent implements OnInit, OnDestroy {
     if (force) {
       this.failedIds.set(new Set());
     }
+    // In the order they're on screen (2026-12-28), so the top of the list fills in first; games
+    // not shown (collapsed Played) go last.
+    const order = new Map(this.visibleIds().map((id, i) => [id, i]));
     const ids = (this.games() || [])
       .map(g => g.id!)
-      .filter(id => !!id && !this.pendingIds.has(id) && (force || !this.cache.isFresh(id)));
+      .filter(id => !!id && !this.pendingIds.has(id) && (force || !this.cache.isFresh(id)))
+      .sort((a, b) => (order.get(a) ?? 1e9) - (order.get(b) ?? 1e9));
     if (!ids.length) {
       return;
     }
