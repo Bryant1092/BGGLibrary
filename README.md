@@ -439,8 +439,20 @@ filters and sorts; `details/0–31.json` load when a game is opened). Phones nev
   - Checked Dec 27 (production build, fake covers, BGG's server blocked): online, all 12 rows on
     screen used the copies; after going offline and reopening, the same 12 showed (before: 12
     letters); "Save all covers" saved 8,387 of 8,387 in ~30 s on a fast local connection.
-  - [ ] After the first real deploy: check the step's log (count, MB, failures) and the Account
-    size; then on iPhone and iPad: open once online, then Airplane Mode → covers still show.
+  - **New games and changed covers:** covers reach the site when the shelf lists are refreshed
+    (Actions → BGG ratings, which starts a deploy); only covers not in the Actions cache are
+    downloaded (cache key = the game list's hash, so one 75 MB cache entry per list change, not per
+    deploy). On the phone: covers are saved by picture number, so a changed cover is a new file;
+    each start counts saved vs. the library and deletes covers no longer in it. If you chose "Save
+    all covers", the new games' covers are saved by themselves next time the app opens with a
+    signal; the button only ever downloads what's missing ("Save 12 new covers (about 1 MB)" after a
+    stop). Games added to the library *between* shelf refreshes aren't in the list yet, so they use
+    BGG's server (fine online, letter offline) until the next refresh.
+  - First real deploy (Dec 27): 8,387 covers, 74.2 MB, 0 failed, 53 s. Checked again after the
+    change above (production build, fake covers): Save all → 8,387 of 8,387; then 5 covers taken
+    off the phone (as if 5 new games) and 1 that's no longer in the library added; reopening saved
+    the 5 by themselves and deleted the old one (8,387 again).
+  - [ ] On iPhone and iPad: open once online, then Airplane Mode → covers still show; try Save all on Wi-Fi.
 
 ## Deploying
 

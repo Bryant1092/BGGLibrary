@@ -174,7 +174,8 @@ import { currentOrNextConvention } from '../util/library-time';
               <span><strong>Game covers offline</strong>
                 <small>
                   @if (covers.saved() !== null) { {{ fmt(covers.saved()!) }} of {{ fmt(covers.info()!.count) }} saved on this {{ device }}. }
-                  Covers of games on your lists, Buy list and alerts, and ones you've looked at, save by themselves.
+                  @if (covers.wantsAll()) { New games' covers save by themselves too. }
+                  @else { Covers of games on your lists, Buy list and alerts, and ones you've looked at, save by themselves. }
                 </small></span>
             </div>
             @if (covers.savingAll()) {
@@ -183,9 +184,14 @@ import { currentOrNextConvention } from '../util/library-time';
                 <small>Saving {{ fmt(covers.progress().done) }} of {{ fmt(covers.progress().total) }}…</small>
                 <button type="button" class="bl-link-btn" (click)="covers.stop()">Stop</button>
               </div>
-            } @else if ((covers.saved() ?? 0) < covers.info()!.count) {
-              <button type="button" class="bl-btn secondary" (click)="saveAllCovers()">Save all covers (about {{ coversMb() }} MB)</button>
-              <small class="covers-note">Every library game, so even ones you haven't looked at show offline. Best on Wi-Fi; you can stop anytime.</small>
+            } @else if ((covers.missing() ?? 0) > 0) {
+              @if (covers.wantsAll()) {
+                <!-- Chose "Save all" before: only the covers of games added since (or left when stopped). -->
+                <button type="button" class="bl-btn secondary" (click)="saveAllCovers()">Save {{ fmt(covers.missing()!) }} new {{ covers.missing() === 1 ? 'cover' : 'covers' }} (about {{ missingMb() }} MB)</button>
+              } @else {
+                <button type="button" class="bl-btn secondary" (click)="saveAllCovers()">Save all covers (about {{ missingMb() }} MB)</button>
+                <small class="covers-note">Every library game, so even ones you haven't looked at show offline. Best on Wi-Fi; you can stop anytime. Covers of games added later save by themselves.</small>
+              }
             }
             @if ((covers.saved() ?? 0) > 0 && !covers.savingAll()) {
               <button type="button" class="bl-link-btn covers-clear" (click)="covers.clear()">Remove saved covers</button>
@@ -290,8 +296,12 @@ export class AccountComponent implements OnInit {
   private toast = inject(ToastService);
   readonly device = /iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? 'iPad' : 'phone';
   readonly fmt = (n: number) => n.toLocaleString('en-US');
-  /** Size of all the covers, from thumbs/info.json, rounded up to the next 5 MB. */
-  readonly coversMb = () => Math.max(5, Math.ceil((this.covers.info()?.bytes || 0) / 1e6 / 5) * 5);
+  /** Size of the covers still to save (thumbs/info.json's average × how many), rounded up: to 5 MB when big, to 1 MB when small. */
+  readonly missingMb = () => {
+    const info = this.covers.info(), n = this.covers.missing() ?? 0;
+    const mb = info?.count ? info.bytes / info.count * n / 1e6 : 0;
+    return mb > 10 ? Math.ceil(mb / 5) * 5 : Math.max(1, Math.ceil(mb));
+  };
   saveAllCovers(): void {
     void this.covers.saveAll().then(() => {
       const c = this.covers;

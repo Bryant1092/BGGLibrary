@@ -4,6 +4,8 @@ import { LocalSearchService, picOf } from './local-search.service';
 /** The service worker's cache for covers (public/bl-sw.js). */
 export const COVERS_CACHE = 'bl-covers';
 const INFO_KEY = 'bgglibrary.covers.info';
+/** Set by "Save all covers": new library games' covers are then saved by themselves too. */
+const ALL_KEY = 'bgglibrary.covers.all';
 
 /**
  * Covers that show offline (Dec 27, 2026; owner's choice "A with B as an extra button").
@@ -26,8 +28,12 @@ export class CoverCacheService {
 
   /** thumbs/info.json: how many covers the site has and their size. Null until it loads (or if there are none). */
   readonly info = signal<{ count: number; bytes: number } | null>(null);
-  /** Covers saved on this phone (cache "bl-covers"); null until counted. */
+  /** Library covers saved on this phone (cache "bl-covers"); null until counted. */
   readonly saved = signal<number | null>(null);
+  /** Library covers not saved yet (after new games were added, this is just the new ones). */
+  readonly missing = signal<number | null>(null);
+  /** The person chose "Save all covers" on this phone. */
+  readonly wantsAll = signal(readFlag(ALL_KEY));
   /** "Save all covers": running, and how far. */
   readonly savingAll = signal(false);
   readonly progress = signal({ done: 0, total: 0 });
@@ -41,7 +47,13 @@ export class CoverCacheService {
   private pending: (string | null | undefined)[] = [];
   private flushPending = effect(() => {
     if (!this.info() || !this.localSearch.ready()) return;
-    untracked(() => { const p = this.pending; this.pending = []; if (p.length) this.keep(p); });
+    untracked(() => {
+      const p = this.pending; this.pending = []; if (p.length) this.keep(p);
+      void this.count().then(() => {
+        // Chose "Save all" before: covers of games added since then are saved quietly (a few at a time).
+        if (this.wantsAll() && (this.missing() ?? 0) > 0 && navigator.onLine) void this.saveAll();
+      });
+    });
   });
 
   constructor() {
@@ -84,11 +96,13 @@ export class CoverCacheService {
   /** B: every library cover. */
   async saveAll(): Promise<void> {
     if (this.savingAll() || !this.available()) return;
-    const all = [...new Set(this.localSearch.all().map(g => this.local(g.thumb)).filter((u): u is string => !!u))];
+    const all = this.libraryCovers();
     const cache = await caches.open(COVERS_CACHE);
     const have = new Set((await cache.keys()).map(r => keyOf(r.url)));
     const todo = all.filter(u => !have.has(keyOf(u)));
     this.stopAll = false;
+    this.wantsAll.set(true);
+    try { localStorage.setItem(ALL_KEY, '1'); } catch { /* fine */ }
     this.savingAll.set(true);
     this.progress.set({ done: all.length - todo.length, total: all.length });
     let i = 0;
@@ -113,11 +127,37 @@ export class CoverCacheService {
     this.stop();
     try { await caches.delete(COVERS_CACHE); } catch { /* fine */ }
     this.queued.clear();
+    this.wantsAll.set(false);
+    try { localStorage.removeItem(ALL_KEY); } catch { /* fine */ }
     this.saved.set(0);
+    this.missing.set(this.libraryCovers().length || null);
   }
 
+  /**
+   * Counts saved and missing library covers, and deletes saved covers no longer in the library
+   * (a game removed, or a new picture: the file name has the picture's number, so a changed cover
+   * is a new file and the old one goes).
+   */
   async count(): Promise<void> {
-    try { this.saved.set((await (await caches.open(COVERS_CACHE)).keys()).length); } catch { this.saved.set(null); }
+    try {
+      const cache = await caches.open(COVERS_CACHE);
+      const keys = await cache.keys();
+      const all = this.libraryCovers();
+      if (!all.length) { this.saved.set(keys.length); return; }
+      const wanted = new Set(all.map(keyOf));
+      let saved = 0;
+      for (const r of keys) {
+        if (wanted.has(keyOf(r.url))) saved++;
+        else await cache.delete(r);
+      }
+      this.saved.set(saved);
+      this.missing.set(Math.max(0, wanted.size - saved));
+    } catch { this.saved.set(null); }
+  }
+
+  /** The app's copy of every library game's cover. */
+  private libraryCovers(): string[] {
+    return [...new Set(this.localSearch.all().map(g => this.local(g.thumb)).filter((u): u is string => !!u))];
   }
 
   /** Three at a time, only with a signal; the rest wait for the next keep(). */
@@ -145,6 +185,10 @@ export class CoverCacheService {
       if (res.ok) await cache.put(keyOf(url), res);
     } catch { /* offline or not on the site: skipped */ }
   }
+}
+
+function readFlag(key: string): boolean {
+  try { return typeof localStorage !== 'undefined' && localStorage.getItem(key) === '1'; } catch { return false; }
 }
 
 function keyOf(url: string): string {

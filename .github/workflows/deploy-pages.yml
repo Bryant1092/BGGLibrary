@@ -99,7 +99,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .thumbs-cache
-          key: thumbs-v1-${{ github.run_id }}
+          # A new cache entry only when the game list changes (not one 75 MB copy per deploy).
+          key: thumbs-v1-${{ hashFiles('public/shelves/search.json') }}
           restore-keys: thumbs-v1-
       - name: Covers for offline use
         continue-on-error: true
