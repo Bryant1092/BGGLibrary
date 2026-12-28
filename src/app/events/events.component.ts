@@ -41,7 +41,7 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 type EventsView = 'schedule' | 'exhibitors' | 'info';
-/** Exhibitors view: exhibitors, playtest prototypes, or the Virtual Flea Market (2026-12-16). */
+/** The Shop tab (was "Exhibitors" until 2026-12-28): exhibitors, playtest prototypes, or the Virtual Flea Market. */
 type ExhibitorMode = 'exhibitors' | 'playtest' | 'flea';
 
 /** Prototype stages in plain words (Tabletop.Events says "final_testing", "middling"…). */
@@ -149,7 +149,7 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
   selected = signal<ConEvent | null>(null);
   /** Schedule, the exhibitor list, or Info (BGG's news posts and con guide); all from Tabletop.Events. */
   view = signal<EventsView>(pageState.view);
-  /** The Exhibitors view also lists the HomeGrown playtest prototypes. */
+  /** The Shop tab also lists the HomeGrown playtest prototypes. */
   exhibitorMode = signal(pageState.exhibitorMode);
   exhibitorQuery = signal(pageState.exhibitorQuery);
   selectedExhibitor = signal<Exhibitor | null>(null);

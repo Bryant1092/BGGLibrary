@@ -38,7 +38,7 @@ function whenPageFree(fn: () => void, waited = 0): void {
 }
 
 /**
- * The BGG.CON Virtual Flea Market (Events → Exhibitors → Flea market; built 2026-12-16 from the
+ * The BGG.CON Virtual Flea Market (Events → Shop → Flea market; built 2026-12-16 from the
  * owner-approved mockups). Rows follow the Library row (layout A): name; a price pill where
  * "Available" goes and the condition where the shelf goes; a grey facts line; tags. So both lists
  * read the same way and use the same type sizes (16 / 13 / 14 pt).

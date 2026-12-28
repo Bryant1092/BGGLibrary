@@ -3,10 +3,12 @@
     <div class="bl-title-row">
       <img src="icons/icon-72x72.png" alt="" width="30" height="30">
       <h1 class="visually-hidden">Events</h1>
-      <!-- Schedule, exhibitors and BGG's news/guide share the tab; all come from Tabletop.Events. -->
+      <!-- Schedule, Shop (exhibitors, playtest prototypes, flea market) and BGG's news/guide share the tab.
+           "Shop" since 2026-12-28 (was "Exhibitors", which was also the first choice inside it, so the
+           tab read as only the vendor list and hid Playtest and the Flea market). -->
       <div class="view-switch" role="tablist" aria-label="Events view">
         <button type="button" role="tab" [attr.aria-selected]="view() === 'schedule'" [class.on]="view() === 'schedule'" (click)="setView('schedule')">Schedule</button>
-        <button type="button" role="tab" [attr.aria-selected]="view() === 'exhibitors'" [class.on]="view() === 'exhibitors'" (click)="setView('exhibitors')">Exhibitors</button>
+        <button type="button" role="tab" [attr.aria-selected]="view() === 'exhibitors'" [class.on]="view() === 'exhibitors'" (click)="setView('exhibitors')">Shop</button>
         <button type="button" role="tab" [attr.aria-selected]="view() === 'info'" [class.on]="view() === 'info'" (click)="setView('info')"
                 [attr.aria-label]="info.unreadCount() ? 'Info, ' + info.unreadCount() + ' unread' : null">
           Info @if (info.unreadCount()) { <span class="tab-count" aria-hidden="true">{{ info.unreadCount() > 9 ? '9+' : info.unreadCount() }}</span> }
