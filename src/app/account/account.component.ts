@@ -49,7 +49,8 @@ import { currentOrNextConvention } from '../util/library-time';
     .install li { display: flex; gap: 10px; align-items: center; }
     .step { width: 26px; height: 26px; border-radius: 13px; background: var(--bl-accent); color: var(--bl-on-accent); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex: none; }
     .why { font-size: 13px; line-height: 18px; }
-      border: 0; background: var(--bl-field); color: inherit; font: inherit; text-align: left; }
+    /* 2026-12-28: a leftover second line of the removed .install-row rule sat here and made the
+       browser drop this .alerts rule, so the alerts switch showed as a plain grey button. */
     .alerts { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; padding: 0; text-align: left; color: inherit; font: inherit; }
     .alerts > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 3px; }
     .alerts strong { font-size: 16px; }

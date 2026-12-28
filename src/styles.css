@@ -386,6 +386,10 @@ body {
 .bl-row-open { position: absolute; inset: 0; z-index: 0; padding: 0; border: 0; background: transparent; -webkit-tap-highlight-color: transparent; }
 .bl-row-open:focus-visible { outline: 2px solid var(--bl-accent-text); outline-offset: -2px; }
 .bl-row-open:disabled { cursor: default; }
+/* The cover lets taps through to that button. A checked-out game's cover is faded (opacity), which
+   lifts it above the button, so tapping it did nothing (found in the new-user walkthrough,
+   2026-12-28): exactly the game you'd tap to see when it's due back. */
+.bl-row-open ~ app-thumb, .bl-row-open ~ * app-thumb { pointer-events: none; }
 .bl-row-float .bl-row-rate, .bl-notify { position: relative; z-index: 1; }
 /* "Notify" (the bell, moved next to "Out …"): 28 pt tall, with an invisible margin that makes the
    tap area 44 pt, Apple's minimum. */
