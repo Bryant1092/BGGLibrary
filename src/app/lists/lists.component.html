@@ -328,9 +328,9 @@
 <!-- iPad list-and-details layout (util/two-pane.ts): the chosen game's details beside the list. -->
 @if (split()) {
   @if (paneOpen() && selectedGame(); as selected) {
-    <app-game-sheet [docked]="true" [game]="selected.item" [now]="now()" [listName]="selectedList()?.name" [inList]="true" [busy]="busy()"
+    <app-game-sheet [docked]="true" [game]="selected.item" [now]="now()" [listName]="selectedList()?.name" [inList]="selectedInList()" [busy]="busy()"
                     [watched]="watch.isWatched(selected.item.id)" (watchToggle)="toggleWatchItem(selected.item)"
-                    (listToggle)="removeSelected()" (closed)="paneOpen.set(false)">
+                    (listToggle)="toggleSelected()" (closed)="paneOpen.set(false)">
       <app-rating-controls [game]="selected.game" />
     </app-game-sheet>
   } @else {
@@ -358,9 +358,9 @@
   }
   @case ('details') {
     @if (selectedGame(); as selected) {
-      <app-game-sheet [game]="selected.item" [now]="now()" [listName]="selectedList()?.name" [inList]="true" [busy]="busy()"
+      <app-game-sheet [game]="selected.item" [now]="now()" [listName]="selectedList()?.name" [inList]="selectedInList()" [busy]="busy()"
                       [watched]="watch.isWatched(selected.item.id)" (watchToggle)="toggleWatchItem(selected.item)"
-                      (listToggle)="removeSelected()" (closed)="sheet.set(null)">
+                      (listToggle)="toggleSelected()" (closed)="sheet.set(null)">
         <app-rating-controls [game]="selected.game" />
       </app-game-sheet>
     }

@@ -2,7 +2,7 @@ import { GameLookup } from '../service/game-lookup.service';
 import { NetworkHealth } from '../service/network-health';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, model, OnInit, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, mergeMap, of, Subject } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
 import { Game } from '../model/game.model';
@@ -216,6 +216,11 @@ export class FriendsPicksComponent implements OnInit {
   private bgg = inject(BggService);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
+  /** More like this in this pop-up opens the next game in My Lists' own pop-up (?game=): close this one. */
+  private closeOnOtherGame = inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
+    const id = p.get('game');
+    if (id && this.sheet() === 'details') this.close();
+  });
   private lookup = inject(GameLookup);
   private gameService = inject(GameService);
   private userService = inject(UserService);

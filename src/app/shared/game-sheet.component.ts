@@ -955,7 +955,9 @@ export class GameSheetComponent {
     this.coverOpen.set(false);
     const g = { id };
     const here = this.router.url.split('?')[0];
-    if (here.startsWith('/library/home') || here.startsWith('/alerts')) {
+    // Pages that open ?game= in place: stay there (My Lists added Dec 27, 2026: More like this from
+    // a list game used to switch the page behind the pop-up to the Library).
+    if (here.startsWith('/library/home') || here.startsWith('/alerts') || here.startsWith('/library/user')) {
       this.router.navigate([], { queryParams: { game: g.id }, queryParamsHandling: 'merge' });
     } else {
       this.router.navigate(['/library/home'], { queryParams: { game: g.id } });

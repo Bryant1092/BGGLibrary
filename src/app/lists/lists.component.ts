@@ -3,7 +3,8 @@ import { pageScrollTo, pageScrollTop, scrolledPast, scrollToTop } from '../util/
 import { twoPane } from '../util/two-pane';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { GameLookup } from '../service/game-lookup.service';
 import { BehaviorSubject, catchError, EMPTY, finalize, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
 import { Game } from '../model/game.model';
@@ -167,6 +168,14 @@ export class ListsComponent implements OnInit, OnDestroy {
   /** Shared with Friends' picks (service/game-details-cache.ts). */
   private cache = inject(GameDetailsCache);
   private recent = inject(RecentService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private lookup = inject(GameLookup);
+  /** The game in the pop-up is on the open list (a More like this game may not be). */
+  readonly selectedInList = computed(() => {
+    const id = this.selectedGame()?.game.id;
+    return !!id && (this.games() || []).some(g => g.id === id);
+  });
   friends = inject(FriendsService);
   private reactions = inject(ReactionsService);
   install = inject(InstallService);
@@ -480,6 +489,7 @@ export class ListsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.flea.loadIfInSeason(); // only loads while a flea market is current
+    this.openGameFromLink();
     // The header is in this component's own template, so it exists once the first render is done.
     setTimeout(() => this.watchHeaderHeight());
     document.addEventListener('visibilitychange', this.retryFailed);
@@ -818,6 +828,42 @@ export class ListsComponent implements OnInit, OnDestroy {
   }
 
   /** Details sheet button on this page always removes, with Undo. */
+  /**
+   * ?game=<id> on My Lists: More like this (and Back) in a game's pop-up open the next game right
+   * here, so the page behind stays My Lists (owner, Dec 27, 2026: it used to switch to the Library).
+   * A game that's on the list opens as its row would; any other game opens with "Add to <list>".
+   */
+  private openGameFromLink(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = params.get('game');
+      if (!id) return;
+      this.router.navigate([], { queryParams: { game: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      this.lookup.get(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(found => {
+        if (!found) { this.toast.error("Couldn't open that game. It opens once you have a signal again."); return; }
+        const onList = (this.games() || []).find(g => g.id === found.id);
+        this.recent.add(found);
+        this.selectedGame.set({ game: onList ?? { bgg_id: found.bgg_id, name: found.name, photo: found.bgg_icon_uri, id: found.id }, item: found });
+        if (this.split()) this.paneOpen.set(true); else this.sheet.set('details');
+      });
+    });
+  }
+
+  /** The pop-up's main button: Remove for a game on the list, Add for one opened from More like this. */
+  toggleSelected(): void {
+    if (this.selectedInList()) { this.removeSelected(); return; }
+    const list = this.selectedList(), selected = this.selectedGame();
+    if (!list || !selected || this.busy()) return;
+    this.busy.set(true);
+    animateListChange(this.appRef, () => this.gameService.addGameToList(list.id, selected.game)).then(() => {
+      this.toast.show({
+        text: `Added ${selected.game.name} to ${list.name}`, actionLabel: 'Undo',
+        action: () => animateListChange(this.appRef, () => this.gameService.removeGamefromList(list.id, { id: selected.game.id }))
+          .catch(() => this.toast.error("Couldn't undo. Remove it from the list instead.")),
+      });
+    }).catch(() => this.toast.error(navigator.onLine ? "Couldn't add the game. Try again." : "You're offline. Adding games needs a connection."))
+      .finally(() => this.busy.set(false));
+  }
+
   removeSelected(): void {
     const list = this.selectedList();
     const selected = this.selectedGame();
