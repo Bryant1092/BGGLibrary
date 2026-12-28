@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { CoverCacheService } from '../service/cover-cache.service';
 import { LocalSearchService } from '../service/local-search.service';
 
@@ -25,7 +25,7 @@ import { LocalSearchService } from '../service/local-search.service';
       <!-- A picture already shown in this visit: drawn at once (no lazy wait, no async decode). -->
       <img [src]="shown()" alt="" [width]="size()" [height]="size()" [style.border-radius.px]="radius()"
            [attr.loading]="lazy() && !warm() ? 'lazy' : null" [attr.decoding]="warm() ? 'sync' : 'async'"
-           (load)="covers.markShown(shown())" (error)="onError()">
+           (load)="loaded(); covers.markShown(shown())" (error)="onError()">
     } @else {
       <span class="fallback" aria-hidden="true" [style.width.px]="size()" [style.height.px]="size()"
             [style.border-radius.px]="radius()" [style.font-size.px]="size() * 0.42">{{ initial() }}</span>
@@ -55,6 +55,18 @@ export class ThumbComponent {
    * on the phone so it shows offline; then BGG's server; then the link we were given; then the letter.
    */
   shown = computed(() => (!this.localFailed() && this.covers.local(this.sharp())) || this.sharp());
+  /**
+   * Safety net (Dec 27, owner: covers stuck blank on iPhone): the saved copy still not drawn after
+   * 2.5 s with a signal → BGG's server instead, so a slow phone cache never leaves a row blank.
+   */
+  private slowTimer = effect(onCleanup => {
+    const url = this.shown();
+    if (!url || this.localFailed() || !url.includes('/thumbs/')) return;
+    const t = setTimeout(() => { if (!this.isLoaded && navigator.onLine) this.localFailed.set(true); }, 2500);
+    onCleanup(() => clearTimeout(t));
+  });
+  private isLoaded = false;
+  loaded(): void { this.isLoaded = true; }
   onError(): void {
     if (!this.localFailed() && this.shown() !== this.sharp()) this.localFailed.set(true);
     else if (!this.sharpFailed() && this.shown() !== this.src()) this.sharpFailed.set(true);

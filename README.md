@@ -460,6 +460,18 @@ filters and sorts; `details/0–31.json` load when a game is opened). Phones nev
     no async decode), and the first 10 rows of each list load right away. Checked in Chrome with
     the CPU slowed 6×: before, both draws had a blank frame for every row; after, covers were on
     the first frame of both.
+  - **Fixed Dec 27, late (owner's iPhone screenshot: every cover blank on a fresh open after
+    Save all):** couldn't run Safari here, so fixed the likely causes: (1) all 8,387 covers were in
+    one cache, and Safari reads a cache's whole list when it opens it; they're now split into 64
+    caches by picture number (`coversCacheFor`, same split in `bl-sw.js`), ~130 each; covers in the
+    old single cache are moved once in the background, no download, and the service worker looks
+    in the old one until then; (2) the app counted every saved cover (`cache.keys()`, which Safari
+    is known to be slow with) on every start: now only when the Account card is open, or when the
+    library changed and "Save all" was chosen; background saving waits 6 s after opening;
+    (3) the service worker opened the cache for every picture: now once per cache; (4) safety net:
+    a saved copy not drawn after 2.5 s with a signal switches to BGG's server, so a row is never
+    left blank. Checked in Chrome: an old single cache of 8,387 moved into 64 (8,387 after), covers
+    showed offline during the move, Account counted 8,387.
   - [ ] On iPhone and iPad: open once online, then Airplane Mode → covers still show; try Save all on Wi-Fi.
 
 ## Deploying

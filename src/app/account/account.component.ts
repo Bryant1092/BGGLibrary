@@ -302,6 +302,7 @@ export class AccountComponent implements OnInit {
     const mb = info?.count ? info.bytes / info.count * n / 1e6 : 0;
     return mb > 10 ? Math.ceil(mb / 5) * 5 : Math.max(1, Math.ceil(mb));
   };
+  private countCovers = setTimeout(() => this.covers.refreshCount(), 800);
   saveAllCovers(): void {
     void this.covers.saveAll().then(() => {
       const c = this.covers;

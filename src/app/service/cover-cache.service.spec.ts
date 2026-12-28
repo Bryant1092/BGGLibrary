@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { CoverCacheService } from './cover-cache.service';
+import { CoverCacheService, coversCacheFor } from './cover-cache.service';
 
 describe('CoverCacheService.local', () => {
   let svc: CoverCacheService;
@@ -23,5 +23,10 @@ describe('CoverCacheService.local', () => {
     expect(svc.local('https://cf.geekdo-images.com/abc__original/img/x=/0x0/pic123.jpg')).toBeNull();
     expect(svc.local('https://tabletop.events/some/pic55.jpg')).toBeNull();
     expect(svc.local(null)).toBeNull();
+  });
+
+  it('splits covers into 64 caches by picture number, the same way as the service worker', () => {
+    expect(coversCacheFor('https://x/thumbs/pic123.png')).toBe('bl-covers-59');
+    expect(coversCacheFor('https://x/thumbs/pic64.jpg?ngsw-bypass=1')).toBe('bl-covers-0');
   });
 });
