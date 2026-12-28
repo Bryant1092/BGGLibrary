@@ -17,6 +17,7 @@ import { EventRemindersService, REMINDER_CHOICES } from '../service/event-remind
 import { UserService } from '../service/user.service';
 import { OfflineReadyService } from '../service/offline-ready.service';
 import { CoverCacheService } from '../service/cover-cache.service';
+import { ChangedDirective } from '../shared/changed.directive';
 import { ToastService } from '../service/toast.service';
 import { AppUpdateService } from '../service/app-update.service';
 import { currentOrNextConvention } from '../util/library-time';
@@ -29,7 +30,7 @@ import { currentOrNextConvention } from '../util/library-time';
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [RouterLink, FriendsCardComponent, InstallStepsComponent, IconComponent, PrizeCardComponent, OfflineBarComponent],
+  imports: [RouterLink, FriendsCardComponent, InstallStepsComponent, IconComponent, PrizeCardComponent, OfflineBarComponent, ChangedDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .card { margin: 16px; padding: 16px; border-radius: 16px; background: var(--bl-field); display: flex; flex-direction: column; gap: 12px; }
@@ -73,6 +74,9 @@ import { currentOrNextConvention } from '../util/library-time';
     .offline .spin { color: var(--bl-muted); animation: bl-spin 1s linear infinite; }
     .offline-bar { height: 4px; border-radius: 2px; background: var(--bl-hair); overflow: hidden; }
     .offline-bar span { display: block; height: 100%; background: var(--bl-accent); transition: width .4s ease; }
+    .covers .covers-icon { display: inline-flex; }
+    .covers .covers-icon.bl-changed { animation: bl-pop .22s cubic-bezier(.3, 1.6, .5, 1); }
+    @media (prefers-reduced-motion: reduce) { .covers .covers-icon.bl-changed { animation: bl-fade-only .15s ease-out; } }
     .covers .covers-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .covers small, .covers .covers-note { color: var(--bl-muted); font-size: 13px; line-height: 18px; }
     .covers .covers-clear { align-self: flex-start; font-size: 14px; }
@@ -170,7 +174,10 @@ import { currentOrNextConvention } from '../util/library-time';
         @if (covers.available()) {
           <div class="card offline covers">
             <div class="offline-head">
-              <bl-icon name="box" [size]="20" [class.ok]="covers.saved() === covers.info()!.count" />
+              <!-- Motion 47: when every cover is saved the box turns into a check with a pop (ChangedDirective). -->
+              <span class="covers-icon" [blChanged]="covers.saved() === covers.info()!.count">
+                <bl-icon [name]="covers.saved() === covers.info()!.count ? 'check' : 'box'" [size]="20" [class.ok]="covers.saved() === covers.info()!.count" />
+              </span>
               <span><strong>Game covers offline</strong>
                 <small>
                   @if (covers.saved() !== null) { {{ fmt(covers.saved()!) }} of {{ fmt(covers.info()!.count) }} saved on this {{ device }}. }

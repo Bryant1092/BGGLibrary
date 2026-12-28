@@ -125,7 +125,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                 <span class="n" [blChanged]="g.count" [blChangedKey]="view()" [attr.aria-label]="g.count + (view() === 'now' && live() ? ' checkouts this hour' : ' checkouts this con')">{{ g.count }}<small>×</small></span>
               </button>
             } @empty {
-              <p class="cp-empty">{{ view() === 'now' ? 'No checkouts yet this hour.' : 'No checkouts yet this con.' }}</p>
+              <p class="cp-empty bl-fade-in">{{ view() === 'now' ? 'No checkouts yet this hour.' : 'No checkouts yet this con.' }}</p>
             }
             <button type="button" class="see-all" (click)="view() === 'now' && live() ? seeNow.emit() : seeAll.emit()">See all ›</button>
           }
@@ -175,7 +175,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
         </div>
       } @empty {
         @if (!checkingCount()) {
-          <div class="bl-empty">
+          <div class="bl-empty bl-fade-in">
             <p class="title">{{ games().length ? 'No games match' : 'No checkouts yet this con' }}</p>
             <p class="body">{{ games().length ? 'Try clearing the search or filters.' : 'This fills in as games are checked out, every 10 minutes.' }}</p>
           </div>

@@ -317,10 +317,20 @@ Checked Dec 27 in Chrome at 390 pt: a wrong sign-in (no network here, so the "Co
 
 Checked Dec 27 in Chrome: two starred events made to overlap → both notes played `bl-expand-in`; an empty result played `bl-fade-only`. #45: saved covers and pictures already shown skip it (`warm`, 120 ms rule), so the covers fix above isn't undone.
 
-**More motion ideas (to work on; found while building round 7):**
-- [ ] Library "Recently viewed": the game you just opened moves to the top with a glide (same `animateListChange` as #22) instead of jumping there next time you come back.
-- [ ] Account › Game covers offline: when "Save all" finishes, the box icon turns into a check with a small pop (like the toggles, #1).
-- [ ] Popular card and page: "No checkouts yet this hour / this con" fades in (same as #43) when the 5-minute update or a filter empties the list.
+**Round 8 (built Dec 28, 2026; the round 7 idea list):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 46 | Library › Recently viewed: the game you opened glides to the top when you close its pop-up (phone); while the pop-up is open the list keeps its order. iPad (list beside the details): glides right away | `LibraryComponent.recentFrozen`, `animateListChange`, rows named `r-rv-<id>` | 250 ms | instant |
+| 47 | Account › Game covers offline: when every cover is saved, the box icon turns into a check with a pop | `.covers-icon` + `[blChanged]` | 220 ms | fade |
+| 48 | Popular card, page and hour sheet: "No checkouts yet this hour / this con" fades in | `.bl-fade-in` | 200 ms | 120 ms |
+
+Checked Dec 28 in Chrome: with 3 recently viewed games, opening the last one kept the order while the pop-up was open; closing it started a `list` transition and it moved to the top. #47 and #48 reuse tested pieces (`[blChanged]`, `.bl-fade-in`); the empty Popular lines didn't show with the test data.
+
+**More motion ideas (to work on; found while building round 8):**
+- [ ] Recently viewed "Clear": the rows fade and the section closes (same `animateListChange`) instead of vanishing.
+- [ ] Flea market: the Save (bookmark) button on a listing gets the same tap pop as the other toggles (add it to the tap marker in `app.component.ts`).
+- [ ] Game pop-up: check that its own Notify bell and List button pop like the row buttons (they may not match the tap marker's classes).
 - [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 

@@ -18,7 +18,7 @@ import { ThumbComponent } from '../shared/thumb.component';
 import { OfflineBarComponent } from '../shared/offline-bar.component';
 import { ShelfIndex, ShelfInfo, ShelfService } from '../service/shelf.service';
 import { ShelfListComponent } from './shelf-list.component';
-import { drill } from '../util/view-transition';
+import { animateListChange, drill, vtName } from '../util/view-transition';
 import { ReturnTracker } from '../util/return-tracker';
 import { currentOrNextConvention, dallasDateKey, formatDeadline, formatLibraryTime, libraryStatus, shortDuration } from '../util/library-time';
 import { deskDownSince, deskManual } from '../util/desk-state';
@@ -616,12 +616,26 @@ export class LibraryComponent implements OnInit, OnDestroy {
    * empty. Uses the last known details instantly and marks each "Checking…"
    * until its fresh status arrives (see checkRecent).
    */
+  /**
+   * Motion 46 (Dec 28): the game you open moves to the top of Recently viewed with a glide when you
+   * close its pop-up (phone), instead of being there already when you come back. While the pop-up
+   * is open the list keeps its order (recentFrozen: the ids before opening). iPad, where the list
+   * stays visible beside the details: the glide plays right away.
+   */
+  private recentFrozen = signal<string[] | null>(null);
+  readonly vtName = vtName;
   recentRows = computed(() => {
     if (this.filters().query) return [];
     const now = this.now();
     const checked = this.recentChecked();
     const stale = this.recentStale();
-    return this.recent.games().map(({ item, viewedAt }) => {
+    const frozen = this.recentFrozen();
+    let games = this.recent.games();
+    if (frozen) {
+      const at = new Map(frozen.map((id, i) => [id, i]));
+      games = games.filter(g => at.has(g.item.id)).sort((a, b) => at.get(a.item.id)! - at.get(b.item.id)!);
+    }
+    return games.map(({ item, viewedAt }) => {
       const ago = now - viewedAt;
       return {
         item,
@@ -918,7 +932,11 @@ export class LibraryComponent implements OnInit, OnDestroy {
     // Wide iPad window: details go in the pane beside the list instead of a pop-up.
     if (this.twoPane()) this.paneOpen.set(true);
     else this.sheet.set('details');
-    this.recent.add(item);
+    if (this.twoPane()) animateListChange(this.appRef, () => this.recent.add(item));
+    else {
+      if (!this.recentFrozen()) this.recentFrozen.set(this.recent.games().map(g => g.item.id));
+      this.recent.add(item);
+    }
     // Just opened, so its details are current: no "Checking…" for it.
     this.recentChecked.update(ids => new Set(ids).add(item.id));
   }
@@ -1046,6 +1064,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   closeSheet(): void {
     this.pendingAdd = null;
     this.sheet.set(null);
+    if (this.recentFrozen()) animateListChange(this.appRef, () => this.recentFrozen.set(null));
   }
 }
 
