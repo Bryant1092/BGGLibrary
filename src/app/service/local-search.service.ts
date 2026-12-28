@@ -84,6 +84,7 @@ export class LocalSearchService {
           for (const g of this.games) if (g.thumb.includes('__small/')) { const pic = picOf(g.thumb); if (pic) this.byPic.set(pic, g.thumb); }
           this.picAlias = file.pics || {};
           this.byId = new Map(this.games.map(g => [g.id, g.bggId]));
+          this.thumbById = undefined;
           this.byBgg.clear();
           for (const g of this.games) if (g.bggId) this.byBgg.set(g.bggId, [...(this.byBgg.get(g.bggId) || []), g]);
           this.loading = false;
@@ -133,6 +134,14 @@ export class LocalSearchService {
    * one the list approved in its place (search.json "pics": not on the keep-the-library's-picture
    * list, scripts/build-shelf-index.mjs). For the pop-up's full-size cover.
    */
+  /** The saved cover link of a library game by its Tabletop.Events id (for CoverCacheService). */
+  thumbFor(id: string): string | undefined {
+    if (!this.ready()) return undefined;
+    if (!this.thumbById) this.thumbById = new Map(this.games.map(g => [g.id, g.thumb]));
+    return this.thumbById.get(id);
+  }
+  private thumbById?: Map<string, string>;
+
   samePicture(tteUrl: string | null | undefined, bggUrl: string | null | undefined): boolean {
     const a = picOf(tteUrl), b = picOf(bggUrl);
     return !!a && !!b && (a === b || this.picAlias[a] === b);

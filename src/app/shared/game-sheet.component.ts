@@ -12,6 +12,7 @@ import { ToastService } from '../service/toast.service';
 import { BggItem } from '../model/bgg.model';
 import { countedBetween, DueInfo, dueInfo, formatLibraryDate, formatLibraryTime, shortDuration } from '../util/library-time';
 import { ChangedDirective } from './changed.directive';
+import { CoverCacheService } from '../service/cover-cache.service';
 import { bggUrl, checkedInText, howToPlayUrl, minutesText, playersText, shelfText, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { gameNotice } from '../util/game-notice';
@@ -639,8 +640,8 @@ const LONG_TITLE = 30;
         </div>
         <div class="cover-wrap">
           @if (coverState() !== 'ready' || !softGone()) {
-            @if (game().bgg_icon_uri && !softFailed()) {
-              <img class="cover-soft" [class.behind]="coverState() === 'ready'" [src]="game().bgg_icon_uri" alt="" (error)="softFailed.set(true)" />
+            @if (softSrc(); as soft) {
+              <img class="cover-soft" [class.behind]="coverState() === 'ready'" [src]="soft" alt="" (error)="softStep.set(softStep() + 1)" />
             } @else {
               <span class="cover-letter" [class.behind]="coverState() === 'ready'" aria-hidden="true">{{ (game().name || '?').charAt(0).toUpperCase() }}</span>
             }
@@ -767,7 +768,17 @@ export class GameSheetComponent {
   coverOpen = signal(false);
   /** Full-size cover: 'loading' (small one showing), 'ready' (sharp one in), 'failed' (offline / server down). */
   coverState = signal<'loading' | 'ready' | 'failed'>('loading');
-  softFailed = signal(false);
+  /**
+   * The small cover under it: the app's saved copy first (shows offline, CoverCacheService), then
+   * BGG's 150 px one, then Tabletop.Events' link; each step after the one before fails.
+   */
+  softStep = signal(0);
+  softSrc = computed(() => {
+    const raw = this.game().bgg_icon_uri || '', sharp = this.localSearch.sharperThumb(raw) || raw;
+    const steps = [this.covers.local(sharp), sharp, raw].filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
+    return steps[this.softStep()] ?? null;
+  });
+  private covers = inject(CoverCacheService);
   /** The small cover stays under the sharp one while it fades in, then goes. */
   softGone = signal(false);
   private coverOpenedAt = 0;
@@ -777,7 +788,7 @@ export class GameSheetComponent {
     untracked(() => {
       // The pop-up already downloaded this same sharp picture (hdReady): show it at once, no small one first.
       const have = this.hdReady() && this.hdUrl() === this.coverUrl();
-      this.coverState.set(have ? 'ready' : 'loading'); this.softFailed.set(false); this.softGone.set(have);
+      this.coverState.set(have ? 'ready' : 'loading'); this.softStep.set(0); this.softGone.set(have);
       this.coverOpenedAt = performance.now();
     });
   });

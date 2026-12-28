@@ -1,5 +1,5 @@
 import { DeskActivity } from './service/desk-activity.service';
-import { ChangeDetectorRef, Component, DestroyRef, effect, HostListener, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, effect, HostListener, inject, OnInit, untracked } from '@angular/core';
 import { handleShortcut } from './util/keyboard';
 import { NetworkHealth } from './service/network-health';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,6 +34,7 @@ import { OfflineReadyService } from './service/offline-ready.service';
 import { AppUpdateService } from './service/app-update.service';
 import { UpdateBarComponent } from './shared/update-bar.component';
 import { keepStorage } from './util/persist-storage';
+import { CoverCacheService } from './service/cover-cache.service';
 
 @Component({
   selector: 'app-root',
@@ -80,6 +81,17 @@ export class AppComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
   watch = inject(WatchService);
+  /**
+   * Covers offline, A (CoverCacheService): your Buy list's and alerts' covers are saved in the
+   * background (your lists' covers: ListsComponent; everything you scroll past: the service worker).
+   */
+  private covers = inject(CoverCacheService);
+  private keepMyCovers = effect(() => {
+    if (!this.covers.info() || !this.localSearch.ready()) return;
+    const buy = this.reactions.buyList().map(b => b.photo);
+    const alerts = [...this.watch.watched().keys()].map(id => this.localSearch.thumbFor(id));
+    untracked(() => this.covers.keep([...buy, ...alerts]));
+  });
   // Created at startup because Android announces "installable" only once, early
   // (beforeinstallprompt); the Account tab uses it for its Install button.
   install = inject(InstallService);

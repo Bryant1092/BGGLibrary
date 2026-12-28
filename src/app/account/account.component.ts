@@ -16,6 +16,8 @@ import { WatchService } from '../service/watch.service';
 import { EventRemindersService, REMINDER_CHOICES } from '../service/event-reminders.service';
 import { UserService } from '../service/user.service';
 import { OfflineReadyService } from '../service/offline-ready.service';
+import { CoverCacheService } from '../service/cover-cache.service';
+import { ToastService } from '../service/toast.service';
 import { AppUpdateService } from '../service/app-update.service';
 import { currentOrNextConvention } from '../util/library-time';
 
@@ -71,6 +73,9 @@ import { currentOrNextConvention } from '../util/library-time';
     .offline .spin { color: var(--bl-muted); animation: bl-spin 1s linear infinite; }
     .offline-bar { height: 4px; border-radius: 2px; background: var(--bl-hair); overflow: hidden; }
     .offline-bar span { display: block; height: 100%; background: var(--bl-accent); transition: width .4s ease; }
+    .covers .covers-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .covers small, .covers .covers-note { color: var(--bl-muted); font-size: 13px; line-height: 18px; }
+    .covers .covers-clear { align-self: flex-start; font-size: 14px; }
     @media (prefers-reduced-motion: reduce) { .offline .spin { animation: none; } .offline-bar span { transition: none; } }
   `,
   template: `
@@ -157,6 +162,34 @@ import { currentOrNextConvention } from '../util/library-time';
               <span><strong>Not saved for offline</strong>
                 <small>This phone no longer has the saved search and maps. Open the app once with a signal to save them again. Adding it to your Home Screen keeps them.</small></span>
             </div>
+          </div>
+        }
+
+        <!-- Covers offline (CoverCacheService, Dec 27, 2026): A saves your games' covers by itself;
+             B, "Save all covers", is for people who want every library cover on the phone. -->
+        @if (covers.available()) {
+          <div class="card offline covers">
+            <div class="offline-head">
+              <bl-icon name="box" [size]="20" [class.ok]="covers.saved() === covers.info()!.count" />
+              <span><strong>Game covers offline</strong>
+                <small>
+                  @if (covers.saved() !== null) { {{ fmt(covers.saved()!) }} of {{ fmt(covers.info()!.count) }} saved on this {{ device }}. }
+                  Covers of games on your lists, Buy list and alerts, and ones you've looked at, save by themselves.
+                </small></span>
+            </div>
+            @if (covers.savingAll()) {
+              <div class="offline-bar" aria-hidden="true"><span [style.width.%]="covers.progress().total ? covers.progress().done / covers.progress().total * 100 : 0"></span></div>
+              <div class="covers-row" role="status">
+                <small>Saving {{ fmt(covers.progress().done) }} of {{ fmt(covers.progress().total) }}…</small>
+                <button type="button" class="bl-link-btn" (click)="covers.stop()">Stop</button>
+              </div>
+            } @else if ((covers.saved() ?? 0) < covers.info()!.count) {
+              <button type="button" class="bl-btn secondary" (click)="saveAllCovers()">Save all covers (about {{ coversMb() }} MB)</button>
+              <small class="covers-note">Every library game, so even ones you haven't looked at show offline. Best on Wi-Fi; you can stop anytime.</small>
+            }
+            @if ((covers.saved() ?? 0) > 0 && !covers.savingAll()) {
+              <button type="button" class="bl-link-btn covers-clear" (click)="covers.clear()">Remove saved covers</button>
+            }
           </div>
         }
 
@@ -253,6 +286,19 @@ export class AccountComponent implements OnInit {
   watch = inject(WatchService);
   reminders = inject(EventRemindersService);
   offline = inject(OfflineReadyService);
+  covers = inject(CoverCacheService);
+  private toast = inject(ToastService);
+  readonly device = /iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? 'iPad' : 'phone';
+  readonly fmt = (n: number) => n.toLocaleString('en-US');
+  /** Size of all the covers, from thumbs/info.json, rounded up to the next 5 MB. */
+  readonly coversMb = () => Math.max(5, Math.ceil((this.covers.info()?.bytes || 0) / 1e6 / 5) * 5);
+  saveAllCovers(): void {
+    void this.covers.saveAll().then(() => {
+      const c = this.covers;
+      if (c.saved() === c.info()?.count) this.toast.show({ text: 'All game covers are saved on this ' + this.device });
+      else if (!navigator.onLine) this.toast.show({ text: 'Stopped: no signal. Tap Save all covers again later to finish.' });
+    });
+  }
   updates = inject(AppUpdateService);
   private prize = inject(PrizeService);
   /** BGG has posted at least one drawing (the con is on): show the prize card first. */

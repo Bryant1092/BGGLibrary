@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChangedDirective } from '../shared/changed.directive';
+import { CoverCacheService } from '../service/cover-cache.service';
 import { GameLookup } from '../service/game-lookup.service';
 import { BehaviorSubject, catchError, EMPTY, finalize, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
@@ -543,6 +544,7 @@ export class ListsComponent implements OnInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(lists => {
       this.lists.set(lists || []);
+      this.keepListCovers(lists || []);
       // Keep the list being viewed if it still exists; otherwise start on the
       // list the + button adds to, so both tabs agree by default.
       const stillThere = lists?.some(l => l.id === this.selectedId());
@@ -847,6 +849,22 @@ export class ListsComponent implements OnInit, OnDestroy {
         if (this.split()) this.paneOpen.set(true); else this.sheet.set('details');
       });
     });
+  }
+
+  /**
+   * Covers offline, A (CoverCacheService): the covers of every game on all your lists are saved in
+   * the background, once per list per visit, so they show without a signal at the con.
+   */
+  private covers = inject(CoverCacheService);
+  private coveredLists = new Set<string>();
+  private keepListCovers(lists: UserGameListRef[]): void {
+    for (const l of lists) {
+      if (!l.id || this.coveredLists.has(l.id)) continue;
+      this.coveredLists.add(l.id);
+      this.gameService.fetchGameList(l.id)
+        .then(gl => this.covers.keep((gl?.gameList || []).map(g => g.photo)))
+        .catch(() => this.coveredLists.delete(l.id!));
+    }
   }
 
   /** The pop-up's main button: Remove for a game on the list, Add for one opened from More like this. */

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { CoverCacheService } from '../service/cover-cache.service';
 import { LocalSearchService } from '../service/local-search.service';
 
 /**
@@ -39,12 +40,21 @@ export class ThumbComponent {
   lazy = input(true);
   failed = signal(false);
   private localSearch = inject(LocalSearchService);
+  private covers = inject(CoverCacheService);
   /** The sharper BGG thumbnail failed: back to the link we were given. */
   private sharpFailed = signal(false);
+  /** The app's own copy failed (not on the site, offline and not saved): BGG's server instead. */
+  private localFailed = signal(false);
   /** BGG's 150 px version of the same picture when there is one (LocalSearchService.sharperThumb, 2026-12-16). */
-  shown = computed(() => this.sharpFailed() ? this.src() : this.localSearch.sharperThumb(this.src()));
+  private sharp = computed(() => this.sharpFailed() ? this.src() : this.localSearch.sharperThumb(this.src()));
+  /**
+   * Shown: the app's copy of that cover first (CoverCacheService, Dec 27, 2026), which is saved
+   * on the phone so it shows offline; then BGG's server; then the link we were given; then the letter.
+   */
+  shown = computed(() => (!this.localFailed() && this.covers.local(this.sharp())) || this.sharp());
   onError(): void {
-    if (!this.sharpFailed() && this.shown() !== this.src()) this.sharpFailed.set(true);
+    if (!this.localFailed() && this.shown() !== this.sharp()) this.localFailed.set(true);
+    else if (!this.sharpFailed() && this.shown() !== this.src()) this.sharpFailed.set(true);
     else this.failed.set(true);
   }
   /** First letter or digit of the name (skipping quotes and symbols, e.g. "¡Adiós" -> "A"). */

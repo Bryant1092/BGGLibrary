@@ -414,6 +414,33 @@ filters and sorts; `details/0–31.json` load when a game is opened). Phones nev
   "Best 3–4" under Players, About (description, age, year, designer, reading warning),
   type chips (tap one = Library filtered to it), expansions in the library with shelves, "needs
   the base game" on expansions, More like this, and the full cover (tap the box picture). The pop-up cover itself swaps in BGG's original once loaded (same picture only; list rows keep the 100 px one).
+- **Covers offline (Dec 27, 2026; owner's choice "A with B as an extra button"):** each deploy
+  copies BGG's 150 px cover of every library game to the site as `thumbs/pic123.png`
+  (`scripts/mirror-thumbs.mjs`, the "Covers for offline use" step in `deploy-pages.yml`), byte
+  for byte: BGG's XML API terms allow displaying the data but not modifying it, so the files
+  aren't resized or recompressed. The folder is kept in the Actions cache, so only new games'
+  covers are downloaded; if BGG's image server doesn't answer (first 30 fail) the step skips the
+  rest and the deploy goes on. Why copies: pictures from BGG's own server can't be saved on a
+  phone efficiently (the browser hides their contents, and Chrome counts each one as ~7 MB of
+  storage), so they showed the first letter offline.
+  - Rows, cards and the pop-up's small cover use the copy first (`CoverCacheService.local`,
+    `ThumbComponent`), then BGG's server, then Tabletop.Events' link, then the letter. The
+    copies are turned on only when `thumbs/info.json` loads (remembered for offline starts), so a
+    build without them never asks for missing files.
+  - The service worker (`public/bl-sw.js`, cache `bl-covers`) saves each copy shown; the app asks
+    with `?ngsw-bypass` so Angular's worker leaves them to it (Angular rewrites its whole list of
+    saved entries after each one, too slow for 8,000+).
+  - **A (automatic):** every cover you've seen, plus the covers of every game on all your lists
+    (`ListsComponent.keepListCovers`), your Buy list and your alerts (`AppComponent.keepMyCovers`),
+    saved in the background, 3 at a time, only with a signal. Usually 1–3 MB.
+  - **B (Account › Game covers offline › "Save all covers"):** every library cover, 6 at a time,
+    with progress and Stop; "Remove saved covers" clears them. Size from `info.json` (about 9 KB
+    each). Stops by itself without a signal.
+  - Checked Dec 27 (production build, fake covers, BGG's server blocked): online, all 12 rows on
+    screen used the copies; after going offline and reopening, the same 12 showed (before: 12
+    letters); "Save all covers" saved 8,387 of 8,387 in ~30 s on a fast local connection.
+  - [ ] After the first real deploy: check the step's log (count, MB, failures) and the Account
+    size; then on iPhone and iPad: open once online, then Airplane Mode → covers still show.
 
 ## Deploying
 

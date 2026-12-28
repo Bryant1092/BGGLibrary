@@ -92,6 +92,20 @@ jobs:
       - name: Check base href
         run: grep -q '<base href="/BGGLibrary/">' dist/out/browser/index.html
 
+      # 2b. Covers for offline use (scripts/mirror-thumbs.mjs): BGG's small cover of each library
+      #     game copied to the site, byte for byte. Kept in the Actions cache, so only new games'
+      #     covers are downloaded. Never blocks a deploy: without them the app uses BGG's server.
+      - name: Restore saved covers
+        uses: actions/cache@v4
+        with:
+          path: .thumbs-cache
+          key: thumbs-v1-${{ github.run_id }}
+          restore-keys: thumbs-v1-
+      - name: Covers for offline use
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node scripts/mirror-thumbs.mjs .thumbs-cache dist/out/browser/thumbs
+
       # 3. Same extras angular-cli-ghpages adds, plus byte-for-byte files for the service worker.
       - name: Pages extras
         run: |

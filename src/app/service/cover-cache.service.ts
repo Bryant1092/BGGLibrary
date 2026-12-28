@@ -1,0 +1,153 @@
+import { Injectable, computed, effect, inject, isDevMode, signal, untracked } from '@angular/core';
+import { LocalSearchService, picOf } from './local-search.service';
+
+/** The service worker's cache for covers (public/bl-sw.js). */
+export const COVERS_CACHE = 'bl-covers';
+const INFO_KEY = 'bgglibrary.covers.info';
+
+/**
+ * Covers that show offline (Dec 27, 2026; owner's choice "A with B as an extra button").
+ *
+ * The deploy copies BGG's small cover of every library game to the app's own site
+ * (scripts/mirror-thumbs.mjs → thumbs/pic123.png). Rows use that copy (ThumbComponent → local()),
+ * and the service worker saves each one shown (public/bl-sw.js, cache "bl-covers"), so:
+ *
+ * A (automatic): every cover you've seen, plus the covers of the games on your lists, your Buy
+ *   list and your alerts (keep()), saved in the background while you have a signal.
+ * B (Account › "Save all covers"): every library cover, ~9,000 (saveAll()).
+ *
+ * BGG's own server stays the fallback: a cover the site doesn't have, or an older app version.
+ * Copies are used only once thumbs/info.json loads, so a build without them (dev, tests) never
+ * asks for missing files.
+ */
+@Injectable({ providedIn: 'root' })
+export class CoverCacheService {
+  private localSearch = inject(LocalSearchService);
+
+  /** thumbs/info.json: how many covers the site has and their size. Null until it loads (or if there are none). */
+  readonly info = signal<{ count: number; bytes: number } | null>(null);
+  /** Covers saved on this phone (cache "bl-covers"); null until counted. */
+  readonly saved = signal<number | null>(null);
+  /** "Save all covers": running, and how far. */
+  readonly savingAll = signal(false);
+  readonly progress = signal({ done: 0, total: 0 });
+  readonly available = computed(() => !!this.info() && typeof caches !== 'undefined');
+
+  private queue: string[] = [];
+  private queued = new Set<string>();
+  private running = 0;
+  private stopAll = false;
+  /** keep() calls from before the copies' info and the game list loaded: done once both are in. */
+  private pending: (string | null | undefined)[] = [];
+  private flushPending = effect(() => {
+    if (!this.info() || !this.localSearch.ready()) return;
+    untracked(() => { const p = this.pending; this.pending = []; if (p.length) this.keep(p); });
+  });
+
+  constructor() {
+    if (typeof window === 'undefined' || isDevMode() && !(window as { blCoversTest?: boolean }).blCoversTest) return;
+    // Remembered from last time, so a start without a signal still uses the saved copies.
+    try { const saved = JSON.parse(localStorage.getItem(INFO_KEY) || 'null'); if (saved?.count) { this.info.set(saved); void this.count(); } } catch { /* fine */ }
+    fetch(new URL('thumbs/info.json', document.baseURI).href, { cache: 'no-cache', headers: { 'ngsw-bypass': 'true' } })
+      .then(r => r.ok ? r.json() : null)
+      .then(info => {
+        if (!info?.count) return;
+        const next = { count: info.count, bytes: info.bytes || 0 };
+        this.info.set(next);
+        try { localStorage.setItem(INFO_KEY, JSON.stringify(next)); } catch { /* fine */ }
+        void this.count();
+      })
+      .catch(() => { /* offline at start, or no copies: what was remembered, else BGG's server as before */ });
+  }
+
+  /**
+   * The app's copy of a BGG small cover, or null if there isn't one. Called with the link a row
+   * would show (LocalSearchService.sharperThumb's result).
+   */
+  local(url: string | null | undefined): string | null {
+    if (!url || !this.info() || !url.includes('__small/')) return null;
+    const pic = picOf(url), ext = url.match(/\.(\w+)$/)?.[1]?.toLowerCase();
+    if (!pic || !ext) return null;
+    return new URL(`thumbs/${pic}.${ext}?ngsw-bypass=1`, document.baseURI).href;
+  }
+
+  /** A: saves these games' covers in the background (links as Tabletop.Events or a list has them). */
+  keep(urls: (string | null | undefined)[]): void {
+    if (!this.info() || !this.localSearch.ready()) { this.pending.push(...urls); return; }
+    for (const u of urls) {
+      const local = this.local(this.localSearch.sharperThumb(u));
+      if (local && !this.queued.has(local)) { this.queued.add(local); this.queue.push(local); }
+    }
+    this.pump();
+  }
+
+  /** B: every library cover. */
+  async saveAll(): Promise<void> {
+    if (this.savingAll() || !this.available()) return;
+    const all = [...new Set(this.localSearch.all().map(g => this.local(g.thumb)).filter((u): u is string => !!u))];
+    const cache = await caches.open(COVERS_CACHE);
+    const have = new Set((await cache.keys()).map(r => keyOf(r.url)));
+    const todo = all.filter(u => !have.has(keyOf(u)));
+    this.stopAll = false;
+    this.savingAll.set(true);
+    this.progress.set({ done: all.length - todo.length, total: all.length });
+    let i = 0;
+    const worker = async () => {
+      while (i < todo.length && !this.stopAll) {
+        const url = todo[i++];
+        if (!navigator.onLine) { this.stopAll = true; break; }
+        await this.saveOne(cache, url);
+        this.progress.update(p => ({ ...p, done: p.done + 1 }));
+        this.saved.set(this.progress().done);
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    this.savingAll.set(false);
+    await this.count();
+  }
+
+  stop(): void { this.stopAll = true; }
+
+  /** Account › "Remove saved covers". Covers you look at are saved again as you go. */
+  async clear(): Promise<void> {
+    this.stop();
+    try { await caches.delete(COVERS_CACHE); } catch { /* fine */ }
+    this.queued.clear();
+    this.saved.set(0);
+  }
+
+  async count(): Promise<void> {
+    try { this.saved.set((await (await caches.open(COVERS_CACHE)).keys()).length); } catch { this.saved.set(null); }
+  }
+
+  /** Three at a time, only with a signal; the rest wait for the next keep(). */
+  private pump(): void {
+    if (typeof caches === 'undefined') return;
+    while (this.running < 3 && this.queue.length && navigator.onLine) {
+      const url = this.queue.shift()!;
+      this.running++;
+      caches.open(COVERS_CACHE)
+        .then(async cache => { if (!(await cache.match(keyOf(url)))) await this.saveOne(cache, url); })
+        .catch(() => { /* fine: shown from BGG's server */ })
+        .finally(() => { this.running--; this.pump(); if (!this.running && !this.queue.length) void this.count(); });
+    }
+    if (this.queue.length && !navigator.onLine) {
+      // Offline now: try again once there's a signal.
+      const retry = () => { window.removeEventListener('online', retry); this.pump(); };
+      window.addEventListener('online', retry);
+    }
+  }
+
+  /** Saved under the address without "?ngsw-bypass", the way the service worker looks it up. */
+  private async saveOne(cache: Cache, url: string): Promise<void> {
+    try {
+      const res = await fetch(keyOf(url), { headers: { 'ngsw-bypass': 'true' } });
+      if (res.ok) await cache.put(keyOf(url), res);
+    } catch { /* offline or not on the site: skipped */ }
+  }
+}
+
+function keyOf(url: string): string {
+  const u = new URL(url);
+  return u.origin + u.pathname;
+}
