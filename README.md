@@ -345,8 +345,18 @@ Checked Dec 28 in Chrome: Clear on 2 recently viewed games: the first row went 6
 
 Checked Dec 28 in Chrome: Appearance (3 options), tapping the next one: the highlight moved 0 → 92 → 107 pt over ~200 ms and ended on the tapped option (≤1.5 pt off: the border).
 
-**More motion ideas (to work on; found while building round 10):**
-- [ ] Hall map: the floor picker's orange highlight slides up or down to the picked floor (same `::before` technique, vertical) instead of jumping; switching floors is rare, so a slide fits.
+**Round 11 (built Dec 28, 2026):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 53 | Hall map: the floor picker's orange highlight slides up or down to the picked floor (with the floor fade, #28) | `.floors::before` in `MapViewerComponent` | 220 ms | instant |
+
+Checked Dec 28 in Chrome: 3 floors, from the 2nd to the 3rd: the highlight went 48 → 82 → 96 pt and ended on the tapped floor.
+
+**More motion ideas (to work on; found while building round 11):**
+- [ ] Flea market listing: "More" / "Less" on a long description opens and closes smoothly (same as the game pop-up's, #17) instead of jumping.
+- [ ] Game pop-up: "+3 more" on the type chips and "Show all" on the expansions and series lists open smoothly (same height animation as #17) instead of jumping.
+- [ ] Hall map: switching between the map and the list of places (top-right button) crossfades instead of swapping at once.
 - [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 

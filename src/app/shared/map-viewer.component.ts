@@ -215,6 +215,18 @@ const SETTLE_MS = 200;
     .floors { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: 56px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); background: var(--bl-surface); z-index: 2; }
     .floors button { position: relative; width: 48px; height: 48px; border: 0; font-size: 17px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); }
     .floors button.on { background: var(--bl-accent); color: #fff; }
+    /* Motion 53 (Dec 28): the orange highlight slides up or down to the picked floor instead of
+       jumping (same idea as the switches, #10 and #52). --i = the picked floor's place (:has). */
+    .floors { --i: 0; }
+    .floors::before { content: ""; position: absolute; left: 0; top: 0; width: 48px; height: 48px; background: var(--bl-accent);
+      transform: translateY(calc(var(--i) * 48px)); transition: transform .22s cubic-bezier(.22, .9, .3, 1); pointer-events: none; }
+    .floors:not(:has(> button.on))::before { opacity: 0; }
+    .floors:has(> button:nth-of-type(2).on) { --i: 1; }
+    .floors:has(> button:nth-of-type(3).on) { --i: 2; }
+    .floors:has(> button:nth-of-type(4).on) { --i: 3; }
+    .floors > button { background: transparent; transition: color .22s; }
+    .floors > button.on { background: transparent; }
+    @media (prefers-reduced-motion: reduce) { .floors::before, .floors > button { transition: none; } }
     /* Phone held sideways (~393pt tall): smaller floor buttons so all four fit, E included. */
     @media (orientation: landscape) and (max-height: 500px) {
       .floors { top: 48px; }
