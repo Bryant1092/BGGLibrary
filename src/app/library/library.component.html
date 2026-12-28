@@ -229,7 +229,7 @@
     @if (recentRows().length) {
       <div class="bl-section-head">
         <h2 class="bl-section">Recently viewed</h2>
-        <button type="button" class="bl-link-btn" (click)="recent.clear()">Clear</button>
+        <button type="button" class="bl-link-btn" (click)="clearRecent($event)">Clear</button>
       </div>
       @for (r of recentRows(); track r.item.id) {
         <button type="button" class="bl-row bl-row-compact" style="view-transition-class: bl-vt-row" [style.view-transition-name]="vtName('rv-' + r.item.id)" [class.bl-row-on]="paneId() === r.item.id" [attr.aria-current]="paneId() === r.item.id ? 'true' : null" (click)="openDetails(r.item)">

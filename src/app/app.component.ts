@@ -153,7 +153,7 @@ export class AppComponent implements OnInit {
     // Angular's own click handler runs (capture), so only a real tap pops, not rows that load on.
     const markTap = (e: Event) => {
       // The List button, Notify, Played and Liked / Not for me (Motion 1 and 8).
-      const btn = (e.target as Element | null)?.closest?.('.bl-add, .bl-notify, .bl-check, app-rating-controls .thumbs button, .bl-icon-btn.star');
+      const btn = (e.target as Element | null)?.closest?.('.bl-add, .bl-notify, .bl-check, app-rating-controls .thumbs button, .bl-icon-btn.star, .fm-save-btn, .bl-btn.bell');
       if (!btn) return;
       btn.classList.add('bl-tapped');
       setTimeout(() => btn.classList.remove('bl-tapped'), 1200); // covers a slow save

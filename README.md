@@ -327,10 +327,18 @@ Checked Dec 27 in Chrome: two starred events made to overlap → both notes play
 
 Checked Dec 28 in Chrome: with 3 recently viewed games, opening the last one kept the order while the pop-up was open; closing it started a `list` transition and it moved to the top. #47 and #48 reuse tested pieces (`[blChanged]`, `.bl-fade-in`); the empty Popular lines didn't show with the test data.
 
-**More motion ideas (to work on; found while building round 8):**
-- [ ] Recently viewed "Clear": the rows fade and the section closes (same `animateListChange`) instead of vanishing.
-- [ ] Flea market: the Save (bookmark) button on a listing gets the same tap pop as the other toggles (add it to the tap marker in `app.component.ts`).
-- [ ] Game pop-up: check that its own Notify bell and List button pop like the row buttons (they may not match the tap marker's classes).
+**Round 9 (built Dec 28, 2026; the round 8 idea list):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 49 | Library › Recently viewed "Clear": its heading, rows, the grey band and the "All games" heading fade and close up, then the list clears | `LibraryComponent.clearRecent` (Web Animations) | 220 ms | instant |
+| 50 | Pop-ups: the flea market listing's Save and the game's Notify me pop their icon when turned on, like the row toggles (the flea row's Save already did: it's a `.bl-add`) | tap marker in `app.component.ts`, styles.css round 9 | 180 ms | none |
+| 51 | Game pop-up: the main button's words ("Add to …" / "Remove from …") fade up when they change after a tap | `.bl-btn-label` + `[blChanged]` keyed on the game | 260 ms | fade |
+
+Checked Dec 28 in Chrome: Clear on 2 recently viewed games: the first row went 64 → 30 → 7 → 2 pt over ~200 ms, then the list was empty. #50–51 reuse the tap pop and `[blChanged]`, both tested before.
+
+**More motion ideas (to work on; found while building round 9):**
+- [ ] Segmented switches (Account › Appearance and Event reminders; Popular's Right now | This con): the highlight slides to the picked side instead of jumping, as iOS does (~200 ms; Reduce Motion: no slide).
 - [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 

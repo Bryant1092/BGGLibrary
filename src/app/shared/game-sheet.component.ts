@@ -621,7 +621,7 @@ const LONG_TITLE = 30;
         scroll (audit 2026-11-20): before, they came after up to six info boxes.
       -->
       <div class="action-bar">
-        <button type="button" class="bl-btn" [class.secondary]="inList()" [disabled]="busy()" (click)="listToggle.emit()">{{ actionLabel() }}</button>
+        <button type="button" class="bl-btn" [class.secondary]="inList()" [disabled]="busy()" (click)="listToggle.emit()"><span class="bl-btn-label" [blChanged]="inList()" [blChangedKey]="game().id">{{ actionLabel() }}</span></button>
         @if (game().is_checked_out) {
           <button type="button" class="bl-btn secondary bell" [class.on]="watched()" (click)="watchToggle.emit()"
                   [attr.aria-label]="watched() ? &quot;Notifying you when it&#39;s back. Turn off&quot; : &quot;Notify me when it&#39;s back&quot;">

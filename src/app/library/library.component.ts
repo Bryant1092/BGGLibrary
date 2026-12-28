@@ -1061,6 +1061,31 @@ export class LibraryComponent implements OnInit, OnDestroy {
     this.watch.toggle({ id: item.id, name: item.name, shelf: shelfText(item) });
   }
 
+  /**
+   * Motion 49 (Dec 28): "Clear" on Recently viewed: the rows, its heading and the band below fade
+   * and close up (220 ms), then the list is cleared, instead of everything vanishing at once.
+   */
+  clearRecent(event?: Event): void {
+    const head = (event?.target as Element | null)?.closest('.bl-section-head') as HTMLElement | null;
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!head?.animate || reduce || this.clearingRecent) { this.recent.clear(); return; }
+    this.clearingRecent = true;
+    // The heading, its rows, the grey band and the "All games" heading that goes with it.
+    const els: HTMLElement[] = [head];
+    for (let el = head.nextElementSibling as HTMLElement | null; el; el = el.nextElementSibling as HTMLElement | null) {
+      if (el.matches('.bl-row-compact, .bl-section-gap')) els.push(el);
+      else { if (el.matches('h2.bl-section')) els.push(el); break; }
+    }
+    for (const el of els) {
+      el.animate([
+        { height: el.offsetHeight + 'px', opacity: 1, overflow: 'hidden' },
+        { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', borderBottomWidth: '0px', overflow: 'hidden' },
+      ], { duration: 220, easing: 'cubic-bezier(.22, .9, .3, 1)', fill: 'forwards' });
+    }
+    setTimeout(() => { this.clearingRecent = false; this.recent.clear(); }, 220);
+  }
+  private clearingRecent = false;
+
   closeSheet(): void {
     this.pendingAdd = null;
     this.sheet.set(null);

@@ -1114,3 +1114,12 @@ app-lists .pick .circle { animation: bl-circle-in .18s ease-out; }
 /* 39. A friend request or new friend that arrives while the card is open eases in and glows once. */
 .bl-arrive { animation: bl-expand-in .24s cubic-bezier(.22, .9, .3, 1), bl-just-back 1.1s ease-out; }
 @media (prefers-reduced-motion: reduce) { .bl-arrive { animation: bl-fade-only .15s ease-out, bl-just-back 1.1s ease-out; } }
+
+/* ── Motion, round 9 (Dec 28, 2026) ──────────────────────────────────────────────────────────────── */
+/* 50. Pop-ups: the flea market listing's Save and the game's Notify me get the toggles' pop on their icon. */
+.fm-save-btn.bl-tapped.on > bl-icon, .bl-btn.bell.bl-tapped.on > bl-icon { animation: bl-pop .18s cubic-bezier(.3, 1.4, .5, 1); display: inline-flex; }
+/* 51. Game pop-up: the main button's words ("Add to …" / "Remove from …") fade up when they change (ChangedDirective). */
+.bl-btn-label.bl-changed { display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  .fm-save-btn.bl-tapped.on > bl-icon, .bl-btn.bell.bl-tapped.on > bl-icon { animation: none; }
+}
