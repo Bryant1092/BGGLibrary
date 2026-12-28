@@ -147,7 +147,7 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                 <!-- Same 4-line row as every list (2026-12-16); this con's rank moved from above the
                      status to line 4, where every list puts the number it's sorted by. -->
                 <span class="bl-status-line">
-                  <span class="bl-pill" [class.out]="item.is_checked_out">{{ status(item) }}</span>
+                  <span class="bl-pill" [class.out]="item.is_checked_out" [blChanged]="item.is_checked_out" [blChangedKey]="item.id">{{ status(item) }}</span>
                   <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
                 </span>
                 <app-row-facts [players]="playersOf(item)" [minutes]="minutesOf(item)" [bggId]="item.bgg_id" />

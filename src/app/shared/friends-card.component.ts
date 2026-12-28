@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { easeOut } from '../util/view-transition';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Friend, FriendsService, normalizeCode } from '../service/friends.service';
@@ -86,7 +86,7 @@ import { initialsOf } from '../service/person-badges.service';
         <h3>Requests · {{ friends.incoming().length }}</h3>
         <div>
           @for (f of friends.incoming(); track f.uid) {
-            <div class="fr-row">
+            <div class="fr-row" [class.bl-arrive]="arrived().has(f.uid)">
               <span class="avatar" aria-hidden="true">{{ initial(f) }}</span>
               <span class="who"><strong>{{ f.name }}</strong><small>wants to be friends</small></span>
               <button type="button" class="bl-btn" (click)="accept(f, $event)">Accept</button>
@@ -111,7 +111,7 @@ import { initialsOf } from '../service/person-badges.service';
       @if (friends.accepted().length) {
         <div>
           @for (f of friends.accepted(); track f.uid) {
-            <button type="button" class="fr-row" (click)="open.set(f)">
+            <button type="button" class="fr-row" [class.bl-arrive]="arrived().has(f.uid)" (click)="open.set(f)">
               <!-- Same circle and color as in Friends' picks (PersonBadges). -->
               <app-person-badge [uid]="f.uid" [name]="f.name" [size]="36" />
               <span class="who"><strong>{{ f.name }}</strong><small>See what you both want</small></span>
@@ -148,6 +148,29 @@ export class FriendsCardComponent implements OnInit {
   busy = signal(false);
   confirm = signal<{ code: string; name: string } | null>(null);
   open = signal<Friend | null>(null);
+  /**
+   * A request (or a new friend) that arrives while the card is open eases in with a soft glow
+   * (Motion 39, Dec 27) instead of popping in. Not the ones there when the page opens: the first
+   * list (or an empty one for 2 s) is the starting point.
+   */
+  readonly arrived = signal<ReadonlySet<string>>(new Set());
+  private knownFriends: Set<string> | null = null;
+  private readonly openedAt = Date.now();
+  private watchArrivals = effect(() => {
+    const ids = [...this.friends.incoming(), ...this.friends.accepted()].map(f => `${f.status}:${f.uid}`);
+    untracked(() => {
+      const known = this.knownFriends;
+      if (!known) {
+        if (ids.length || Date.now() - this.openedAt > 2000) this.knownFriends = new Set(ids);
+        return;
+      }
+      const fresh = ids.filter(id => !known.has(id)).map(id => id.slice(id.indexOf(':') + 1));
+      this.knownFriends = new Set(ids);
+      if (!fresh.length) return;
+      this.arrived.update(s => new Set([...s, ...fresh]));
+      setTimeout(() => this.arrived.update(s => new Set([...s].filter(u => !fresh.includes(u)))), 1200);
+    });
+  });
   outgoing = computed(() => this.friends.list().filter(f => f.status === 'outgoing'));
 
   ngOnInit(): void {

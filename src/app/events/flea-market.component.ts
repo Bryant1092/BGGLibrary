@@ -108,6 +108,24 @@ export class FleaMarketComponent implements OnDestroy {
    */
   readonly lingering = signal<ReadonlySet<FleaListing['id']>>(new Set());
   readonly leaving = signal<ReadonlySet<FleaListing['id']>>(new Set());
+  /**
+   * Listings new since your last visit glow once when the page opens, and ones posted while it's
+   * open glow when they arrive (Motion 38, Dec 27; same glow as new alerts, #19). Color only.
+   */
+  readonly glow = signal<ReadonlySet<FleaListing['id']>>(new Set());
+  private knownListings: Set<FleaListing['id']> | null = null;
+  private glowNew = effect(() => {
+    const all = this.flea.listings();
+    if (!all?.length) return;
+    untracked(() => {
+      const known = this.knownListings;
+      const fresh = all.filter(l => !isGone(l) && (known ? !known.has(l.id) : this.isNew(l))).map(l => l.id);
+      this.knownListings = new Set(all.map(l => l.id));
+      if (!fresh.length) return;
+      this.glow.update(s => new Set([...s, ...fresh]));
+      setTimeout(() => this.glow.update(s => new Set([...s].filter(id => !fresh.includes(id)))), 1200);
+    });
+  });
   private lastGone = new Map<FleaListing['id'], boolean>();
   private watchSold = effect(() => {
     const all = this.flea.listings() || [];

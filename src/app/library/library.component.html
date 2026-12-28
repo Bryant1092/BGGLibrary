@@ -244,7 +244,7 @@
                      instead of "Checking…" forever (offline test, 2026-12-16). -->
                 <span class="bl-pill checking">{{ r.status }}<span class="visually-hidden"> (last known)</span></span>
               } @else {
-                <span class="bl-pill" [class.out]="r.out">{{ r.status }}</span>
+                <span class="bl-pill" [class.out]="r.out" [blChanged]="r.out" [blChangedKey]="r.item.id">{{ r.status }}</span>
               }
               <!-- Same pin icon as the other rows (was the word "Shelf"); "Shelf" stays for screen readers. -->
               <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ r.shelf }}</span>
@@ -370,7 +370,7 @@
                 <!-- Row layout, the same in every list (2026-12-16): 1 name · 2 status, shelf · 3 players,
                      time, rating (app-row-facts) · 4 tags, then the number this list is sorted by. -->
                 <span class="bl-status-line">
-                  <span class="bl-pill" [class.out]="row.out" [class.new]="row.isNew" [class.bl-flip]="returns.flipped().has(row.item.id)">{{ row.status }}</span>
+                  <span class="bl-pill" [class.out]="row.out" [blChanged]="row.out" [blChangedKey]="row.item.id" [class.new]="row.isNew" [class.bl-flip]="returns.flipped().has(row.item.id)">{{ row.status }}</span>
                   <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ row.shelf }}</span>
                 </span>
                 <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" />

@@ -15,6 +15,7 @@ import { isHotGame } from '../util/hot-games';
 import { UserService } from '../service/user.service';
 import { WatchService } from '../service/watch.service';
 import { ToastService } from '../service/toast.service';
+import { ChangedDirective } from './changed.directive';
 import { fitsPlayers, fitsPlayTime, minutesText, PlayTimeChoice, playersText, shelfText, statusText } from '../util/game-format';
 import { PlayFiltersComponent } from './play-filters.component';
 import { GameSheetComponent } from './game-sheet.component';
@@ -42,7 +43,7 @@ type Filter = 'all' | 'most' | 'any';
 @Component({
   selector: 'app-friends-picks',
   standalone: true,
-  imports: [RowFactsComponent, PersonBadgeComponent, NoticeTagComponent, RouterLink, InViewDirective, ThumbComponent, IconComponent, GameSheetComponent, ListPickerSheetComponent, RatingControlsComponent, PlayFiltersComponent],
+  imports: [RowFactsComponent, PersonBadgeComponent, NoticeTagComponent, RouterLink, InViewDirective, ThumbComponent, IconComponent, GameSheetComponent, ListPickerSheetComponent, RatingControlsComponent, PlayFiltersComponent, ChangedDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* margin 0: .bl-chips normally bleeds into the header's padding; here there's none. */
@@ -126,7 +127,7 @@ type Filter = 'all' | 'most' | 'any';
                    then tags; who wants it (this list's order) comes last, like each list's sort number. -->
               @if (best(p); as item) {
                 <span class="bl-status-line">
-                  <span class="bl-pill" [class.out]="item.is_checked_out">{{ status(item) }}</span>
+                  <span class="bl-pill" [class.out]="item.is_checked_out" [blChanged]="item.is_checked_out" [blChangedKey]="item.id">{{ status(item) }}</span>
                   <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
                 </span>
                 <app-row-facts [players]="playersOf(item)" [minutes]="minutesOf(item)" [bggId]="item.bgg_id" />

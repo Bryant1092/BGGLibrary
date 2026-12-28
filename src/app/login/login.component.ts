@@ -1,5 +1,5 @@
 import { OfflineBarComponent } from '../shared/offline-bar.component';
-import { Component, DestroyRef, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule, FormGroup, FormBuilder, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -8,6 +8,10 @@ import { HideNavService } from '../service/hide-nav.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserService } from '../service/user.service';
 import { getAdditionalUserInfo } from '@angular/fire/auth';
+
+/** Sign-in errors that mean the email or password itself is wrong (Motion 40 shakes the form for these). */
+const SHAKE_CODES = new Set(['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found',
+  'auth/invalid-email', 'auth/email-already-in-use', 'auth/weak-password', 'auth/missing-password']);
 
 @Component({
   selector: 'app-login',
@@ -151,6 +155,22 @@ export class LoginComponent implements OnInit, OnDestroy {
   errorText = '';
   busy = false;
 
+  /**
+   * A short side-to-side shake of the form when the email or password is wrong (Motion 40, Dec 27),
+   * the way iOS shakes a wrong passcode, with the message as before. Reduce Motion: the message only.
+   */
+  private shake(code?: string): void {
+    // Only for a wrong entry, not "Couldn't connect": a shake means "that's not right".
+    if (!code || !SHAKE_CODES.has(code)) return;
+    const form = (this.loginHost.nativeElement as HTMLElement).querySelector('main.login form') as HTMLElement | null;
+    if (!form?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    form.animate([
+      { transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' },
+      { transform: 'translateX(-5px)' }, { transform: 'translateX(3px)' }, { transform: 'none' },
+    ], { duration: 360, easing: 'ease-out' });
+  }
+  private loginHost = inject(ElementRef);
+
   private clearMessages(): void {
     this.errorText = '';
     this.cantLogin = false;
@@ -239,6 +259,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       }).catch((error: { code?: string }) => {
         this.cantLogin = true;
         this.errorText = this.friendlyError(error?.code);
+        this.shake(error?.code);
       }).finally(() => this.busy = false);
   }
 
@@ -262,6 +283,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       console.error('Error registering:', error);
       this.cantRegister = true;
       this.errorText = this.friendlyError(error?.code);
+      this.shake(error?.code);
     }).finally(() => this.busy = false);
   }
 

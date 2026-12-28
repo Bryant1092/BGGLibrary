@@ -4,6 +4,7 @@ import { twoPane } from '../util/two-pane';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ChangedDirective } from '../shared/changed.directive';
 import { GameLookup } from '../service/game-lookup.service';
 import { BehaviorSubject, catchError, EMPTY, finalize, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
@@ -83,7 +84,7 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy' | 'sale';
 @Component({
   selector: 'app-lists',
   standalone: true,
-  imports: [RowFactsComponent, NoticeTagComponent, FormsModule, RouterLink, IconComponent, SheetComponent, GameSheetComponent, OfflineBarComponent, ListPickerSheetComponent, ThumbComponent, FriendsPicksComponent, RatingControlsComponent, BuyListComponent, PlayFiltersComponent],
+  imports: [RowFactsComponent, NoticeTagComponent, FormsModule, RouterLink, IconComponent, SheetComponent, GameSheetComponent, OfflineBarComponent, ListPickerSheetComponent, ThumbComponent, FriendsPicksComponent, RatingControlsComponent, BuyListComponent, PlayFiltersComponent, ChangedDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './lists.component.html',
   // Select mode (pick several games to remove). Custom names on purpose: never .row / .card,

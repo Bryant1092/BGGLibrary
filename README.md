@@ -291,13 +291,25 @@ Checked Dec 27 in Chrome at 390 pt (temporary test pages for the signed-in scree
 
 Checked Dec 27 in Chrome at 390 pt: going offline then online, the header shrank 124 → 77 pt over ~250 ms with no jump at the end; the map card played `card-up`, the zoom buttons' `bottom` transitions, closing left a sliding copy that was gone by 400 ms; the highlight pill played `pill-in`; a day tap on Events faded the rows in for 0.12 s. #35 needs a signed-in list (same helper as #36); #37 has unit tests (no flash on first value or on a view switch).
 
-**More motion ideas (to work on; found while building round 5):**
-- [ ] Library rows and the game pop-up: when the 5-minute update flips a game between Available and Out while you're looking, the pill crossfades (`[blChanged]`; My Lists already does this for games coming back, #21).
-- [ ] Flea market: listings new since your last visit get the same one-time glow as new alerts (#19).
-- [ ] Account / Friends: a friend request that arrives while the card is open eases in instead of popping in.
-- [ ] Up next: "Starts in 10 min" fades when the minutes change (`[blChanged]`), so the countdown feels live.
-- [ ] Sign-in: a wrong or expired code gives the field a short shake (iOS does this for passwords), with the error text; Reduce Motion: no shake, the text only.
-- [ ] Game pop-up: the cover photo fades in when the sharper copy loads, instead of switching (check it's not already smooth on iPhone).
+**Round 6 (built Dec 27, 2026; the round 5 idea list):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 37b | Available / Out pills that the 5-minute update flips while you're looking crossfade, and their color eases. Library rows (results and Recently viewed), My Lists, Popular, friends' picks, the game pop-up, its expansions and More like this. Not when a row shows another game | `[blChanged]` + `[blChangedKey]` (the game's id), `.bl-pill.bl-changed` | 250 ms | same (color and opacity only) |
+| 38 | Flea market: listings new since your last visit glow once when the page opens; listings posted while it's open glow when they arrive | `FleaMarketComponent.glow` (`.bl-just-back`, as #19) | 1.1 s | same (color only) |
+| 39 | Friends: a request or a new friend that arrives while the card is open eases in and glows once (not the ones already there) | `FriendsCardComponent.arrived`, `.bl-arrive` | 240 ms + 1.1 s glow | fade + glow |
+| 40 | Up next: "starts in 12 min" fades up each time the minutes change, so the countdown feels live | `UpNextComponent` kicker, `[blChanged]` keyed on the event | 260 ms | fade |
+| 41 | Sign-in / Create account: a wrong email or password shakes the form once, with the message as before (like a wrong iPhone passcode). Not for "Couldn't connect" | `LoginComponent.shake`, `SHAKE_CODES` | 360 ms | none (message only) |
+
+Checked Dec 27 in Chrome at 390 pt: a wrong sign-in (no network here, so the "Couldn't connect" message) correctly did **not** shake at first; after limiting the shake to wrong-entry codes, the 360 ms shake runs only for those. The pills, flea glow, friends and Up next need live data (the flea market isn't in season and there's no network here): built on the same `[blChanged]` and glow code that's unit-tested and checked in rounds 3 and 5.
+
+**#6 checked (cover photo):** the game pop-up's cover already does this: the sharp picture fades in over the small one in 0.2 s at the same crop, so nothing shifts (since Dec 15), and More like this covers do the same. Two places still pop in, shown to the owner in a side-by-side mockup to decide: the full-size cover (tap the cover; a grey box, then the picture appears as it downloads) and the small row pictures (pop in when they load while scrolling).
+
+**More motion ideas (to work on; found while building round 6):**
+- [ ] Full-size cover: show the small cover enlarged right away and fade the sharp one in over it (owner to decide from the mockup).
+- [ ] Row pictures: fade in when they load late (not when already saved on the phone, so a list you've seen doesn't flicker) (owner to decide from the mockup).
+- [ ] Library search: the "No games match" message fades in instead of replacing the rows at once.
+- [ ] Events: starring an event that overlaps another starred one: the "Overlaps a starred event" note eases in on both rows, so you notice the clash.
 - [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 

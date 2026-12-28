@@ -4,6 +4,7 @@ import { ConEvent, EventsService } from '../service/events.service';
 import { MapService } from '../service/map.service';
 import { formatLibraryTime } from '../util/library-time';
 import { IconComponent } from './icon.component';
+import { ChangedDirective } from './changed.directive';
 
 /** Shown from this long before a starred event starts... */
 const SHOW_BEFORE_MS = 60 * 60_000;
@@ -26,7 +27,7 @@ const DISMISSED_KEY = 'bgglibrary.upNextDismissed';
 @Component({
   selector: 'app-up-next',
   standalone: true,
-  imports: [IconComponent],
+  imports: [IconComponent, ChangedDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -53,7 +54,7 @@ const DISMISSED_KEY = 'bgglibrary.upNextDismissed';
       <div class="un" role="region" aria-label="Up next">
         <bl-icon name="starFilled" [size]="22" />
         <button type="button" class="main" (click)="open(n.event)" [attr.aria-label]="n.label">
-          <span class="kicker" [class.now]="n.started">{{ n.when }}</span>
+          <span class="kicker" [class.now]="n.started" [blChanged]="n.when" [blChangedKey]="n.event.id">{{ n.when }}</span>
           <span class="name">{{ n.event.name }}</span>
           <span class="where">{{ n.event.room }}</span>
           @if (n.more) { <span class="more">+ {{ n.more }} more starred {{ n.more === 1 ? 'event' : 'events' }} soon</span> }

@@ -11,6 +11,7 @@ import { parseTteDate } from '../util/time-ago';
 import { ToastService } from '../service/toast.service';
 import { BggItem } from '../model/bgg.model';
 import { countedBetween, DueInfo, dueInfo, formatLibraryDate, formatLibraryTime, shortDuration } from '../util/library-time';
+import { ChangedDirective } from './changed.directive';
 import { bggUrl, checkedInText, howToPlayUrl, minutesText, playersText, shelfText, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { gameNotice } from '../util/game-notice';
@@ -41,7 +42,7 @@ const LONG_TITLE = 30;
 @Component({
   selector: 'app-game-sheet',
   standalone: true,
-  imports: [IconComponent, SheetComponent, ThumbComponent, InViewDirective],
+  imports: [IconComponent, SheetComponent, ThumbComponent, InViewDirective, ChangedDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .checked-in { display: block; margin-top: 6px; font-size: 14px; color: var(--bl-muted); }
@@ -244,7 +245,7 @@ const LONG_TITLE = 30;
             <!-- Opened from offline data: don't guess (Tabletop.Events unreachable, 2026-11-21). -->
             <span class="bl-pill out">Status unknown</span>
           } @else {
-            <span class="bl-pill" [class.out]="game().is_checked_out">{{ game().is_checked_out ? 'Checked out' : stale() ? 'Available' : 'Available now' }}</span>
+            <span class="bl-pill" [class.out]="game().is_checked_out" [blChanged]="game().is_checked_out" [blChangedKey]="game().id">{{ game().is_checked_out ? 'Checked out' : stale() ? 'Available' : 'Available now' }}</span>
           }
           <!-- When it came back, so you know it was just returned. -->
           @if (checkedIn()) { <span class="checked-in">{{ checkedIn() }}</span> }
@@ -533,7 +534,7 @@ const LONG_TITLE = 30;
             <button type="button" class="mini" (blInView)="shelves.want(g.id)" (click)="openGame(g)">
               <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
               <span class="mini-text"><strong>{{ g.name }}</strong><span class="mini-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span></span>
-              @if (availability(g.id); as item) { <span class="bl-pill mini-pill" [class.out]="item.is_checked_out">{{ statusOf(item) }}</span> }
+              @if (availability(g.id); as item) { <span class="bl-pill mini-pill" [class.out]="item.is_checked_out" [blChanged]="item.is_checked_out" [blChangedKey]="g.id">{{ statusOf(item) }}</span> }
               <bl-icon name="chevronRight" [size]="18" />
             </button>
           }
@@ -551,7 +552,7 @@ const LONG_TITLE = 30;
             <button type="button" class="mini" (blInView)="shelves.want(g.id)" (click)="openGame(g)">
               <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
               <span class="mini-text"><strong>{{ g.name }}</strong><span class="mini-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span></span>
-              @if (availability(g.id); as item) { <span class="bl-pill mini-pill" [class.out]="item.is_checked_out">{{ statusOf(item) }}</span> }
+              @if (availability(g.id); as item) { <span class="bl-pill mini-pill" [class.out]="item.is_checked_out" [blChanged]="item.is_checked_out" [blChangedKey]="g.id">{{ statusOf(item) }}</span> }
               <bl-icon name="chevronRight" [size]="18" />
             </button>
           }
@@ -577,7 +578,7 @@ const LONG_TITLE = 30;
                   }
                 </span>
                 <strong>{{ g.game.name }}</strong>
-                @if (availability(g.game.id); as item) { <span class="bl-pill like-pill" [class.out]="item.is_checked_out">{{ statusOf(item) }}</span> }
+                @if (availability(g.game.id); as item) { <span class="bl-pill like-pill" [class.out]="item.is_checked_out" [blChanged]="item.is_checked_out" [blChangedKey]="g.game.id">{{ statusOf(item) }}</span> }
                 <span class="like-meta">
                   @if (g.rating) { <span class="like-rating"><bl-icon name="starFilled" [size]="13" /><span class="visually-hidden">Rating</span>{{ g.rating }}</span> }
                   <span class="like-shelf"><bl-icon name="pin" [size]="13" [stroke]="2.2" /><span class="visually-hidden">Shelf</span><span>{{ g.game.shelf || '?' }}</span></span>

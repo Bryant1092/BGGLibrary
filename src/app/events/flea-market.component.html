@@ -99,7 +99,7 @@
     }
   } @else {
     @for (l of visible(); track l.id) {
-      <div class="bl-row bl-row-float" [class.fm-gone]="gone(l)" [class.fm-leaving]="leaving().has(l.id)" [class.bl-row-on]="twoPane() && open()?.id === l.id">
+      <div class="bl-row bl-row-float" [class.bl-just-back]="glow().has(l.id)" [class.fm-gone]="gone(l)" [class.fm-leaving]="leaving().has(l.id)" [class.bl-row-on]="twoPane() && open()?.id === l.id">
         <button type="button" class="bl-row-main" [attr.aria-current]="twoPane() && open()?.id === l.id ? 'true' : null" (click)="open.set(l)" [attr.aria-label]="rowLabel(l)">
           <app-thumb [src]="l.thumb" [name]="l.name" />
           <span class="bl-row-text">

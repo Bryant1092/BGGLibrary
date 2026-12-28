@@ -179,7 +179,7 @@
                     @if (row.historyOnly) {
                       <span class="bl-removed">Removed from this list</span>
                     } @else if (row.item) {
-                      @if (!hidePill) { <span class="bl-pill" [class.out]="e.out" [class.bl-flip]="returns.flipped().has(row.game.id!)">{{ row.status }}</span> }
+                      @if (!hidePill) { <span class="bl-pill" [class.out]="e.out" [blChanged]="e.out" [blChangedKey]="row.game.id" [class.bl-flip]="returns.flipped().has(row.game.id!)">{{ row.status }}</span> }
                       @if (notify) {
                         <button type="button" class="bl-notify" [class.on]="watch.isWatched(row.game.id!)" (click)="toggleWatch(row)"
                                 [attr.aria-label]="watch.isWatched(row.game.id!) ? 'Notifying you when ' + row.game.name + ' is back. Turn off' : 'Notify me when ' + row.game.name + ' is back'">
