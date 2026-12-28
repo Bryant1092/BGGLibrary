@@ -1,10 +1,10 @@
-import { ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injectable, OnDestroy, OnInit, signal, untracked } from '@angular/core';
+import { afterNextRender, ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injectable, Injector, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, of, Subject, switchMap } from 'rxjs';
+import { BehaviorSubject, catchError, EMPTY, from, ignoreElements, map, merge, mergeMap, Observable, of, shareReplay, Subject, Subscription, switchMap } from 'rxjs';
 import { BggItem } from '../model/bgg.model';
 import { UserGameListRef } from '../model/user-gamelist-ref.model';
-import { BggService, LibrarySearch, LibrarySort, PlayTimeFilter } from '../service/bgg.service';
+import { BggService, LibrarySearch, LibrarySort, PlayTimeFilter, SearchResult } from '../service/bgg.service';
 import { GameService } from '../service/game.service';
 import { ToastService } from '../service/toast.service';
 import { UserService } from '../service/user.service';
@@ -58,6 +58,17 @@ const PAGE_SIZE = 12;
 /** Preview rows from the saved list while the first page loads (previewRows): enough to fill a tall phone. */
 const PREVIEW_ROWS = 6;
 const SEARCH_DEBOUNCE_MS = 350;
+/**
+ * A page fetched ahead (fetchAhead) is used only if it's younger than this. Older, its Available /
+ * Out could be out of date, so it's asked for again (same wait as before this was added).
+ */
+const AHEAD_MAX_AGE_MS = 60_000;
+/** One page's answer from Tabletop.Events, or the error instead. */
+interface PageResult { data: SearchResult | null; error: unknown }
+/** The filters Tabletop.Events answers (the BGG ones are applied on the phone), to tell if a page ahead still fits. */
+function aheadKey(f: Filters): string {
+  return JSON.stringify([f.query, f.availableOnly, f.players, f.playTime, f.sort]);
+}
 
 const PLAY_TIME_LABELS: Record<PlayTimeFilter, string> = {
   upTo30: 'Up to 30 min',
@@ -169,6 +180,9 @@ export class LibraryComponent implements OnInit, OnDestroy {
   items = signal<BggItem[]>(this.saved.items);
   /** Status flips while the page is open: glow for watched games that came back, pill crossfade (Motion 3, 15). */
   readonly returns = new ReturnTracker();
+  /** The "Load more" spot under the results, re-checked after each page (see the search stream). */
+  private moreSpot = viewChild('moreSpot', { read: InViewDirective });
+  private injector = inject(Injector);
   private trackReturns = effect(() => {
     const items = this.items(), watched = this.watch.watched();
     untracked(() => this.returns.update(items.map(i => [i.id, !!i.is_checked_out] as const), id => watched.has(id)));
@@ -659,21 +673,18 @@ export class LibraryComponent implements OnInit, OnDestroy {
     this.newGames.refresh();
     this.requests.pipe(
       switchMap(({ page, append }) => {
-        (append ? this.loadingMore : this.loading).set(true);
         this.loadError.set(false);
         const f = this.filters();
-        const search: LibrarySearch = {
-          query: f.query, page, pageSize: PAGE_SIZE, availableOnly: f.availableOnly,
-          players: f.players, playTime: f.playTime, sort: f.sort,
-        };
-        return this.bggService.searchLibrary(search).pipe(
-          map(data => ({ data, page, append, error: null as unknown })),
-          // Inside switchMap so one failed request doesn't end the stream.
-          catchError(error => of({ data: null, page, append, error }))
-        );
+        // "Load more" uses the page fetched ahead when it matches this search (usually already
+        // here, so the rows appear at once); a new search drops it.
+        const ready = append ? this.takeAhead(f, page) : (this.dropAhead(), undefined);
+        // Set even when it's ready: a page already here arrives at once and clears it, and one
+        // still on its way keeps "Load more" from asking for the same page twice.
+        (append ? this.loadingMore : this.loading).set(true);
+        return (ready ?? this.fetchPage(f, page)).pipe(map(r => ({ ...r, page, append, f })));
       }),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(({ data, page, append, error }) => {
+    ).subscribe(({ data, page, append, error, f }) => {
       this.loading.set(false);
       this.loadingMore.set(false);
       if (error || !data) {
@@ -690,6 +701,12 @@ export class LibraryComponent implements OnInit, OnDestroy {
       this.page = page;
       this.total.set(Number(data.result?.paging?.total_items) || 0);
       this.items.set(append ? [...this.items(), ...newItems] : newItems);
+      // Start on the next page now, while people look at this one (2026-12-28: each page takes
+      // ~1.3 s from Tabletop.Events, and waiting at the end of every 12 rows felt slow).
+      if (this.hasMore()) this.fetchAhead(f, page + 1);
+      // The "Load more" spot may still be near the screen after the new rows (a fast scroll):
+      // ask again once they're drawn, so the next page follows without waiting for a scroll.
+      afterNextRender(() => this.moreSpot()?.recheck(), { injector: this.injector });
     });
 
     // Signed-in user's lists. switchMap drops the previous user's listeners on
@@ -797,6 +814,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.clock);
+    this.dropAhead();
     clearTimeout(this.debounceTimer);
     Object.assign(this.saved, {
       filters: this.filters(), items: this.items(), page: this.page, total: this.total(), scrollY: pageScrollTop(),
@@ -832,6 +850,48 @@ export class LibraryComponent implements OnInit, OnDestroy {
     pageScrollTo(0);
     // Back to the whole library: reload its results with the current search and filters.
     if (!shelf) this.search();
+  }
+
+  /** One page from Tabletop.Events for these filters. Errors come back as a value so one failure doesn't end the stream. */
+  private fetchPage(f: Filters, page: number): Observable<PageResult> {
+    const search: LibrarySearch = {
+      query: f.query, page, pageSize: PAGE_SIZE, availableOnly: f.availableOnly,
+      players: f.players, playTime: f.playTime, sort: f.sort,
+    };
+    return this.bggService.searchLibrary(search).pipe(
+      map(data => ({ data, error: null as unknown })),
+      catchError(error => of({ data: null, error })),
+    );
+  }
+
+  /**
+   * The next page, fetched in the background as soon as the current one shows (2026-12-28), so
+   * scrolling to the end of the list adds rows at once instead of waiting ~1.3 s each time. Only
+   * one page ahead: Tabletop.Events gets at most one extra request per browse, never a burst.
+   */
+  private ahead?: { key: string; page: number; at: number; result$: Observable<PageResult>; warm: Subscription };
+
+  private fetchAhead(f: Filters, page: number): void {
+    this.dropAhead();
+    // shareReplay keeps the answer for when "Load more" asks; refCount cancels the request if
+    // the page ahead is dropped (a new search) before anyone used it.
+    const result$ = this.fetchPage(f, page).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+    this.ahead = { key: aheadKey(f), page, at: Date.now(), result$, warm: result$.subscribe() };
+  }
+
+  /** The page fetched ahead, if it's this search's next page and fresh enough to trust its Available / Out. */
+  private takeAhead(f: Filters, page: number): Observable<PageResult> | undefined {
+    const a = this.ahead;
+    const usable = a && a.key === aheadKey(f) && a.page === page && Date.now() - a.at < AHEAD_MAX_AGE_MS;
+    if (!usable) { this.dropAhead(); return undefined; }
+    this.ahead = undefined;
+    // Its warm-up subscription stays until the request finishes, so handing it over never restarts it.
+    return a.result$;
+  }
+
+  private dropAhead(): void {
+    this.ahead?.warm.unsubscribe();
+    this.ahead = undefined;
   }
 
   loadMore(): void {

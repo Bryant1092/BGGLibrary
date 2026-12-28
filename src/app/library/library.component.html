@@ -393,11 +393,12 @@
       </div>
       @if (hasMore()) {
         <!--
-          Infinite scroll: the next page loads by itself when this comes within 200px of the
-          screen (blInView), so browsing ~1,900 games isn't a tap every 100. The button stays as a
+          Infinite scroll: the next page loads by itself when this comes within 1200px (about a screen
+          and a half; was 200px until 2026-12-28) of the screen, usually from the page already fetched ahead,
+          so browsing all ~9,100 games is one long scroll. The button stays as a
           fallback, e.g. when a load fails on con Wi-Fi or for keyboard users.
         -->
-        <div class="bl-more" (blInView)="loadMore()">
+        <div class="bl-more" #moreSpot (blInView)="loadMore()" blInViewMargin="1200px">
           <button type="button" class="bl-btn outline" [disabled]="loadingMore()" (click)="loadMore()">
             {{ loadingMore() ? 'Loading…' : 'Load more games' }}
           </button>
