@@ -62,6 +62,26 @@ import { currentOrNextConvention } from '../util/library-time';
     .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--bl-surface); border: 1.5px solid var(--bl-control-border); }
     .segmented button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--bl-text); font-size: 15px; font-weight: 600; white-space: nowrap; padding: 0 4px; }
     .segmented button[aria-checked="true"] { background: var(--bl-accent); color: var(--bl-on-accent); }
+    /* Motion 52 (Dec 28): the orange highlight slides to the picked option, like the other switches
+       (#10). --n = how many options (2–5), --i = the picked one's place, both from :has. */
+    .segmented { position: relative; --n: 2; --i: 0; }
+    .segmented:has(> button:nth-of-type(3)) { --n: 3; }
+    .segmented:has(> button:nth-of-type(4)) { --n: 4; }
+    .segmented:has(> button:nth-of-type(5)) { --n: 5; }
+    .segmented::before {
+      content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 10px; pointer-events: none;
+      width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));
+      transform: translateX(calc(var(--i) * (100% + 4px)));
+      background: var(--bl-accent); transition: transform .2s cubic-bezier(.2, .8, .2, 1);
+    }
+    .segmented:not(:has(> button[aria-checked="true"]))::before { opacity: 0; }
+    .segmented:has(> button:nth-of-type(2)[aria-checked="true"]) { --i: 1; }
+    .segmented:has(> button:nth-of-type(3)[aria-checked="true"]) { --i: 2; }
+    .segmented:has(> button:nth-of-type(4)[aria-checked="true"]) { --i: 3; }
+    .segmented:has(> button:nth-of-type(5)[aria-checked="true"]) { --i: 4; }
+    .segmented > button { position: relative; z-index: 1; transition: color .2s; }
+    .segmented > button[aria-checked="true"] { background: transparent; }
+    @media (prefers-reduced-motion: reduce) { .segmented::before, .segmented > button { transition: none; } }
     /* Version line: small and centered at the very bottom, like Settings › About in most apps. */
     .version { margin: 8px 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--bl-muted); font-size: 13px; }
     .version .bl-link-btn { font-size: 14px; }

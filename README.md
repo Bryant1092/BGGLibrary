@@ -337,8 +337,16 @@ Checked Dec 28 in Chrome: with 3 recently viewed games, opening the last one kep
 
 Checked Dec 28 in Chrome: Clear on 2 recently viewed games: the first row went 64 → 30 → 7 → 2 pt over ~200 ms, then the list was empty. #50–51 reuse the tap pop and `[blChanged]`, both tested before.
 
-**More motion ideas (to work on; found while building round 9):**
-- [ ] Segmented switches (Account › Appearance and Event reminders; Popular's Right now | This con): the highlight slides to the picked side instead of jumping, as iOS does (~200 ms; Reduce Motion: no slide).
+**Round 10 (built Dec 28, 2026):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 52 | Account › Appearance and Reminders for starred events: the orange highlight slides to the picked option, like the other switches. (Popular's Right now / This con already slid: it's a `.bl-view-switch`, #10.) | `.segmented::before` in `AccountComponent` (2–5 options, `:has`) | 200 ms | instant |
+
+Checked Dec 28 in Chrome: Appearance (3 options), tapping the next one: the highlight moved 0 → 92 → 107 pt over ~200 ms and ended on the tapped option (≤1.5 pt off: the border).
+
+**More motion ideas (to work on; found while building round 10):**
+- [ ] Hall map: the floor picker's orange highlight slides up or down to the picked floor (same `::before` technique, vertical) instead of jumping; switching floors is rare, so a slide fits.
 - [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 
