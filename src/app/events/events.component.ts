@@ -205,6 +205,29 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   });
 
+  /**
+   * Motion 44 (Dec 27): starring an event that clashes with another starred one: the "Overlaps a
+   * starred event" note eases in on both rows (once), so the clash is noticed. Not when a day or
+   * filter shows rows that already had the note: only notes that weren't there a moment before
+   * on the same rows.
+   */
+  readonly overlapFresh = signal<ReadonlySet<string>>(new Set());
+  private overlapSeen = new Map<string, boolean>();
+  private watchOverlaps = effect(() => {
+    const rows = this.rows();
+    untracked(() => {
+      const fresh: string[] = [];
+      for (const r of rows) {
+        const had = this.overlapSeen.get(r.event.id);
+        if (had === false && r.overlaps.length) fresh.push(r.event.id);
+        this.overlapSeen.set(r.event.id, r.overlaps.length > 0);
+      }
+      if (!fresh.length) return;
+      this.overlapFresh.set(new Set(fresh));
+      setTimeout(() => this.overlapFresh.set(new Set()), 600);
+    });
+  });
+
   /** Starred events (all days), for overlap checks. */
   private starredEvents = computed(() => (this.service.events() || []).filter(e => this.service.starred().has(e.id) && !e.info));
 

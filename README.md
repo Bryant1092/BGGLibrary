@@ -307,10 +307,20 @@ Checked Dec 27 in Chrome at 390 pt: a wrong sign-in (no network here, so the "Co
 
 **#42 Full-size cover (built Dec 27, 2026; owner's pick from the mockup):** tapping the cover shows the small cover right away, enlarged and soft, and the sharp one fades in over it (250 ms) once downloaded while the frame eases from the square to the cover's shape. If the pop-up already has the sharp picture (usual), it shows at once with no small one first. Offline or BGG's image server down: the small one stays with "The sharp cover needs a connection. This is the small one."; no small one either: the game's first letter. Reduce Motion: a 150 ms fade, no resize animation. `GameSheetComponent.coverState` / `coverLoaded`. Checked in Chrome with the image server faked: already downloaded → sharp on the first frame; slow (1.2 s) → small one, then the frame went 350 → 490 pt and the sharp one 0 → 1 over ~250 ms; blocked → small one and the note.
 
-**More motion ideas (to work on; found while building round 6):**
-- [ ] Row pictures: fade in when they load late (not when already saved on the phone, so a list you've seen doesn't flicker) (owner to decide from the mockup).
-- [ ] Library search: the "No games match" message fades in instead of replacing the rows at once.
-- [ ] Events: starring an event that overlaps another starred one: the "Overlaps a starred event" note eases in on both rows, so you notice the clash.
+**Round 7 (built Dec 27, 2026; the round 6 idea list):**
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 43 | Library: "No games match" (and "Not in the checkout library") fades in instead of replacing the rows at once; typing more keeps it still | `.bl-empty.bl-fade-in` | 200 ms | 120 ms |
+| 44 | Events: starring an event that clashes with another starred one: "Overlaps a starred event" eases in on both rows, once. Not when a day, filter or page open shows notes that were already there | `EventsComponent.overlapFresh` (`.bl-expand-in`) | 200 ms | fade |
+| 45 | Row pictures that arrive late (more than 120 ms after the row: not saved on the phone, slow connection) fade in; saved covers draw with the row, so seen lists don't flicker | `ThumbComponent.loaded` | 160 ms | 100 ms fade |
+
+Checked Dec 27 in Chrome: two starred events made to overlap → both notes played `bl-expand-in`; an empty result played `bl-fade-only`. #45: saved covers and pictures already shown skip it (`warm`, 120 ms rule), so the covers fix above isn't undone.
+
+**More motion ideas (to work on; found while building round 7):**
+- [ ] Library "Recently viewed": the game you just opened moves to the top with a glide (same `animateListChange` as #22) instead of jumping there next time you come back.
+- [ ] Account › Game covers offline: when "Save all" finishes, the box icon turns into a check with a small pop (like the toggles, #1).
+- [ ] Popular card and page: "No checkouts yet this hour / this con" fades in (same as #43) when the 5-minute update or a filter empties the list.
 - [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 

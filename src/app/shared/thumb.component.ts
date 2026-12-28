@@ -25,7 +25,7 @@ import { LocalSearchService } from '../service/local-search.service';
       <!-- A picture already shown in this visit: drawn at once (no lazy wait, no async decode). -->
       <img [src]="shown()" alt="" [width]="size()" [height]="size()" [style.border-radius.px]="radius()"
            [attr.loading]="lazy() && !warm() ? 'lazy' : null" [attr.decoding]="warm() ? 'sync' : 'async'"
-           (load)="loaded(); covers.markShown(shown())" (error)="onError()">
+           (load)="loaded($event); covers.markShown(shown())" (error)="onError()">
     } @else {
       <span class="fallback" aria-hidden="true" [style.width.px]="size()" [style.height.px]="size()"
             [style.border-radius.px]="radius()" [style.font-size.px]="size() * 0.42">{{ initial() }}</span>
@@ -66,7 +66,20 @@ export class ThumbComponent {
     onCleanup(() => clearTimeout(t));
   });
   private isLoaded = false;
-  loaded(): void { this.isLoaded = true; }
+  private readonly createdAt = performance.now();
+  /**
+   * Motion 45 (Dec 27, round 7): a picture that arrives late (not already on the phone: more than
+   * 120 ms after its row appeared) fades in over 160 ms instead of popping in. Saved covers draw
+   * in the same frame as the row, so lists you've seen don't flicker. Opacity only, so Reduce
+   * Motion keeps it, shorter.
+   */
+  loaded(event?: Event): void {
+    this.isLoaded = true;
+    const img = event?.target as HTMLImageElement | undefined;
+    if (!img?.animate || this.warm() || performance.now() - this.createdAt < 120) return;
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? 100 : 160, easing: 'ease-out' });
+  }
   onError(): void {
     if (!this.localFailed() && this.shown() !== this.sharp()) this.localFailed.set(true);
     else if (!this.sharpFailed() && this.shown() !== this.src()) this.sharpFailed.set(true);

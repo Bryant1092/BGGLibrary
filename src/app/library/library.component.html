@@ -332,12 +332,13 @@
       </div>
     } @else if (items().length === 0 && hotMatches().length) {
       <!-- A Hot Game with no checkout copy: say where it is instead of "No games match". -->
-      <div class="bl-empty">
+      <!-- bl-fade-in (Motion 43): fades in instead of replacing the rows at once. -->
+      <div class="bl-empty bl-fade-in">
         <p class="title">Not in the checkout library</p>
         <p class="body">It's on the Hot Games tables instead (above): find a free table and play, no checkout needed.</p>
       </div>
     } @else if (items().length === 0) {
-      <div class="bl-empty">
+      <div class="bl-empty bl-fade-in">
         <p class="title">No games match</p>
         <p class="body">
           Try fewer filters or a different spelling.
