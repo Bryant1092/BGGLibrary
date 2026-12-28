@@ -284,10 +284,10 @@
         layout as below so nothing shifts at the swap.
       -->
       <div aria-busy="true">
-        @for (row of previewRows(); track row.item.id) {
+        @for (row of previewRows(); track row.item.id; let i = $index) {
           <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === row.item.id" [class.bl-just-back]="returns.justBack().has(row.item.id)">
             <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === row.item.id ? 'true' : null" (click)="openPreview(row.item)">
-              <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" />
+              <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" [lazy]="i > 9" />
               <span class="bl-row-text">
                 <span class="bl-float-gap" aria-hidden="true"></span>
                 <span class="bl-name">{{ row.item.name }}</span>
@@ -357,11 +357,11 @@
           <h2 class="bl-section">{{ group.title }}</h2>
           @if (group.note) { <p class="bl-sheet-note" style="padding: 0 16px 6px">{{ group.note }}</p> }
         }
-        @for (row of group.rows; track row.item.id) {
+        @for (row of group.rows; track row.item.id; let i = $index) {
           <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === row.item.id" [class.bl-just-back]="returns.justBack().has(row.item.id)">
             <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === row.item.id ? 'true' : null" (click)="openDetails(row.item)">
               <!-- Fixed size so rows don't jump as images load; shows a letter tile when there's no thumbnail. -->
-              <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" />
+              <app-thumb [src]="row.item.bgg_icon_uri" [name]="row.item.name" [lazy]="i > 9" />
 
               <span class="bl-row-text">
                 <!-- Floating-buttons row (layout C, styles.css .bl-row-float): this spacer is where the + sits. -->

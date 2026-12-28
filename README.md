@@ -452,6 +452,14 @@ filters and sorts; `details/0–31.json` load when a game is opened). Phones nev
     change above (production build, fake covers): Save all → 8,387 of 8,387; then 5 covers taken
     off the phone (as if 5 new games) and 1 that's no longer in the library added; reopening saved
     the 5 by themselves and deleted the old one (8,387 again).
+  - **Fixed Dec 27 (owner: "covers are blank and take a bit to load" on a fresh open):** the
+    Library draws a quick list from the saved game list, then redraws it when live statuses
+    arrive, and the redraw rebuilt every picture (blank, then load again); the first rows also
+    waited for the browser's "near the screen" check. Now a picture already shown in this visit is
+    drawn at once on a redraw (`CoverCacheService.markShown` / `ThumbComponent.warm`: no lazy wait,
+    no async decode), and the first 10 rows of each list load right away. Checked in Chrome with
+    the CPU slowed 6×: before, both draws had a blank frame for every row; after, covers were on
+    the first frame of both.
   - [ ] On iPhone and iPad: open once online, then Airplane Mode → covers still show; try Save all on Wi-Fi.
 
 ## Deploying

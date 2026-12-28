@@ -22,8 +22,10 @@ import { LocalSearchService } from '../service/local-search.service';
   `,
   template: `
     @if (shown() && !failed()) {
+      <!-- A picture already shown in this visit: drawn at once (no lazy wait, no async decode). -->
       <img [src]="shown()" alt="" [width]="size()" [height]="size()" [style.border-radius.px]="radius()"
-           [attr.loading]="lazy() ? 'lazy' : null" decoding="async" (error)="onError()">
+           [attr.loading]="lazy() && !warm() ? 'lazy' : null" [attr.decoding]="warm() ? 'sync' : 'async'"
+           (load)="covers.markShown(shown())" (error)="onError()">
     } @else {
       <span class="fallback" aria-hidden="true" [style.width.px]="size()" [style.height.px]="size()"
             [style.border-radius.px]="radius()" [style.font-size.px]="size() * 0.42">{{ initial() }}</span>
@@ -40,7 +42,8 @@ export class ThumbComponent {
   lazy = input(true);
   failed = signal(false);
   private localSearch = inject(LocalSearchService);
-  private covers = inject(CoverCacheService);
+  covers = inject(CoverCacheService);
+  readonly warm = computed(() => this.covers.wasShown(this.shown()));
   /** The sharper BGG thumbnail failed: back to the link we were given. */
   private sharpFailed = signal(false);
   /** The app's own copy failed (not on the site, offline and not saved): BGG's server instead. */

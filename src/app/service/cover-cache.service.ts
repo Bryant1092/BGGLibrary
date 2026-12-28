@@ -83,6 +83,15 @@ export class CoverCacheService {
     return new URL(`thumbs/${pic}.${ext}?ngsw-bypass=1`, document.baseURI).href;
   }
 
+  /**
+   * Pictures already shown once in this visit (any source). When a list redraws (the Library's
+   * quick list replaced by the live one), a row showing one of these draws it right away from
+   * memory instead of blank-then-load (Dec 27, owner: "covers are blank and take a bit to load").
+   */
+  private shownUrls = new Set<string>();
+  markShown(url: string | null | undefined): void { if (url) this.shownUrls.add(url); }
+  wasShown(url: string | null | undefined): boolean { return !!url && this.shownUrls.has(url); }
+
   /** A: saves these games' covers in the background (links as Tabletop.Events or a list has them). */
   keep(urls: (string | null | undefined)[]): void {
     if (!this.info() || !this.localSearch.ready()) { this.pending.push(...urls); return; }
