@@ -1113,7 +1113,8 @@ Full report with numbers: "BGG Library stress test report" (owner's Claude doc).
 leak over 150 pop-ups, rapid taps leave nothing behind, offline start and search work, axe found 0
 issues on 20 page checks, no overflow at 320 wide or in landscape. To do, most important first:
 
-1. [ ] **Crowd size (server, needs owner's OK):** the free 50,000 Firestore reads/day fit ~40 people.
+1. [ ] **Crowd size (server, needs owner's OK; not needed for now):** the app is for a group of
+       7–12 friends (owner, Dec 29), well under the limit. Only matters if it opens up: the free 50,000 Firestore reads/day fit ~40 people.
        Merge the shared `meta/*` docs, write them less often, drop listeners in the background, or
        Blaze with a budget alert.
 2. [x] **Don't hold the first screen for the con list** (done Dec 29): `syncConventions` now waits
@@ -1130,10 +1131,15 @@ issues on 20 page checks, no overflow at 320 wide or in landscape. To do, most i
        Below 300 pt (`styles.css`, "Big text"): tab bar shows icons only (labels kept for
        VoiceOver), the library status wraps under the title, Events' Schedule / Shop / Info gets
        its own row, the logo hides. Checked at 195, 213, 260 and 320 wide: no sideways scrolling.
-5. [ ] **Bell checks while hidden:** `WatchService.check` runs every 2 min with one request per game,
+5. [x] **Bell checks while hidden** (done Dec 29: `WatchService.check` returns while
+       `document.visibilityState === 'hidden'`; coming back checks right away): `WatchService.check` runs every 2 min with one request per game,
        even when the app is hidden. Skip when hidden.
-6. [ ] **Add to Home Screen tip in Safari:** Safari deletes saved data after 7 days without a visit.
-7. [ ] **Lazy-load Firebase** (440 KB, 115 KB gzipped at startup) until sign-in or My Lists.
+6. [x] **Add to Home Screen tip in Safari** (done Dec 29: a line with "Show me how" in the
+       Account tab's Game covers card on iPhone/iPad when not installed; same fix gave the covers icon
+       `flex: none`, it had taken half the card's top row): Safari deletes saved data after 7 days without a visit.
+7. [-] **Lazy-load Firebase: decided against (Dec 29).** The Library's first screen already
+       uses Firestore (con status, most played, desk status) and sign-in is checked at start for
+       bells, so the code would load a moment later anyway, after a refactor of 18 files. Was: (440 KB, 115 KB gzipped at startup) until sign-in or My Lists.
 8. [ ] **Style budgets:** `game-sheet` 14.23 kB and `map-viewer` 14.71 kB over the 14 kB budget.
 
 Testing note: puppeteer `ElementHandle`s you don't dispose keep closed pop-ups alive and look

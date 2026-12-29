@@ -96,11 +96,13 @@ import { currentOrNextConvention } from '../util/library-time';
     .offline .spin { color: var(--bl-muted); animation: bl-spin 1s linear infinite; }
     .offline-bar { height: 4px; border-radius: 2px; background: var(--bl-hair); overflow: hidden; }
     .offline-bar span { display: block; height: 100%; background: var(--bl-accent); transition: width .4s ease; }
-    .covers .covers-icon { display: inline-flex; }
+    /* flex: none: the "> span" rule above made the icon take half the row (since Motion 47 wrapped it in a span). */
+    .covers .covers-icon { display: inline-flex; flex: none; }
     .covers .covers-icon.bl-changed { animation: bl-pop .22s cubic-bezier(.3, 1.6, .5, 1); }
     @media (prefers-reduced-motion: reduce) { .covers .covers-icon.bl-changed { animation: bl-fade-only .15s ease-out; } }
     .covers .covers-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .covers small, .covers .covers-note { color: var(--bl-muted); font-size: 13px; line-height: 18px; }
+    .covers-keep { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; color: var(--bl-muted); }
     .covers .covers-clear { align-self: flex-start; font-size: 14px; }
     @media (prefers-reduced-motion: reduce) { .offline .spin { animation: none; } .offline-bar span { transition: none; } }
   `,
@@ -221,6 +223,12 @@ import { currentOrNextConvention } from '../util/library-time';
                 <button type="button" class="bl-btn secondary" (click)="saveAllCovers()">Save all covers (about {{ missingMb() }} MB)</button>
                 <small class="covers-note">Every library game, so even ones you haven't looked at show offline. Best on Wi-Fi; you can stop anytime. Covers of games added later save by themselves.</small>
               }
+            }
+            @if (install.help() === 'ios' || install.help() === 'ios-chrome') {
+              <!-- Stress test, Dec 29, 2026: Safari deletes a website's saved files after 7 days without a
+                   visit; Home Screen apps are exempt. Said here because 74 MB of covers is the most to lose. -->
+              <p class="covers-keep"><small>In {{ install.help() === 'ios' ? 'Safari' : 'Chrome' }}, {{ device === 'iPad' ? 'iPad' : 'iPhone' }} may delete saved covers if you don't open the app for 7 days. On your Home Screen they stay.</small>
+                <button type="button" class="bl-link-btn" (click)="install.openSteps()">Show me how</button></p>
             }
             @if ((covers.saved() ?? 0) > 0 && !covers.savingAll()) {
               <button type="button" class="bl-link-btn covers-clear" (click)="covers.clear()">Remove saved covers</button>

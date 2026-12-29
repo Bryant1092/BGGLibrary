@@ -257,7 +257,11 @@ export class WatchService {
   /** Checks every watched game; alerts and clears the bell for any that are available again. */
   async check(): Promise<void> {
     const games = [...this.watched().values()];
-    if (this.checking || games.length === 0 || !navigator.onLine) return;
+    // Not while the app is hidden (another tab, minimized, phone locked): it's one Tabletop.Events
+    // request per bell every 2 minutes, and nobody sees the result. The server watches every bell
+    // and sends the push alert; coming back to the app checks again right away (onVisible).
+    // Stress test, Dec 2026: this was the only check that kept going in the background.
+    if (this.checking || games.length === 0 || !navigator.onLine || document.visibilityState === 'hidden') return;
     this.checking = true;
     try {
       for (const game of games) {
