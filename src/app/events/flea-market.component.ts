@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnDestroy, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, OnDestroy, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { pageScrollTo, pageScrollTop } from '../util/scrolled';
 import { twoPane } from '../util/two-pane';
@@ -18,7 +18,7 @@ import { FleaEnvelopesComponent } from './flea-envelopes.component';
 import { ThumbComponent } from '../shared/thumb.component';
 import {
   CONDITION_CHOICES, envelopesFrom, FleaCondition, FleaFilters, FleaListing, FleaPrice, FleaSort, filterListings, inSeason, isGone, listingUrl,
-  listedLong, listedText, money, nextBid, PRICE_CHOICES, pricePill, SORT_CHOICES, struckParts,
+  listedLong, listedText, money, nextBid, PRICE_CHOICES, pricePill, SORT_CHOICES, struckParts, cleanDescription,
 } from '../util/flea-market';
 import { formatLibraryTime } from '../util/library-time';
 import { playTimeText } from '../util/game-format';
@@ -305,11 +305,37 @@ export class FleaMarketComponent implements OnDestroy {
   details = toSignal(toObservable(this.open).pipe(switchMap(l => l ? this.flea.details(l.id) : of(null))), { initialValue: null });
   descOpen = signal(false);
   private resetDesc = effect(() => { this.open(); untracked(() => this.descOpen.set(false)); });
+  /** The seller's text without BGG's dead "Click here…" line and empty template labels (cleanDescription). */
+  private desc = computed(() => cleanDescription(this.details()?.d || ''));
   descParts = computed(() => {
-    const d = this.details()?.d || '';
+    const d = this.desc();
     return struckParts(this.descOpen() || d.length <= 320 ? d : d.slice(0, 300).replace(/\s+\S*$/, '') + '…');
   });
-  descLong = computed(() => (this.details()?.d || '').length > 320);
+  descLong = computed(() => this.desc().length > 320);
+  private host = inject(ElementRef);
+  private injector = inject(Injector);
+  /** "More" / "Less" opens and closes smoothly, like the game pop-up's description (Dec 29, 2026). */
+  toggleDesc(): void {
+    const el = (this.host.nativeElement as HTMLElement).ownerDocument.querySelector('.fm-sheet .fm-desc') as HTMLElement | null;
+    const from = el?.getBoundingClientRect().height ?? 0;
+    const closing = this.descOpen();
+    this.descOpen.set(!closing);
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    afterNextRender(() => {
+      if (!el) return;
+      // "Less" far down a long description: bring its top back into view.
+      const scroller = el.closest('.bl-sheet') as HTMLElement | null;
+      if (closing && scroller && el.getBoundingClientRect().top < scroller.getBoundingClientRect().top) {
+        scroller.scrollTo({ top: scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12, behavior: reduce ? 'auto' : 'smooth' });
+      }
+      if (!el.animate || reduce) return;
+      const to = el.getBoundingClientRect().height;
+      if (Math.abs(to - from) < 2) return;
+      el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 220, easing: 'cubic-bezier(.22, .9, .3, 1)' });
+    }, { injector: this.injector });
+  }
+  /** The game on BoardGameGeek, for the "Powered by BGG" credit (a condition of BGG's API license). */
+  bggUrl(l: FleaListing): string { return 'https://boardgamegeek.com/boardgame/' + l.bggId; }
   comments = computed(() => (this.details()?.c || []).map(([bySeller, user, at, text]) => ({ bySeller: !!bySeller, user, at: at * 1000, parts: struckParts(text) })));
   sellerCount = computed(() => { const l = this.open(); return l ? (this.flea.listings() || []).filter(x => x.seller === l.seller && !isGone(x)).length : 0; });
   /** The con library's copy of this game, if it has one: "Play it before you buy". */

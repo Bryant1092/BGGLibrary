@@ -294,3 +294,24 @@ export function listedLong(posted: number): string {
 export function listingUrl(listId: string, itemId: number): string {
   return `https://boardgamegeek.com/geeklist/${listId}/item/${itemId}#item${itemId}`;
 }
+
+const LABEL_ONLY = /^\s*[A-Za-z][A-Za-z /()#&'-]{0,30}:\s*$/;
+const LABEL_LINE = /^\s*[A-Za-z][A-Za-z /()#&'-]{0,30}:/;
+const CLICK_HERE = /^\s*click (here )?to view all (my|the)\b.*$/i;
+
+/**
+ * Tidies a seller's description from BGG's listing template (Dec 29, 2026). Drops:
+ * - "Click here to view all my items available for sale" (on BGG it's a link; here it's dead text,
+ *   in about 5,000 of 10,700 listings). Any ~~ strike marks on that line are kept so pairs still match.
+ * - Template labels left empty ("Version:", "Language:"), when the next line with text is another
+ *   label, or there is none. "Includes:" followed by a list stays.
+ */
+export function cleanDescription(text: string): string {
+  const lines = text.split('\n').map(line => CLICK_HERE.test(line) ? (line.match(/~~/g) || []).join('') : line);
+  const kept = lines.filter((line, i) => {
+    if (!LABEL_ONLY.test(line)) return true;
+    const next = lines.slice(i + 1).find(l => l.trim() !== '');
+    return !(next === undefined || LABEL_LINE.test(next));
+  });
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}

@@ -1147,6 +1147,31 @@ issues on 20 page checks, no overflow at 320 wide or in landscape. To do, most i
 Testing note: puppeteer `ElementHandle`s you don't dispose keep closed pop-ups alive and look
 like a leak. Click with `page.evaluate` when measuring memory.
 
+## Flea market review (Dec 29, 2026)
+
+Checked the whole flea market against the day's design and motion work (list, filters, listing
+pop-up, envelopes; light, dark, iPhone 320/390, iPad, big text). Fixed:
+
+- **Rating box:** the third box in a listing was "BGG" with "★ 7.5 · 1.8" (the weight unlabeled,
+  and it wrapped at 320 pt). Now "Rating", ★ 7.5, and under it the weight icon and "1.8 weight" in
+  its color band, like Players' "Best 3–4".
+- **"Powered by BGG"** under the boxes, linking to the game on BGG (BGG XML API license), as in the
+  game pop-up.
+- **Big text** (under 300 pt): the cover sits above the name (it squeezed the name to one letter per
+  line), boxes wrap, Save and Comment on BGG stack, the Copy reply wraps, and Events' Exhibitors /
+  Playtest / Flea market goes onto two rows with the chosen one filled (the sliding highlight
+  assumes one row). At 320 pt, "Comment on BGG" fits on one line next to Save.
+- **Press feedback** on "In the con library", the Envelopes card and Back in a seller's view.
+- **Seller descriptions** (`cleanDescription`, util/flea-market.ts): drops BGG's "Click here to view
+  all my items available for sale" (dead text here, ~5,000 of 10,700 listings) and empty template
+  labels like "Version:" / "Language:" (kept when a list follows, e.g. "Includes:").
+- **More / Less** on the description opens and closes smoothly, like the game pop-up's.
+
+Not changed, owner to decide: **weight words vs colors.** Colors everywhere (Library rows, flea
+market, the game pop-up's explanation) are BGG's: green under 3, orange 3–3.9, red 4+. Words
+(`weightBand`: filters, the game pop-up) are Light under 2, Medium 2–3, Heavy 3+. So a 2.5 game is
+green but "Medium", and the first-run tip says "green light, orange medium, red heavy".
+
 ## Features to build
 
 New features the owner wants, not built yet. Mockups are kept privately by the owner; ask for

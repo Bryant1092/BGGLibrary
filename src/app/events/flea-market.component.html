@@ -175,8 +175,16 @@
         <div class="fm-tiles">
           <div><small>Players</small><b>{{ players(l) }}</b></div>
           <div><small>Play time</small><b>{{ time(l) }}</b></div>
-          <div><small>BGG</small><b>@if (l.rating) { ★ {{ l.rating }} } @else { – }@if (weight(l); as w) { · {{ w.text }} }</b></div>
+          <!-- Rating, with the weight under it like Players' "Best 3–4" (Dec 29, 2026: was labeled "BGG",
+               and the weight number after the dot had no label; it wrapped on a 320 pt iPhone). -->
+          <div><small>Rating</small><b>@if (l.rating) { ★ {{ l.rating }} } @else { – }</b>
+            @if (weight(l); as w) { <span [class]="'fm-tile-sub bl-weight ' + w.band"><bl-icon name="weight" [size]="13" />{{ w.text }} weight</span> }</div>
         </div>
+        <!-- Required by the BGG XML API license wherever its data shows, like the game pop-up's. -->
+        <a class="fm-bgg-credit" [href]="bggUrl(l)" target="_blank" rel="noopener" aria-label="Powered by BoardGameGeek (opens BoardGameGeek)">
+          <img class="on-light" src="bgg/powered-by-bgg.svg" alt="" width="99" height="22" />
+          <img class="on-dark" src="bgg/powered-by-bgg-dark.svg" alt="" width="99" height="22" />
+        </a>
       }
 
       @if (libraryCopy(); as copy) {
@@ -195,7 +203,7 @@
       <h3 class="fm-h">Seller's description</h3>
       @if (details(); as d) {
         <p class="fm-desc">@for (p of descParts(); track $index) { @if (p.struck) { <s>{{ p.text }}</s> } @else { {{ p.text }} } }</p>
-        @if (descLong()) { <button type="button" class="bl-link-btn" (click)="descOpen.set(!descOpen())">{{ descOpen() ? 'Less' : 'More' }}</button> }
+        @if (descLong()) { <button type="button" class="bl-link-btn" [attr.aria-expanded]="descOpen()" (click)="toggleDesc()">{{ descOpen() ? 'Less' : 'More' }}</button> }
       } @else {
         <p class="fm-desc fm-muted">Loading…</p>
       }

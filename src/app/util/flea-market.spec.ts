@@ -1,4 +1,4 @@
-import { envelopeLabel, envelopesFrom, FleaFilters, FleaListFile, filterListings, listedLong, listedText, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts } from './flea-market';
+import { envelopeLabel, envelopesFrom, FleaFilters, FleaListFile, filterListings, listedLong, listedText, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts, cleanDescription } from './flea-market';
 
 // BGG.CON Virtual Flea Market helpers (2026-12-16), on listings shaped like the 2026 list.
 describe('flea market', () => {
@@ -122,5 +122,16 @@ describe('flea market: when it was listed', () => {
   });
   it('the opened listing says the day of the week too', () => {
     expect(listedLong(posted).replace(/\s/g, ' ')).toBe('Listed Sat, Oct 3 at 9:15 PM');
+  });
+});
+
+describe('cleanDescription', () => {
+  it('drops BGG\'s "Click here" line and empty template labels', () => {
+    const d = 'Version:\nLanguage:\nCondition: Very Good\nBIN: $10\n\nClick here to view all my items available for sale';
+    expect(cleanDescription(d)).toBe('Condition: Very Good\nBIN: $10');
+  });
+  it('keeps a label followed by a list, and strike marks on a dropped line', () => {
+    expect(cleanDescription('Includes:\n- 2 promos')).toBe('Includes:\n- 2 promos');
+    expect(cleanDescription('~~BIN: $30\nClick here to view all my items available for sale~~')).toBe('~~BIN: $30\n~~');
   });
 });

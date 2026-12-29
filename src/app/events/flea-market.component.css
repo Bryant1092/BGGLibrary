@@ -65,6 +65,14 @@
 .fm-tiles div { border-radius: 12px; padding: 10px 6px; background: var(--bl-field); text-align: center; min-width: 0; }
 .fm-tiles small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
 .fm-tiles b { font-size: 16px; font-variant-numeric: tabular-nums; }
+/* The weight under the rating, in its color band like the list rows (Dec 29, 2026). */
+.fm-tile-sub { color: var(--bl-wt); display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 2px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+/* "Powered by BGG", under the tiles (BGG XML API license; same as the game pop-up). */
+.fm-bgg-credit { align-self: center; display: inline-flex; min-height: 36px; align-items: center; margin: -6px 0; }
+.fm-bgg-credit img { height: 22px; width: auto; display: block; }
+.fm-bgg-credit .on-dark { display: none; }
+:host-context([data-theme="dark"]) .fm-bgg-credit .on-light { display: none; }
+:host-context([data-theme="dark"]) .fm-bgg-credit .on-dark { display: block; }
 .fm-card { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--bl-tonal); color: var(--bl-text); text-align: left; font-size: 15px; line-height: 20px; }
 .fm-card > bl-icon { color: var(--bl-accent-text); }
 .fm-card span { flex: 1; }
@@ -111,3 +119,25 @@
 /* Line 4 (2026-12-17): tags and "Listed …", the Library tag line's size and color. */
 .fm-line4 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; line-height: 18px; color: var(--bl-muted); }
 .fm-listed { font-variant-numeric: tabular-nums; }
+
+/* Press feedback on the card-like buttons, like every other button (Dec 29, 2026). */
+.fm-card, .fm-env, .fm-back { transition: transform .2s ease-out; }
+.fm-card:active, .fm-env:active, .fm-back:active { transform: scale(.97); transition-duration: .1s; }
+@media (prefers-reduced-motion: reduce) { .fm-card:active, .fm-env:active, .fm-back:active { transform: none; } }
+
+/* Small iPhones (320 pt): "Comment on BGG" broke onto two lines next to Save. */
+@media (max-width: 359px) { .action-bar { gap: 8px; } .fm-save-btn { padding: 0 12px; } .action-bar .bl-btn { font-size: 15px; white-space: nowrap; gap: 6px; } .fm-bgg { min-width: 0; padding-inline: 12px; } }
+
+/* Big text (Safari aA 150-200% makes the page 195-260 pt wide; Dec 29, 2026). */
+@media (max-width: 299px) {
+  /* The cover sits above the name instead of squeezing it to one letter per line. */
+  .fm-head { flex-wrap: wrap; }
+  .fm-head-text { flex: 1 1 100%; order: 3; }
+  .fm-close { margin-left: auto; }
+  .fm-tiles { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+  .fm-copy .bl-chip { height: auto; min-height: 44px; max-width: 100%; padding-block: 8px; white-space: normal; text-align: left; }
+  .action-bar { flex-wrap: wrap; }
+  .action-bar .bl-btn { white-space: normal; }
+  .fm-bgg { flex: 1 1 100%; }
+  .fm-save-btn { flex: 1 1 100%; }
+}
