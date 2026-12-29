@@ -20,9 +20,8 @@ import { ToastService } from '../service/toast.service';
     .pc { margin: 16px; padding: 16px; border-radius: 16px; background: var(--bl-field); display: flex; flex-direction: column; gap: 10px; }
     h2 { margin: 0; font-size: 17px; font-weight: 700; }
     p { margin: 0; color: var(--bl-muted); font-size: 14px; line-height: 20px; }
-    form { display: flex; gap: 8px; }
-    form .bl-input { flex: 1; min-width: 0; }
-    form .bl-btn { width: auto; min-height: 48px; padding: 0 18px; flex: none; }
+    form { display: flex; flex-direction: column; gap: 8px; }
+    form .bl-btn { min-height: 48px; }
     .watching { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .watching strong { font-size: 16px; color: var(--bl-text); }
     .edit-actions { display: flex; gap: 24px; }
@@ -61,10 +60,10 @@ import { ToastService } from '../service/toast.service';
         </div>
       } @else {
         <form (submit)="$event.preventDefault(); save(badgeInput.value)">
-          <label class="visually-hidden" for="badge-number">Your badge number</label>
+          <label class="bl-field-label" for="badge-number">Your badge number</label>
           <input #badgeInput id="badge-number" class="bl-input" inputmode="numeric" autocomplete="off" maxlength="6"
-                 placeholder="Badge number (on your badge)" [value]="prize.badge()">
-          <button type="submit" class="bl-btn">Save</button>
+                 placeholder="It's printed on your badge" [value]="prize.badge()">
+          <button type="submit" class="bl-btn">Save badge number</button>
         </form>
         @if (prize.badge()) {
           <!-- Cancel: back out of Change without saving (tapping Change by accident shouldn't

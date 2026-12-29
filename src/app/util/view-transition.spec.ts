@@ -1,5 +1,5 @@
 import { fakeAsync, tick } from '@angular/core/testing';
-import { easeOut, vtName } from './view-transition';
+import { easeOut, fadeClear, vtName } from './view-transition';
 
 describe('view-transition helpers', () => {
   it('vtName makes a safe name, or none', () => {
@@ -25,5 +25,20 @@ describe('view-transition helpers', () => {
   }));
   it('easeOut without a row just runs the action', () => {
     let done = false; easeOut(null, () => { done = true; }); expect(done).toBeTrue();
+  });
+  it('fadeClear fades the words, then clears once (double tap safe)', fakeAsync(() => {
+    const input = document.createElement('input'); input.value = 'catan';
+    let calls = 0;
+    fadeClear(input, () => { calls++; input.value = ''; });
+    fadeClear(input, () => { calls++; });
+    expect(input.classList).toContain('bl-clearing');
+    expect(calls).toBe(0);
+    tick(150);
+    expect(calls).toBe(1);
+    expect(input.classList).not.toContain('bl-clearing');
+  }));
+  it('fadeClear on an empty field clears at once', () => {
+    const input = document.createElement('input');
+    let done = false; fadeClear(input, () => { done = true; }); expect(done).toBeTrue();
   });
 });

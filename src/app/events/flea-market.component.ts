@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, OnDestroy
 import { NgTemplateOutlet } from '@angular/common';
 import { pageScrollTo, pageScrollTop } from '../util/scrolled';
 import { twoPane } from '../util/two-pane';
+import { fadeClear } from '../util/view-transition';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -270,6 +271,9 @@ export class FleaMarketComponent implements OnDestroy {
   });
 
   more(): void { this.shown.update(n => n + PAGE); }
+  /** The X in the search field: words fade out, then clear (research build 7). */
+  clearFade(input: HTMLInputElement): void { fadeClear(input, () => { this.query.set(''); input.focus(); }); }
+
   clearFilters(): void {
     this.query.set(''); this.mine.set(false); this.newOnly.set(false); this.savedOnly.set(false);
     this.price.set(''); this.cond.set(''); this.flea.focusGame.set(0);

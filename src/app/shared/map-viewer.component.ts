@@ -182,12 +182,12 @@ const SETTLE_MS = 200;
      * 14 they looked cramped and could sit under the home bar in the Home Screen app (owner,
      * 2026-12-16).
      */
-    .key-btn { position: absolute; left: calc(16px + env(safe-area-inset-left)); z-index: 2; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; border: 0; border-radius: 24px; font-size: 15px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
-    .hint { position: absolute; left: calc(16px + env(safe-area-inset-left)); right: calc(80px + env(safe-area-inset-right)); z-index: 2; display: flex; align-items: center; gap: 4px; padding: 6px 4px 6px 14px; border-radius: 14px; font-size: 14px; line-height: 19px; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+    .key-btn { position: absolute; left: calc(16px + env(safe-area-inset-left)); z-index: 2; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; border: 0; border-radius: 24px; font-size: 15px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); box-shadow: var(--bl-shadow-control); }
+    .hint { position: absolute; left: calc(16px + env(safe-area-inset-left)); right: calc(80px + env(safe-area-inset-right)); z-index: 2; display: flex; align-items: center; gap: 4px; padding: 6px 4px 6px 14px; border-radius: 14px; font-size: 14px; line-height: 19px; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: var(--bl-shadow-control); }
     .hint span { flex: 1; }
     .hint .icon-btn { color: var(--bl-toast-fg); }
     .key-scrim { position: absolute; inset: 0; z-index: 5; border: 0; padding: 0; background: rgba(0, 0, 0, .45); }
-    .key-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 85%; overflow-y: auto; box-sizing: border-box; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--bl-surface); color: var(--bl-text); display: flex; flex-direction: column; box-shadow: 0 -6px 24px rgba(0, 0, 0, .18); }
+    .key-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 85%; overflow-y: auto; box-sizing: border-box; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--bl-surface); color: var(--bl-text); display: flex; flex-direction: column; box-shadow: var(--bl-shadow-up); }
     .key-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
     .key-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
     .key-head .icon-btn { margin-right: -8px; color: var(--bl-muted); }
@@ -204,7 +204,7 @@ const SETTLE_MS = 200;
     .key-tap { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--bl-hair); background: transparent; color: var(--bl-text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; }
     .key-show { margin-left: auto; display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--bl-accent-text); }
     /* "More places to play": same spot as the highlight pill, quieter (surface with accent text). */
-    .more-btn { position: absolute; left: calc(106px + env(safe-area-inset-left)); top: 46px; z-index: 2; max-width: calc(100% - 182px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .more-btn { position: absolute; left: calc(106px + env(safe-area-inset-left)); top: 46px; z-index: 2; max-width: calc(100% - 182px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: var(--bl-shadow-control); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .note { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--bl-hair); }
     .note strong { font-size: 17px; }
     .note span { font-size: 15px; line-height: 20px; color: var(--bl-text); }
@@ -212,16 +212,16 @@ const SETTLE_MS = 200;
     .hl-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Starts just right of the floor buttons (which it sits beside) so it gets the full width left. */
     /* left: the floor column is now ~82px wide with words (2026-12-29), was 48px. */
-    .hl-pill { position: absolute; left: calc(106px + env(safe-area-inset-left)); top: 46px; z-index: 2; max-width: calc(100% - 178px); display: flex; align-items: center; gap: 2px; padding: 0 2px 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; background: var(--bl-accent); color: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .2); }
+    .hl-pill { position: absolute; left: calc(106px + env(safe-area-inset-left)); top: 46px; z-index: 2; max-width: calc(100% - 178px); display: flex; align-items: center; gap: 2px; padding: 0 2px 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; background: var(--bl-accent); color: #fff; box-shadow: var(--bl-shadow-control); }
     .hl-pill .icon-btn { color: #fff; }
     .key-sheet p { margin: 12px 0 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
     .pin { position: absolute; width: 44px; height: 44px; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--inv, 1)); border: 3px solid var(--bl-accent); box-shadow: 0 0 0 3px #fff; pointer-events: none; }
     .pin::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--bl-accent); animation: pulse 1s ease-out 1; } /* once when it lands, then still (was forever; Dec 27, mockup) */
     @keyframes pulse { to { transform: scale(1.8); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .pin::after { animation: none; } }
-    .floor-name { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 5px 12px; border-radius: 14px; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 1px 6px rgba(0, 0, 0, .2); z-index: 2; pointer-events: none; }
+    .floor-name { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 5px 12px; border-radius: 14px; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: var(--bl-shadow-control); z-index: 2; pointer-events: none; }
     /* Fixed spot just under the floor-name pill: high enough that the card never covers it. */
-    .floors { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: 56px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); background: var(--bl-surface); z-index: 2; }
+    .floors { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: 56px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: var(--bl-shadow-control); background: var(--bl-surface); z-index: 2; }
     /* Short words, not letters (2026-12-29): the column is as wide as its longest word ("Atrium", ~68px), still one column over the map. */
     .floors button { position: relative; width: 100%; min-width: 48px; height: 48px; padding: 0 10px; border: 0; font-size: 14px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); white-space: nowrap; }
     .floors button.on { background: var(--bl-accent); color: #fff; }
@@ -245,10 +245,10 @@ const SETTLE_MS = 200;
     /* A selected place on another floor: a dot on that floor's button. */
     .floors button .has { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 4px; background: var(--bl-accent); box-shadow: 0 0 0 2px var(--bl-surface); }
     .zoom { position: absolute; right: calc(16px + env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 8px; z-index: 2; }
-    .zoom button { width: 48px; height: 48px; border-radius: 24px; border: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; background: var(--bl-surface); color: var(--bl-text); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+    .zoom button { width: 48px; height: 48px; border-radius: 24px; border: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; background: var(--bl-surface); color: var(--bl-text); box-shadow: var(--bl-shadow-control); }
 
     /* "vm-" names: Bootstrap (loaded globally) styles .card, .card-title, .row and .mark. */
-    .vm-card { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; border-radius: 20px 20px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; background: var(--bl-surface); box-shadow: 0 -6px 24px rgba(0, 0, 0, .18); }
+    .vm-card { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; border-radius: 20px 20px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; background: var(--bl-surface); box-shadow: var(--bl-shadow-up); }
     .grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--bl-hair); }
     .vm-card-head { display: flex; align-items: flex-start; gap: 12px; }
     /* Motion 32 (Dec 27): the place card slides up when you pick a place and down when it closes

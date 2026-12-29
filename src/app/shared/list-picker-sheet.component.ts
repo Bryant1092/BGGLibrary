@@ -37,7 +37,8 @@ const SEARCH_FROM = 8;
     .search .bl-input { padding-left: 40px; }
     .group { margin: 4px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
     .none { margin: 8px 0; color: var(--bl-muted); }
-    form { display: flex; gap: 8px; }
+    form { display: flex; flex-wrap: wrap; gap: 8px; }
+    form .bl-input { flex: 1; min-width: 0; }
     form .bl-btn { min-height: 48px; flex: none; }
   `,
   template: `
@@ -74,10 +75,10 @@ const SEARCH_FROM = 8;
         </div>
       }
       <form (ngSubmit)="submit()">
-        <label class="visually-hidden" for="new-list-name">New list name</label>
-        <input id="new-list-name" class="bl-input" name="newListName" placeholder="New list name" autocomplete="off" maxlength="60"
+        <label class="bl-field-label" for="new-list-name">New list name</label>
+        <input id="new-list-name" class="bl-input" name="newListName" placeholder="Like Saturday night games" autocomplete="off" maxlength="60"
                [ngModel]="newName()" (ngModelChange)="newName.set($event)">
-        <button type="submit" class="bl-btn" [disabled]="!newName().trim()">Create</button>
+        <button type="submit" class="bl-btn" [disabled]="!newName().trim()">Create list</button>
       </form>
     </app-sheet>
   `,

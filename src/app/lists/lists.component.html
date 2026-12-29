@@ -428,13 +428,13 @@
           }
         }
         <form (ngSubmit)="submitForm()" style="display: flex; flex-direction: column; gap: 12px">
-          <label class="visually-hidden" for="list-form-input">{{ sheet() === 'share' ? 'Friend\'s email' : 'List name' }}</label>
+          <label class="bl-field-label" for="list-form-input">{{ sheet() === 'share' ? 'Friend\'s email' : 'List name' }}</label>
           <input id="list-form-input" class="bl-input" name="value" autocomplete="off" maxlength="80"
                  [type]="sheet() === 'share' ? 'email' : 'text'"
-                 [placeholder]="sheet() === 'share' ? 'friend@example.com' : 'List name'"
+                 [placeholder]="sheet() === 'share' ? 'friend@example.com' : 'Like Saturday night games'"
                  [ngModel]="formValue()" (ngModelChange)="formValue.set($event)">
           <button type="submit" class="bl-btn" [disabled]="!formValue().trim() || busy()">
-            {{ sheet() === 'create' ? 'Create list' : sheet() === 'rename' ? 'Save' : 'Share' }}
+            {{ sheet() === 'create' ? 'Create list' : sheet() === 'rename' ? 'Save name' : 'Share list' }}
           </button>
         </form>
       </app-sheet>

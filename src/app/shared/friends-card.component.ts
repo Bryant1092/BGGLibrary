@@ -32,7 +32,7 @@ import { initialsOf } from '../service/person-badges.service';
     .code-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .code { font: 800 26px/1.1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .06em; color: var(--bl-accent-text); flex: 1; min-width: 0; }
     .code-box .bl-btn { min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; width: auto; }
-    form { display: flex; gap: 8px; }
+    form { display: flex; flex-wrap: wrap; gap: 8px; }
     /* "fr-row", not "row": Bootstrap (still loaded for old pages) styles any .row as a wrapping grid. */
     form .bl-input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .05em; }
     form .bl-input::placeholder { text-transform: none; letter-spacing: 0; }
@@ -75,11 +75,11 @@ import { initialsOf } from '../service/person-badges.service';
       </button>
 
       <form (submit)="$event.preventDefault(); lookUp(codeInput.value)">
-        <label class="visually-hidden" for="friend-code">Friend's Meeple code</label>
-        <input #codeInput id="friend-code" class="bl-input" placeholder="Friend's code (MEEP-…)" autocomplete="off"
+        <label class="bl-field-label" for="friend-code">Friend's Meeple code</label>
+        <input #codeInput id="friend-code" class="bl-input" placeholder="MEEP-…" autocomplete="off"
                autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="12">
         <!-- Says it's working: a gray "Add" alone looked stuck on slow con Wi-Fi. -->
-        <button type="submit" class="bl-btn" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Add' }}</button>
+        <button type="submit" class="bl-btn" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Add friend' }}</button>
       </form>
 
       @if (friends.incoming().length) {

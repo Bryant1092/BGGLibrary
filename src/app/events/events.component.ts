@@ -1,6 +1,6 @@
 import { venueKey } from '../config/venues';
-import { afterNextRender, AfterViewInit, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
-import { swapFade } from '../util/view-transition';
+import { afterNextRender, AfterViewInit, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnDestroy, OnInit, signal, untracked, viewChild, WritableSignal } from '@angular/core';
+import { fadeClear, swapFade } from '../util/view-transition';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RichTextComponent } from '../shared/rich-text.component';
@@ -628,6 +628,9 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
       return next;
     });
   }
+
+  /** The X in a search field: words fade out, then clear and keep the keyboard (research build 7). */
+  clearFade(input: HTMLInputElement, q: WritableSignal<string>): void { fadeClear(input, () => { q.set(''); input.focus(); }); }
 
   clearTypes(): void {
     this.types.set(new Set());

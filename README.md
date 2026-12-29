@@ -373,6 +373,23 @@ Checked Dec 29 in Chrome: map dragged right past its edge followed 88 → 120 �
 - [ ] Real-device check on iPhone and iPad (Safari): #5, #10, #12, #14, #17, #18, #22, #23 (view transitions and height animations); and that nothing feels slow on an older iPhone, especially #22–23 on a long list.
 - [ ] More drill-ins for #5 if pages get added (e.g. a full flea market listing page); keep tabs, filters and sheets out of it.
 
+### Design research builds (Dec 29, 2026)
+From the owner's UI/UX tip list, researched against design standards (NN/g, Apple HIG, Material, W3C; full write-up in the "BGG Library: UI/UX and design tips, researched" doc), interactive mockup, then built:
+
+| # | Change | Where |
+|---|---|---|
+| 1 | Every "nothing here" gives the next step: events (Show all events / Clear search and types), prototypes and exhibitors (Clear search), flea "Nothing saved yet" (Show all listings), envelopes (Browse listings). Empty states that only explain (No news yet, No schedule yet) stay as they are | `events`, `flea-market`, `flea-envelopes` templates |
+| 2 | Visible labels on the single fields (badge number, new list name, rename / share list, friend code): placeholders disappear while typing. Buttons say what they do: Save badge number, Create list, Save name, Share list, Add friend | `.bl-field-label`; `prize-card`, `list-picker-sheet`, `lists`, `friends-card` |
+| 3 | Headings balance their lines (no last word alone); paragraphs use `text-wrap: pretty` where supported | `styles.css` |
+| 4 | Long reading text stops at 34em (about 65–70 characters) on wide iPad pop-ups and panes | `.desc`, `.fm-desc`, `.bl-con-html` |
+| 5 | Library rows: shelf, copies count and weight score medium instead of bold (title and pill stay bold) | `.bl-shelf`, `.bl-copies`, `.bl-weight` |
+| 6 | Layered, warm-tinted shadows (black in dark mode) on toasts, the shelf slider letter, pop-ups, the iPad dialog and the hall map controls | `--bl-shadow-float/control/up/dialog` |
+| 7 | The X in a search field fades the words out (150 ms, color only, also with Reduce Motion), then clears; double tap safe | `fadeClear()` in `util/view-transition.ts` |
+
+Fixed at the same time: since round 12 (#56) the search field's magnifier and X sat below the field, because the icon wrapper had become the positioning box. `IconComponent` is now positioned only while its morph runs.
+
+Rules kept from the research: sentence case (a choice; Apple itself uses title case on iOS buttons); grays tinted toward the brand orange, not blue; button text 15–17 pt in 44 pt buttons (no "half the height" standard). Still to do: shared cover transition (row cover grows into the pop-up cover, soft cover first, sharp one fades in after landing; mockup shown Dec 29; not built yet, needs a real-iPhone check of view transitions).
+
 ### In-app messages and alerts (Dec 24, 2026)
 
 - One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.

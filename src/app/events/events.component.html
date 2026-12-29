@@ -51,7 +51,7 @@
         <input #searchInput id="events-search" type="search" placeholder="Search events, rooms, types" autocomplete="off"
                enterkeyhint="search" [value]="query()" (input)="query.set(searchInput.value)" (keydown.enter)="searchInput.blur()">
         @if (query()) {
-          <button type="button" class="bl-icon-btn" aria-label="Clear search" (click)="query.set(''); searchInput.focus()"><bl-icon name="close" [size]="18" /></button>
+          <button type="button" class="bl-icon-btn" aria-label="Clear search" (click)="clearFade(searchInput, query)"><bl-icon name="close" [size]="18" /></button>
         }
       </div>
 
@@ -182,8 +182,13 @@
               @else if (starredOnly()) { Tap ☆ on an event to add it to your schedule. }
               @else { Try another day, type or search. }
             </p>
+            <!-- Empty-state next step (research build 1, 2026-12-29): every "nothing here" offers the fix. -->
             @if (hiddenFull()) {
               <button type="button" class="bl-btn outline" (click)="hasSeats.set(false)">Show full events</button>
+            } @else if (starredOnly()) {
+              <button type="button" class="bl-btn outline" (click)="starredOnly.set(false)">Show all events</button>
+            } @else if (query() || types().size) {
+              <button type="button" class="bl-btn outline" (click)="query.set(''); clearTypes()">Clear search and types</button>
             }
           </div>
         }
@@ -214,7 +219,7 @@
         <input #exSearch id="exhibitor-search" type="search" [placeholder]="exhibitorMode() === 'playtest' ? 'Search prototypes' : 'Search exhibitors'" autocomplete="off"
                enterkeyhint="search" [value]="exhibitorQuery()" (input)="exhibitorQuery.set(exSearch.value)" (keydown.enter)="exSearch.blur()">
         @if (exhibitorQuery()) {
-          <button type="button" class="bl-icon-btn" aria-label="Clear search" (click)="exhibitorQuery.set(''); exSearch.focus()"><bl-icon name="close" [size]="18" /></button>
+          <button type="button" class="bl-icon-btn" aria-label="Clear search" (click)="clearFade(exSearch, exhibitorQuery)"><bl-icon name="close" [size]="18" /></button>
         }
       </div>
       @if (exhibitorMode() === 'exhibitors') {
@@ -267,7 +272,8 @@
               @if (r.preview) { <span class="ex-desc">{{ r.preview }}</span> }
             </button>
           } @empty {
-            <div class="bl-empty"><p class="title">No prototypes match</p></div>
+            <div class="bl-empty"><p class="title">No prototypes match</p>
+              @if (exhibitorQuery()) { <button type="button" class="bl-btn outline" (click)="exhibitorQuery.set('')">Clear search</button> }</div>
           }
         }
       } @else if (service.exhibitors() === null && service.exhibitorsError()) {
@@ -296,7 +302,8 @@
             </span>
           </button>
         } @empty {
-          <div class="bl-empty"><p class="title">No exhibitors match</p></div>
+          <div class="bl-empty"><p class="title">No exhibitors match</p>
+            @if (exhibitorQuery()) { <button type="button" class="bl-btn outline" (click)="exhibitorQuery.set('')">Clear search</button> }</div>
         }
       }
     </main>

@@ -82,7 +82,9 @@ const ICONS: Record<string, string> = {
   selector: 'bl-icon',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true', style: 'display: inline-flex; flex: none; position: relative' },
+  // No position here: pages place some icons by their svg (the search field's magnifier), and a
+  // positioned host moved those (Dec 29 fix). morph() makes the host the anchor only while it runs.
+  host: { 'aria-hidden': 'true', style: 'display: inline-flex; flex: none' },
   template: `<svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     [attr.stroke-width]="stroke()" stroke-linecap="round" stroke-linejoin="round" [innerHTML]="svg()"></svg>`,
 })
@@ -121,14 +123,17 @@ export class IconComponent {
     const ghost = svg.cloneNode(false) as SVGSVGElement;
     ghost.innerHTML = ICONS[prev] || '';
     ghost.setAttribute('style', 'position: absolute; left: 0; top: 0; pointer-events: none');
+    const anchor = getComputedStyle(this.host).position === 'static';
+    if (anchor) this.host.style.position = 'relative';
     this.host.appendChild(ghost);
+    const done = () => { ghost.remove(); if (anchor) this.host.style.position = ''; };
     const out: Keyframe[] = reduce ? [{ opacity: 1 }, { opacity: 0 }]
       : [{ opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(4px)', transform: 'scale(.7)' }];
     const into: Keyframe[] = reduce ? [{ opacity: 0 }, { opacity: 1 }]
       : [{ opacity: 0, filter: 'blur(4px)', transform: 'scale(.7)' }, { opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }];
     const a = ghost.animate(out, { duration: reduce ? 120 : 180, easing: 'ease-in', fill: 'forwards' });
-    a.onfinish = a.oncancel = () => ghost.remove();
-    setTimeout(() => ghost.remove(), 400);
+    a.onfinish = a.oncancel = done;
+    setTimeout(done, 400);
     svg.animate(into, { duration: reduce ? 120 : 220, easing: 'cubic-bezier(.22, 1, .36, 1)' });
   }
 }

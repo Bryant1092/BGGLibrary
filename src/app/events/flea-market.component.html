@@ -29,7 +29,7 @@
   <input #q id="flea-search" type="search" placeholder="Search games or sellers" autocomplete="off" enterkeyhint="search"
          [value]="query()" (input)="query.set(q.value)" (keydown.enter)="q.blur()">
   @if (query()) {
-    <button type="button" class="bl-icon-btn" aria-label="Clear search" (click)="query.set(''); q.focus()"><bl-icon name="close" [size]="18" /></button>
+    <button type="button" class="bl-icon-btn" aria-label="Clear search" (click)="clearFade(q)"><bl-icon name="close" [size]="18" /></button>
   }
 </div>
 
@@ -137,7 +137,8 @@
       <div class="bl-empty">
         <p class="title">{{ savedOnly() && !counts().saved ? 'Nothing saved yet' : 'No listings match' }}</p>
         <p>{{ savedOnly() && !counts().saved ? 'Tap the bookmark on a listing to keep it here.' : 'Try fewer filters or another search.' }}</p>
-        @if (anyFilter()) { <button type="button" class="bl-btn" (click)="clearFilters()">Clear filters</button> }
+        @if (savedOnly() && !counts().saved) { <button type="button" class="bl-btn" (click)="savedOnly.set(false)">Show all listings</button> }
+        @else if (anyFilter()) { <button type="button" class="bl-btn" (click)="clearFilters()">Clear filters</button> }
       </div>
     }
     @if ((results()?.length || 0) > shown()) {

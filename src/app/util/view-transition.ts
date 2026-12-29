@@ -118,3 +118,15 @@ export function ghostOnRemove(container: HTMLElement, selector: string, frames: 
 
 /** Opacity-only frames for `ghostOnRemove` with Reduce Motion. */
 export const fadeFrames = (): Keyframe[] => [{ opacity: 1 }, { opacity: 0 }];
+
+/**
+ * Research build 7 (Dec 29): the X in a search field fades the typed words out (150 ms) before
+ * clearing, instead of wiping them in one frame. Color only, so it also plays with Reduce Motion.
+ * A second tap while fading does nothing; an empty field clears at once.
+ */
+export function fadeClear(input: HTMLInputElement | null | undefined, then: () => void): void {
+  if (!input || !input.value) { then(); return; }
+  if (input.classList.contains('bl-clearing')) return;
+  input.classList.add('bl-clearing');
+  setTimeout(() => { then(); input.classList.remove('bl-clearing'); }, 150);
+}

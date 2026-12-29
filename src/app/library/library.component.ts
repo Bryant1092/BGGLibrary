@@ -18,7 +18,7 @@ import { ThumbComponent } from '../shared/thumb.component';
 import { OfflineBarComponent } from '../shared/offline-bar.component';
 import { ShelfIndex, ShelfInfo, ShelfService } from '../service/shelf.service';
 import { ShelfListComponent } from './shelf-list.component';
-import { animateListChange, drill, vtName } from '../util/view-transition';
+import { animateListChange, drill, fadeClear, vtName } from '../util/view-transition';
 import { ReturnTracker } from '../util/return-tracker';
 import { conventionOn, currentOrNextConvention, dallasDateKey, formatDeadline, formatLibraryDate, formatLibraryTime, libraryStatus, shortDuration } from '../util/library-time';
 import { deskDownSince, deskManual } from '../util/desk-state';
@@ -990,6 +990,9 @@ export class LibraryComponent implements OnInit, OnDestroy {
     clearTimeout(this.debounceTimer);
     this.debounceTimer = setTimeout(() => this.search(), SEARCH_DEBOUNCE_MS);
   }
+
+  /** The X in the search field: words fade out, then clear (research build 7). */
+  clearSearchFade(input: HTMLInputElement): void { fadeClear(input, () => this.clearQuery(input)); }
 
   clearQuery(input: HTMLInputElement): void {
     input.value = '';

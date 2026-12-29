@@ -14,6 +14,12 @@
  * - Dark mode follows the phone setting (handy in dim convention halls).
  */
 :root {
+  /* Layered shadows (research build 6, 2026-12-29): two or three soft shadows read as real depth,
+     one big dark one looks pasted on. Warm-tinted toward the brand in light mode; black in dark. */
+  --bl-shadow-float: 0 1px 2px rgba(60, 32, 12, .12), 0 4px 10px rgba(60, 32, 12, .12), 0 12px 28px rgba(60, 32, 12, .14);
+  --bl-shadow-control: 0 1px 2px rgba(60, 32, 12, .16), 0 3px 8px rgba(60, 32, 12, .14);
+  --bl-shadow-up: 0 -1px 3px rgba(60, 32, 12, .08), 0 -6px 16px rgba(60, 32, 12, .10), 0 -16px 40px rgba(60, 32, 12, .12);
+  --bl-shadow-dialog: 0 2px 6px rgba(60, 32, 12, .12), 0 10px 24px rgba(60, 32, 12, .16), 0 24px 56px rgba(60, 32, 12, .20);
   --bl-surface: #ffffff;
   --bl-text: #1c1b1a;
   --bl-muted: #5e5955;
@@ -104,6 +110,10 @@
  */
 :root[data-theme="dark"] {
   color-scheme: dark;
+    --bl-shadow-float: 0 1px 2px rgba(0, 0, 0, .30), 0 4px 10px rgba(0, 0, 0, .28), 0 12px 28px rgba(0, 0, 0, .32);
+    --bl-shadow-control: 0 1px 2px rgba(0, 0, 0, .35), 0 3px 8px rgba(0, 0, 0, .30);
+    --bl-shadow-up: 0 -1px 3px rgba(0, 0, 0, .20), 0 -6px 16px rgba(0, 0, 0, .24), 0 -16px 40px rgba(0, 0, 0, .28);
+    --bl-shadow-dialog: 0 2px 6px rgba(0, 0, 0, .28), 0 10px 24px rgba(0, 0, 0, .34), 0 24px 56px rgba(0, 0, 0, .40);
     --bl-surface: #191817;
     --bl-text: #f2f0ed;
     --bl-muted: #b5afa9;
@@ -332,6 +342,11 @@ body {
   background: var(--bl-surface); color: var(--bl-text); padding: 0 14px; font-size: 16px;
 }
 .bl-input:focus { border-color: var(--bl-accent-text); outline: none; }
+/* fadeClear() (research build 7): the typed words fade before the field empties. */
+input.bl-clearing { color: transparent !important; transition: color .15s ease-out; }
+/* Visible field label (research build 2, 2026-12-29): placeholders vanish while typing (NN/g),
+   so single fields get a small label on top. In a row form it takes the whole first line. */
+.bl-field-label { display: block; flex-basis: 100%; margin: 0 0 -2px; font-size: 14px; font-weight: 600; color: var(--bl-muted); }
 
 /* ---------- Game rows ---------- */
 
@@ -348,9 +363,9 @@ body {
 .bl-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .bl-name { font-size: 16px; font-weight: 600; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .bl-status-line { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
-.bl-shelf { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
+.bl-shelf { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; }
 /* "1 of 3" copies after the shelf (2026-12-29): same weight as the shelf so the status line reads as one strip. */
-.bl-copies { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
+.bl-copies { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; white-space: nowrap; }
 .bl-meta { display: flex; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--bl-muted); flex-wrap: wrap; }
 .bl-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 /* Most played (all time): the number the list is sorted by, so it stands out a little. */
@@ -362,7 +377,9 @@ body {
 .bl-meta .bl-bgg-count { font-weight: 400; color: var(--bl-muted); }
 .bl-meta > .bl-bgg-meta.none bl-icon { opacity: .45; }
 /* BGG weight on line 3, colored like BGG (number and solid icon), 2026-12-16. */
-.bl-meta > .bl-weight { font-weight: 700; color: var(--bl-wt); }
+/* Research build 5 (2026-12-29): medium, not bold. A row had four bold things (title, pill, shelf,
+   weight), so none stood out; the title and pill stay bold, the color still carries the weight. */
+.bl-meta > .bl-weight { font-weight: 500; color: var(--bl-wt); }
 .bl-weight.light { --bl-wt: var(--bl-wt-light); } .bl-weight.mid { --bl-wt: var(--bl-wt-mid); } .bl-weight.heavy { --bl-wt: var(--bl-wt-heavy); }
 .bl-meta > .bl-weight.none { font-weight: 400; color: var(--bl-muted); }
 .bl-meta > .bl-weight.none bl-icon { opacity: .45; }
@@ -541,7 +558,7 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; max-width: 640px; margin: 0 auto; box-sizing: border-box;
   border-radius: 20px 20px 0 0; padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
   background: var(--bl-surface); color: var(--bl-text); display: flex; flex-direction: column; gap: 16px;
-  max-height: 90dvh; overflow-y: auto; box-shadow: 0 -8px 30px rgba(0, 0, 0, .2);
+  max-height: 90dvh; overflow-y: auto; box-shadow: var(--bl-shadow-up);
   /* Scrolls up and down only. Rows that run edge to edge (the More like this cards, the pinned
      action bar) counted as 20 pt of sideways overflow, so on iPhone the whole sheet could be
      dragged sideways (owner, 2026-12-16). Those rows still scroll sideways on their own. */
@@ -624,7 +641,7 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 .bl-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(var(--bl-tabbar-h) + env(safe-area-inset-bottom) + 12px); z-index: 60;
   max-width: 616px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 16px; min-height: 52px; box-sizing: border-box;
-  border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .22); font-size: 15px; background: var(--bl-toast-bg); color: var(--bl-toast-fg);
+  border-radius: 12px; box-shadow: var(--bl-shadow-float); font-size: 15px; background: var(--bl-toast-bg); color: var(--bl-toast-fg);
 }
 .bl-sheet-open .bl-toast { bottom: auto; top: calc(12px + env(safe-area-inset-top)); }
 .bl-toast.with-game { padding-left: 10px; gap: 12px; }
@@ -758,7 +775,7 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
 .shelf-bubble {
   position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 30; width: 88px; height: 88px; border-radius: 22px;
   display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 800;
-  background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 8px 28px rgba(0, 0, 0, .3); pointer-events: none;
+  background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: var(--bl-shadow-float); pointer-events: none;
 }
 /* "CARD RACK NEW"-length names in the shelf picker grid. */
 .bl-option.small-text { font-size: 13px; }
@@ -866,7 +883,7 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
      without a transform, so the open, swipe and close motion in SheetComponent still works. */
   .bl-sheet {
     inset: 0; margin: auto; height: fit-content; width: min(600px, calc(100% - 48px)); max-width: none;
-    max-height: min(86dvh, 960px); border-radius: 20px; padding-bottom: 24px; box-shadow: 0 16px 48px rgba(0, 0, 0, .28);
+    max-height: min(86dvh, 960px); border-radius: 20px; padding-bottom: 24px; box-shadow: var(--bl-shadow-dialog);
   }
   .bl-sheet .bl-grab { display: none; }
 }
@@ -1138,3 +1155,13 @@ app-lists .pick .circle { animation: bl-circle-in .18s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .fm-save-btn.bl-tapped.on > bl-icon, .bl-btn.bell.bl-tapped.on > bl-icon { animation: none; }
 }
+
+
+/* Research build 3 (2026-12-29): balanced headings (no last word alone on a line; Safari 17.5+)
+   and "pretty" paragraphs (avoids one-word last lines where supported; ignored elsewhere). */
+h1, h2, h3, .bl-empty .title { text-wrap: balance; }
+p, .bl-empty .body { text-wrap: pretty; }
+
+/* Research build 4 (2026-12-29): long reading text stops at about 65 characters a line so the
+   eye finds the next line (wide iPad pop-ups and panes). */
+.desc, .fm-desc, .bl-con-html p, .bl-con-html li { max-width: 34em; } /* about 65–70 characters */
