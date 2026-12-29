@@ -1176,6 +1176,9 @@ export class GameSheetComponent {
     this.hdReady.set(false); this.hdPosition.set('50% 50%');
     this.seriesOpen.set(false);
     this.host.nativeElement.querySelector('.bl-sheet')?.scrollTo({ top: 0 });
+    // Sideways rows too (Dec 29, owner): the same More like this row is reused for the next game, so
+    // it kept its old position and opened already swiped to the end. Start every row at its start.
+    (this.host.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.like, .bl-chips, .chips').forEach(el => { el.scrollLeft = 0; });
   }, { allowSignalWrites: true });
 
   /**
