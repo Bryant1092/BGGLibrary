@@ -76,6 +76,12 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
    * isn't stacked with pop-ups, so filter pop-ups still open over everything as usual.
    */
   docked = input(false);
+  /**
+   * Motion 58 (Dec 29, owner's tips: "reveal with masks; fades are fine but a wipe makes it a real
+   * entrance"): 'wipe' opens the sheet with a circle growing from the bottom center instead of a
+   * slide. Only for the "You won!" prize sheet: a once-a-con moment; everything else slides as before.
+   */
+  entrance = input<'slide' | 'wipe'>('slide');
   closed = output<void>();
   private scrim = viewChild.required<ElementRef<HTMLElement>>('scrim');
   private panel = viewChild.required<ElementRef<HTMLElement>>('panel');
@@ -101,9 +107,15 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
     this.panel().nativeElement.focus({ preventScroll: true });
     if (this.animate) {
       this.scrim().nativeElement.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });
-      this.panel().nativeElement.animate(centered()
-        ? [{ transform: 'translateY(24px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }]
-        : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: centered() ? 280 : 380, easing: SETTLE });
+      if (this.entrance() === 'wipe') {
+        this.panel().nativeElement.animate(
+          [{ clipPath: 'circle(0% at 50% 100%)' }, { clipPath: 'circle(150% at 50% 100%)' }],
+          { duration: 450, easing: 'cubic-bezier(.65, 0, .35, 1)' });
+      } else {
+        this.panel().nativeElement.animate(centered()
+          ? [{ transform: 'translateY(24px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }]
+          : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: centered() ? 280 : 380, easing: SETTLE });
+      }
     }
   }
 
@@ -125,12 +137,19 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
     const panel = this.panel().nativeElement;
     const scrim = this.scrim().nativeElement;
     let startX = 0, startY = 0, dragging = false, ignore = false, lastY = 0, lastT = 0, speed = 0;
+    /**
+     * Motion 55 (Dec 29, owner's tips: "rubber band past the edge"): pulling a short pop-up (one
+     * that doesn't scroll) upward stretches it a little with growing resistance and springs back,
+     * instead of not moving at all. Pop-ups that scroll keep Safari's own bounce.
+     */
+    let up = false;
+    const reduce = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     const onStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) { ignore = true; return; }
       const t = e.touches[0];
       startX = t.clientX; startY = lastY = t.clientY; lastT = e.timeStamp;
-      dragging = false; speed = 0;
+      dragging = false; up = false; speed = 0;
       // Typing in a field, or the content isn't at its top: leave the touch to the page.
       ignore = panel.scrollTop > 0 || !!(e.target as HTMLElement).closest?.('input, textarea, select');
     };
@@ -140,8 +159,15 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
       const dx = t.clientX - startX, dy = t.clientY - startY;
       if (!dragging) {
         if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
-        // Sideways (chip rows) or upward (scrolling the sheet): not a close gesture.
-        if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) { ignore = true; return; }
+        // Sideways (chip rows): not a close gesture. Upward: scrolling the sheet, or (Motion 55)
+        // a rubber-band stretch when it has nothing to scroll.
+        if (Math.abs(dx) > Math.abs(dy)) { ignore = true; return; }
+        if (dy <= 0) {
+          if (panel.scrollHeight > panel.clientHeight + 1 || reduce() || !this.animate) { ignore = true; return; }
+          up = true;
+          // Fill the gap the lift leaves below the sheet with its own color (a shadow isn't clipped).
+          panel.style.boxShadow = `0 70px 0 0 ${getComputedStyle(panel).backgroundColor}`;
+        }
         dragging = true;
         panel.style.transition = scrim.style.transition = 'none';
       }
@@ -149,6 +175,11 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
       const dt = e.timeStamp - lastT;
       if (dt > 0) speed = (t.clientY - lastY) / dt; // px per ms, for the flick
       lastY = t.clientY; lastT = e.timeStamp;
+      if (up) {
+        const pull = Math.max(0, -dy), d = 60;
+        panel.style.transform = `translateY(${-(1 - 1 / (pull * 0.55 / d + 1)) * d}px)`;
+        return;
+      }
       const y = Math.max(0, dy);
       panel.style.transform = `translateY(${y}px)`;
       scrim.style.opacity = String(Math.max(0, 1 - y / panel.offsetHeight));
@@ -157,6 +188,13 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
       if (!dragging) return;
       dragging = false;
       const y = Math.max(0, lastY - startY);
+      if (up) {
+        up = false;
+        panel.style.transition = `transform 320ms ${SETTLE}`;
+        panel.style.transform = '';
+        setTimeout(() => { if (!dragging) panel.style.boxShadow = ''; }, 340);
+        return;
+      }
       if (y > panel.offsetHeight / 3 || (speed > 0.5 && y > 20)) {
         this.closed.emit(); // playCloseAnimation continues the slide from here
         return;

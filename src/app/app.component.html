@@ -41,7 +41,7 @@
   not a passing message, with the way to the Prize Booth.
 -->
 @if (prize.sheetWin(); as win) {
-  <app-sheet label="You won a prize drawing" (closed)="prize.markSeen(win)">
+  <app-sheet label="You won a prize drawing" entrance="wipe" (closed)="prize.markSeen(win)">
     <!-- A small one-time burst (Motion 29): the app's one celebration; none with Reduce Motion. -->
     <div class="bl-burst" aria-hidden="true">@for (d of burstDots; track $index) { <i [style.--x.px]="d.x" [style.--y.px]="d.y" [style.background]="d.c"></i> }</div>
     <h2>🎉 You won! Badge #{{ win.badge }}</h2>

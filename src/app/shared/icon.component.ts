@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, Injector, input, untracked } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { inject } from '@angular/core';
 
@@ -82,7 +82,7 @@ const ICONS: Record<string, string> = {
   selector: 'bl-icon',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true', style: 'display: inline-flex; flex: none' },
+  host: { 'aria-hidden': 'true', style: 'display: inline-flex; flex: none; position: relative' },
   template: `<svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     [attr.stroke-width]="stroke()" stroke-linecap="round" stroke-linejoin="round" [innerHTML]="svg()"></svg>`,
 })
@@ -93,4 +93,42 @@ export class IconComponent {
   stroke = input(2);
   // Trusted because the markup only ever comes from the constant ICONS map above.
   svg = computed<SafeHtml>(() => this.sanitizer.bypassSecurityTrustHtml(ICONS[this.name()] || ''));
+
+  /**
+   * Motion 56 (Dec 29, owner's tips: "crossfade icons with a blur; a hard swap looks like a glitch,
+   * a blur looks like a morph"): when a tap changes the icon (+ → ✓, bell off → on, bookmark,
+   * star), the old one blurs and shrinks away while the new one comes into focus, 200 ms. Only
+   * right after a tap (the button is marked .bl-tapped by AppComponent), so icons that change
+   * because data loaded don't move. Reduce Motion: a plain 120 ms crossfade.
+   */
+  private host = inject(ElementRef).nativeElement as HTMLElement;
+  private injector = inject(Injector);
+  private lastName?: string;
+  private watchSwap = effect(() => {
+    const name = this.name();
+    untracked(() => {
+      const prev = this.lastName;
+      this.lastName = name;
+      if (!prev || prev === name || !this.host.closest?.('.bl-tapped')) return;
+      afterNextRender(() => this.morph(prev), { injector: this.injector });
+    });
+  });
+
+  private morph(prev: string): void {
+    const svg = this.host.querySelector('svg');
+    if (!svg?.animate) return;
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const ghost = svg.cloneNode(false) as SVGSVGElement;
+    ghost.innerHTML = ICONS[prev] || '';
+    ghost.setAttribute('style', 'position: absolute; left: 0; top: 0; pointer-events: none');
+    this.host.appendChild(ghost);
+    const out: Keyframe[] = reduce ? [{ opacity: 1 }, { opacity: 0 }]
+      : [{ opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(4px)', transform: 'scale(.7)' }];
+    const into: Keyframe[] = reduce ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ opacity: 0, filter: 'blur(4px)', transform: 'scale(.7)' }, { opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }];
+    const a = ghost.animate(out, { duration: reduce ? 120 : 180, easing: 'ease-in', fill: 'forwards' });
+    a.onfinish = a.oncancel = () => ghost.remove();
+    setTimeout(() => ghost.remove(), 400);
+    svg.animate(into, { duration: reduce ? 120 : 220, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  }
 }

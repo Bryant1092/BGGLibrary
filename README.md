@@ -353,7 +353,20 @@ Checked Dec 28 in Chrome: Appearance (3 options), tapping the next one: the high
 
 Checked Dec 28 in Chrome: 3 floors, from the 2nd to the 3rd: the highlight went 48 → 82 → 96 pt and ended on the tapped floor.
 
-**More motion ideas (to work on; found while building round 11):**
+**Round 12 (built Dec 29, 2026; owner's UI/UX tips, interactive mockup):**
+Tips checked against our rules: pulse on success, expand in place, frequency of use, Fitts, Doherty (<400 ms) were already rules here; Hick's law kept with its limits (it holds for equally likely, simple choices; search, grouping and A–Z sections are how the Library handles 8,000+ games). New from the tips:
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 54 | Hall map: dragging past the edge follows with growing resistance (like iOS scrolling) instead of a hard stop; on release it glides back | `MapViewerComponent.apply(rubber)`, `dragRaw`, `settleRubber` (glide #28) | 250 ms back | hard stop as before |
+| 55 | Pop-ups that don't scroll: pulling up stretches a little with resistance and springs back (the gap below is filled with the sheet's color); pop-ups that scroll keep Safari's bounce | `SheetComponent.listenForSwipe` (`up`) | 320 ms back | none |
+| 56 | Icon swaps after a tap (+ → ✓, bell, bookmark, star): the old icon blurs and shrinks away while the new one comes into focus. Replaces the pop on those (#1, #30, #50), one effect per tap; icons changed by data don't move | `IconComponent.morph` (`.bl-tapped`) | 180–220 ms | 120 ms crossfade |
+| 57 | Hall map: highlighting a place type from the Map key dims the floor plan, rooms and booths so the picked icons stand out (still readable and tappable) | `.stage.focus` | 250 ms fade | same (opacity) |
+| 58 | "You won!" prize sheet: opens with a circle wipe from the bottom instead of the slide (once-a-con moment; every other pop-up slides as before) | `SheetComponent` `entrance="wipe"` | 450 ms | appears at once (like all pop-ups) |
+
+Checked Dec 29 in Chrome: map dragged right past its edge followed 88 → 120 → 127 pt (resistance) and glided back to 90 after release; a short pop-up pulled up 20/60/120/200 px moved 9/21/31/39 px and sprang back; with Restrooms highlighted the floor plan and rooms were at 40 % and the icons at 100 %, back to 100 % after; the prize sheet opened with the 450 ms `clipPath` wipe; icon morph unit-tested (a tap leaves a fading copy of the old icon; a data change doesn't).
+
+**More motion ideas (to work on; found while building rounds 11–12):**
 - [ ] Flea market listing: "More" / "Less" on a long description opens and closes smoothly (same as the game pop-up's, #17) instead of jumping.
 - [ ] Game pop-up: "+3 more" on the type chips and "Show all" on the expansions and series lists open smoothly (same height animation as #17) instead of jumping.
 - [ ] Hall map: switching between the map and the list of places (top-right button) crossfades instead of swapping at once.

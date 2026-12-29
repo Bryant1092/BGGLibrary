@@ -945,8 +945,7 @@ app-shelf-list.has-index :is(.bl-row, .shelf-head) { padding-right: 36px; }
    marks the tapped button .bl-tapped), so rows that load already on the list don't pop. */
 @keyframes bl-pop { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
 @keyframes bl-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.bl-add.bl-tapped.on > bl-icon { animation: bl-pop .18s cubic-bezier(.3, 1.4, .5, 1); }
-.bl-add.bl-tapped.on > bl-icon svg { animation: bl-draw .2s .04s ease-out both; }
+/* Dec 29: replaced by the blur morph on icon swaps (Motion 56, IconComponent): one effect per tap. */
 
 /* 2. Messages slide in from their edge and fade out (ToastService "closing"). */
 @keyframes bl-toast-in-up { from { transform: translateY(16px); opacity: 0; } }
@@ -1104,7 +1103,7 @@ app-lists .pick .circle { animation: bl-circle-in .18s ease-out; }
 @keyframes bl-burst { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
 
 /* 30. Event star: the same tap pop as the other toggles. */
-.bl-icon-btn.star.bl-tapped.on > bl-icon { animation: bl-pop .18s cubic-bezier(.3, 1.4, .5, 1); display: inline-flex; }
+/* #30's star pop: replaced by the blur morph (Motion 56), the star's icon swaps. */
 
 @media (prefers-reduced-motion: reduce) {
   app-lists .pick .circle, .bl-row-out, .bl-icon-btn.star.bl-tapped.on > bl-icon { animation: none; }
@@ -1133,7 +1132,7 @@ app-lists .pick .circle { animation: bl-circle-in .18s ease-out; }
 
 /* ── Motion, round 9 (Dec 28, 2026) ──────────────────────────────────────────────────────────────── */
 /* 50. Pop-ups: the flea market listing's Save and the game's Notify me get the toggles' pop on their icon. */
-.fm-save-btn.bl-tapped.on > bl-icon, .bl-btn.bell.bl-tapped.on > bl-icon { animation: bl-pop .18s cubic-bezier(.3, 1.4, .5, 1); display: inline-flex; }
+/* #50: their icons swap, so they get the blur morph (Motion 56) instead of a pop. */
 /* 51. Game pop-up: the main button's words ("Add to …" / "Remove from …") fade up when they change (ChangedDirective). */
 .bl-btn-label.bl-changed { display: inline-block; }
 @media (prefers-reduced-motion: reduce) {

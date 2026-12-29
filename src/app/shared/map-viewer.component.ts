@@ -132,6 +132,14 @@ const SETTLE_MS = 200;
      * ends it comes off and Safari redraws the map, text, icons and the floor drawing at the new zoom.
      */
     .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    /* Motion 57 (Dec 29, owner's tips: "stage the focus, if everything's loud nothing is"): while a
+       place type is highlighted from the Map key ("Restrooms"), the floor plan and its rooms and
+       booths dim so the picked icons stand out; they stay readable and tappable. Fades in and out
+       (opacity only, so Reduce Motion keeps it). */
+    .stage .floor-img, .stage > .shape, .stage > .booth-logo { transition: opacity .25s ease; }
+    .stage.focus .floor-img { opacity: .4; }
+    /* !important: booths carry their own inline opacity (filter dimming). */
+    .stage.focus > .shape, .stage.focus > .booth-logo { opacity: .4 !important; }
     .stage.moving { will-change: transform; }
     /* Zoom buttons glide instead of jumping; another floor fades in (Motion 28, Dec 27). Pinch and
        drag stay direct (no glide) so the map follows your fingers. */
@@ -331,7 +339,7 @@ const SETTLE_MS = 200;
     </div>
 
     <div #viewport class="viewport" role="region" [attr.aria-label]="floor().name + ' map'">
-      <div #stage class="stage" [style.width.px]="stageW()" [style.height.px]="stageH()">
+      <div #stage class="stage" [class.focus]="!!kindHighlight()" [style.width.px]="stageW()" [style.height.px]="stageH()">
         <img class="floor-img" [src]="floor().src" alt="" draggable="false" (load)="onLoad()">
         @for (r of roomViews(); track r.id) {
           <div class="shape" [style.left.px]="r.x" [style.top.px]="r.y" [style.width.px]="r.w" [style.height.px]="r.h" [style.z-index]="r.on ? 3 : 1" [style.filter]="r.outline">
@@ -1245,17 +1253,37 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
    * Keeps the map from being dragged away (Apple: "limit scrolling outside your venue"),
    * writes the transform, and updates the detail level when the zoom crosses a step.
    */
-  private apply(): void {
+  private apply(rubber = false): void {
     const el = this.viewport()?.nativeElement;
     const stage = this.stage()?.nativeElement;
     if (!el || !stage) return;
     const w = this.stageW() * this.scale, h = this.stageH() * this.scale;
-    const clamp = (pos: number, size: number, view: number) => {
+    const limits = (size: number, view: number): [number, number] => {
       const slack = view * 0.3;
-      return size <= view ? Math.min(Math.max(pos, -size * 0.2), view - size * 0.8) : Math.min(slack, Math.max(view - size - slack, pos));
+      return size <= view ? [-size * 0.2, view - size * 0.8] : [view - size - slack, slack];
     };
-    this.x = clamp(this.x, w, el.clientWidth);
-    this.y = clamp(this.y, h, el.clientHeight);
+    const clamp = (pos: number, size: number, view: number) => {
+      const [min, max] = limits(size, view);
+      return Math.min(max, Math.max(min, pos));
+    };
+    /**
+     * Motion 54 (Dec 29, owner's tips: "rubber band past the edge, a hard stop feels broken"):
+     * while a finger drags past the edge the map follows with growing resistance (like iOS
+     * scrolling) instead of stopping dead; on release it glides back (settleRubber). The finger's
+     * own position is kept in dragRaw, so the resistance never builds up drift.
+     */
+    const band = (pos: number, size: number, view: number) => {
+      const [min, max] = limits(size, view), d = view * 0.25;
+      const pull = (over: number) => (1 - 1 / (Math.abs(over) * 0.55 / d + 1)) * d * Math.sign(over);
+      return pos > max ? max + pull(pos - max) : pos < min ? min + pull(pos - min) : pos;
+    };
+    if (rubber && this.dragRaw) {
+      this.x = band(this.dragRaw.x, w, el.clientWidth);
+      this.y = band(this.dragRaw.y, h, el.clientHeight);
+    } else {
+      this.x = clamp(this.x, w, el.clientWidth);
+      this.y = clamp(this.y, h, el.clientHeight);
+    }
     stage.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
     // Smooth while moving, redrawn sharp when it stops (see .stage.moving).
     stage.classList.add('moving');
@@ -1340,16 +1368,24 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     if (this.pointers.size === 1) {
       // 8px: fingertips wobble a few pixels during a plain tap; only a real drag counts as moving.
       if (Math.hypot(p.x - this.downAt.x, p.y - this.downAt.y) > 8) this.moved = true;
-      this.x += p.x - prev.x;
-      this.y += p.y - prev.y;
       this.pointers.set(e.pointerId, p);
-      this.apply();
+      if (this.rubberOk()) {
+        this.dragRaw ??= { x: this.x, y: this.y };
+        this.dragRaw.x += p.x - prev.x;
+        this.dragRaw.y += p.y - prev.y;
+        this.apply(true);
+      } else {
+        this.x += p.x - prev.x;
+        this.y += p.y - prev.y;
+        this.apply();
+      }
     } else if (this.pointers.size === 2) {
       this.moved = true;
       const other = pts.find(q => q !== prev)!;
       const before = Math.hypot(prev.x - other.x, prev.y - other.y);
       const after = Math.hypot(p.x - other.x, p.y - other.y);
       this.pointers.set(e.pointerId, p);
+      this.dragRaw = null; // a pinch ends the one-finger drag (zoomAt clamps as before)
       if (before > 0) this.zoomAt(after / before, (p.x + other.x) / 2, (p.y + other.y) / 2);
     }
   }
@@ -1365,6 +1401,31 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       window.addEventListener('click', swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 50);
     }
-    if (this.pointers.size === 0) this.moved = false;
+    if (this.pointers.size === 0) { this.moved = false; this.settleRubber(); }
+    else if (this.dragRaw) this.settleRubber();
+  }
+
+  /** The finger's unresisted position during a one-finger drag (Motion 54). */
+  private dragRaw: { x: number; y: number } | null = null;
+  private rubberOk(): boolean {
+    return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+  /** Released past the edge: glide back inside (the same 250 ms glide as the zoom buttons, #28). */
+  private settleRubber(): void {
+    if (!this.dragRaw) return;
+    this.dragRaw = null;
+    const stage = this.stage()?.nativeElement;
+    const bx = this.x, by = this.y;
+    this.apply();
+    if (stage && (Math.abs(bx - this.x) > 0.5 || Math.abs(by - this.y) > 0.5)) {
+      // Re-apply from the stretched spot with the glide on, so it animates back.
+      const tx = this.x, ty = this.y;
+      stage.style.transform = `translate(${bx}px, ${by}px) scale(${this.scale})`;
+      void stage.offsetWidth;
+      stage.classList.add('glide');
+      stage.style.transform = `translate(${tx}px, ${ty}px) scale(${this.scale})`;
+      clearTimeout(this.glideTimer);
+      this.glideTimer = setTimeout(() => stage.classList.remove('glide'), 300);
+    }
   }
 }
