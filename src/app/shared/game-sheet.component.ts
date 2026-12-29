@@ -5,7 +5,7 @@ import { BggDataService, BggDetails, bestText, countText, KIND_NAMES, MIN_RATING
 import { LocalSearchService, picOf, SearchGame } from '../service/local-search.service';
 import { typeLabel } from '../library/bgg-types';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { BggService } from '../service/bgg.service';
 import { parseTteDate } from '../util/time-ago';
 import { ToastService } from '../service/toast.service';
@@ -1197,7 +1197,18 @@ export class GameSheetComponent {
   private bggService = inject(BggService);
   /** All copies of this game (BggService.copiesOf); null while loading or if it failed. */
   copies = toSignal(toObservable(computed(() => this.game().name)).pipe(
-    switchMap(name => name ? this.bggService.copiesOf({ name }).pipe(catchError(() => of(null))) : of(null))), { initialValue: null });
+    switchMap(name => name ? this.bggService.copiesOf({ name }).pipe(
+      // Tabletop.Events' search found none: look each saved copy up by id instead (copiesByName).
+      switchMap(list => list.length ? of(list) : this.copiesById(name)),
+      catchError(() => of(null))) : of(null))), { initialValue: null });
+  /** The copies of `name` from the phone's saved list, each one's live record from Tabletop.Events (one request per copy, cached). */
+  private copiesById(name: string): Observable<BggItem[]> {
+    const ids = this.localSearch.copiesByName(name).map(g => g.id);
+    if (!ids.length) return of([]);
+    return forkJoin(ids.map(id => this.bggService.getBggGameInfo(id).pipe(map(r => r?.result ?? null), catchError(() => of(null))))).pipe(
+      map(list => list.filter((g): g is BggItem => !!g && !!g.is_in_circulation)
+        .sort((a, b) => (a.catalog_number || '').localeCompare(b.catalog_number || '', undefined, { numeric: true }))));
+  }
   inCount = computed(() => (this.copies() || []).filter(c => !c.is_checked_out).length);
   private latestScan = (c: BggItem) => Math.max(parseTteDate(c.last_checkin_date)?.getTime() ?? 0, parseTteDate(c.last_checkout_date)?.getTime() ?? 0);
   /** Not scanned since the desk outage (DeskActivity.unconfirmedBefore). */

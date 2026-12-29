@@ -165,6 +165,17 @@ export class LocalSearchService {
   }
   private countByName?: Map<string, number>;
 
+  /**
+   * Every saved copy of a game by name (copyKey). For the pop-up's Copies list when Tabletop.Events'
+   * search can't find the title (2026-12-29): its search reads a leading "-" as "leave this out" and
+   * trips on quotes and "°", so "-60° (English edition)" came back empty. Empty before the list loads.
+   */
+  copiesByName(name: string): SearchGame[] {
+    if (!this.ready()) return [];
+    const k = copyKey(name);
+    return this.games.filter(g => copyKey(g.name) === k);
+  }
+
   game(id: string): SearchGame | undefined {
     if (!this.ready()) return undefined;
     if (!this.gameById) this.gameById = new Map(this.games.map(g => [g.id, g]));
