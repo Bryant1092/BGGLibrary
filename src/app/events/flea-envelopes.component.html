@@ -58,7 +58,7 @@
     }
 
     @if (onlySaved().length) {
-      <h3 class="env-h">Saved, not buying yet</h3>
+      <h3 class="bl-h3 env-h">Saved, not buying yet</h3>
       <p class="env-hint">Agreed with the seller on BGG? Tick it to add it to their envelope.</p>
       @for (e of onlySaved(); track e.seller) {
         <section class="env-card quiet" [attr.aria-label]="'Saved from ' + e.seller">

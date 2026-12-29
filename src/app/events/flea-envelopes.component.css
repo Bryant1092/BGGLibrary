@@ -44,5 +44,5 @@
 .env-actions .bl-btn { flex: 1 1 140px; min-height: 44px; border-radius: 12px; font-size: 15px; }
 .env-card.done .env-actions .bl-btn[aria-pressed="true"] { color: var(--bl-avail-text); border-color: var(--bl-avail-bg); }
 
-.env-h { margin: 8px 0 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
+.env-h { margin: 14px 0 0; }
 .env-hint { margin: -6px 0 0; font-size: 14px; color: var(--bl-muted); }

@@ -230,7 +230,7 @@
         <button type="button" class="bl-link-btn" (click)="showSeller(l.seller)">See all</button>
       </div>
 
-      <h3 class="fm-h">Seller's description</h3>
+      <h3 class="bl-h3 fm-h">Seller's description</h3>
       @if (details(); as d) {
         <p class="fm-desc">@for (p of descParts(); track $index) { @if (p.struck) { <s>{{ p.text }}</s> } @else { {{ p.text }} } }</p>
         @if (descLong()) { <button type="button" class="bl-link-btn" [attr.aria-expanded]="descOpen()" (click)="toggleDesc()">{{ descOpen() ? 'Less' : 'More' }}</button> }
@@ -238,7 +238,7 @@
         <p class="fm-desc fm-muted">Loading…</p>
       }
 
-      <h3 class="fm-h">Comments · {{ l.comments }} <span class="fm-h-note">{{ updated() }}</span></h3>
+      <h3 class="bl-h3 fm-h"><span>Comments<span class="n">{{ l.comments }}</span></span> <span class="fm-h-note">{{ updated() }}</span></h3>
       @if (l.bid && !gone(l)) {
         <div class="fm-bidcard"><bl-icon name="gavel" [size]="20" /><span><strong>Latest bid {{ money(l.bid) }}</strong>@if (l.kind === 'b' && l.price) { · Buy it now {{ money(l.price) }} }</span></div>
       }

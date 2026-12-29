@@ -1195,7 +1195,12 @@ pop-up, envelopes; light, dark, iPhone 320/390, iPad, big text). Fixed:
   two lines). New order: … notes, Notify me, **Copies** (up), **Usual play times** (now with its own
   header), **For sale at the flea market** (down), expansion's base game, About, categories and
   mechanics, expansions, series, More like this. A box note stays on its copy row when there are
-  several copies (unchanged). Other pop-ups (Events) still use the small grey headers.
+  several copies (unchanged). Same headers since (owner, same day) in the other
+  pop-ups, via `.bl-h3` / `.bl-sheet h3.sub` in styles.css: the flea listing (Seller's description,
+  Comments), the envelope planner, an exhibitor's pop-up (At their booth, Scheduled sessions), a
+  friend's pop-up (You both want, Also on their lists) and the Buy list's Stores. Left small and grey
+  on purpose: tile labels, kickers, the map key's groups, the list picker's groups and the page-level
+  list headers (`.bl-section`), which work like Apple's grouped-list labels, not content sections.
 
 Left as is (owner, Dec 29): **weight words vs colors.** Colors everywhere (Library rows, flea
 market, the game pop-up's explanation) are BGG's: green under 3, orange 3–3.9, red 4+. Words

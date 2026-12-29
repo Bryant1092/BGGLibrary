@@ -79,8 +79,8 @@
 .fm-seller { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--bl-hair); border-bottom: 1px solid var(--bl-hair); font-size: 15px; }
 .fm-seller > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .fm-seller strong { overflow-wrap: anywhere; }
-.fm-h { margin: 6px 0 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); display: flex; justify-content: space-between; gap: 8px; }
-.fm-h-note { font-weight: 600; letter-spacing: 0; text-transform: none; }
+.fm-h { margin: 10px 0 -4px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fm-h-note { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--bl-muted); }
 .fm-desc { margin: 0; font-size: 15px; line-height: 21px; white-space: pre-line; overflow-wrap: anywhere; }
 .fm-muted { color: var(--bl-muted); }
 .fm-desc s, .fm-comment s { color: var(--bl-muted); }

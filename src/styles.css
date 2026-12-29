@@ -725,6 +725,11 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 .ex-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .ex-desc { font-size: 13px; color: var(--bl-muted); line-height: 17px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bl-sheet h3.sub { margin: 0 0 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--bl-muted); }
+/* Section headers in pop-ups (Dec 29, 2026; owner: sections ran together). Apple's Title 3: 20 pt bold,
+   sentence case, the count beside it in grey (.n), a little more space above. Same as the game pop-up's.
+   Small grey caps stay for labels on tiles and for the headers of option lists (Apple's grouped lists). */
+.bl-sheet h3.sub, .bl-h3 { margin: 10px 0 4px; font-size: 20px; line-height: 25px; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--bl-text); text-wrap: balance; }
+:is(.bl-sheet h3.sub, .bl-h3) .n { margin-left: 4px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--bl-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Links inside event/exhibitor descriptions (bl-rich-text). Underlined so they
    read as links without relying on color alone; long URLs may break anywhere. */

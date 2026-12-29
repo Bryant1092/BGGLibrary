@@ -73,7 +73,7 @@ import { SheetComponent } from './sheet.component';
     .buy-card small { font-size: 14px; line-height: 19px; color: var(--bl-muted); }
     .buy-card strong { line-height: 21px; }
     .buy-see { color: var(--bl-accent-text); font-weight: 700; }
-    .stores-h { margin: 18px 0 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--bl-muted); }
+    .stores-h { margin: 18px 0 0; }
   `,
   template: `
     @for (sec of sections(); track sec.key) {
@@ -141,7 +141,7 @@ import { SheetComponent } from './sheet.component';
             </button>
           }
         }
-        <h3 class="stores-h">Stores</h3>
+        <h3 class="bl-h3 stores-h">Stores</h3>
         <p class="store-sub">Each opens the store's own search for this game <bl-icon name="external" [size]="13" /></p>
         <div class="stores">
           @for (s of stores(g); track s.name) {

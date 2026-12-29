@@ -23,7 +23,7 @@ import { PersonBadgeComponent } from './person-badge.component';
     .head { display: flex; align-items: center; gap: 12px; }
     .avatar { width: 48px; height: 48px; border-radius: 24px; background: var(--bl-accent-soft); color: var(--bl-accent-text); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex: none; }
     .head small { display: block; color: var(--bl-muted); font-size: 14px; }
-    h3 { margin: 4px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
+    h3.bl-h3 { margin: 10px 0 0; }
     .game { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--bl-hair); }
     .game span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
     .their { font-weight: 500; color: var(--bl-muted); }
@@ -46,7 +46,7 @@ import { PersonBadgeComponent } from './person-badge.component';
         <p class="none">No games to show yet. Only lists they've set to "Friends can see" appear here.</p>
       } @else {
         @if (both().length) {
-          <h3>You both want · {{ both().length }}</h3>
+          <h3 class="bl-h3">You both want<span class="n">{{ both().length }}</span></h3>
           <div>
             @for (g of both(); track g.id) {
               <div class="game"><app-thumb [src]="g.photo" [name]="g.name || ''" [size]="44" /><span>{{ g.name }}@if (theirRatings().get(g.id!)?.liked === true) { <small class="their up"> · 👍 they liked it</small> } @else if (theirRatings().get(g.id!)?.liked === false) { <small class="their"> · 👎 not for them</small> }</span><span class="both" style="flex: none">✓ both</span></div>
@@ -54,7 +54,7 @@ import { PersonBadgeComponent } from './person-badge.component';
           </div>
         }
         @if (rest().length) {
-          <h3>Also on their lists · {{ rest().length }}</h3>
+          <h3 class="bl-h3">Also on their lists<span class="n">{{ rest().length }}</span></h3>
           <div>
             @for (g of rest(); track g.id) {
               <div class="game">
