@@ -1107,6 +1107,29 @@ Blaze with the $1 budget alert and spending cap during cons.
 - Free limits unchanged since the README's earlier numbers. Fixed during the audit: Account's offline
   line still said "Top 100" (now "Popular (Top 100)").
 
+## Stress test (Dec 29, 2026): to-do
+
+Full report with numbers: "BGG Library stress test report" (owner's Claude doc). Passed: no memory
+leak over 150 pop-ups, rapid taps leave nothing behind, offline start and search work, axe found 0
+issues on 20 page checks, no overflow at 320 wide or in landscape. To do, most important first:
+
+1. [ ] **Crowd size (server, needs owner's OK):** the free 50,000 Firestore reads/day fit ~40 people.
+       Merge the shared `meta/*` docs, write them less often, drop listeners in the background, or
+       Blaze with a budget alert.
+2. [ ] **Don't hold the first screen for the con list:** `syncConventions` waits up to 2.5 s with no
+       saved copy, and a failed request saves nothing, so offline starts wait every time.
+3. [ ] **Offline download after the list:** the `search` and `maps` prefetch groups (~2 MB gzipped)
+       compete with the library data on the first visit; on 400 kbps the game list took over a minute.
+4. [ ] **Big text (Safari aA 150–200%):** con picker pushed off the header, tab labels collide.
+5. [ ] **Bell checks while hidden:** `WatchService.check` runs every 2 min with one request per game,
+       even when the app is hidden. Skip when hidden.
+6. [ ] **Add to Home Screen tip in Safari:** Safari deletes saved data after 7 days without a visit.
+7. [ ] **Lazy-load Firebase** (440 KB, 115 KB gzipped at startup) until sign-in or My Lists.
+8. [ ] **Style budgets:** `game-sheet` 14.23 kB and `map-viewer` 14.71 kB over the 14 kB budget.
+
+Testing note: puppeteer `ElementHandle`s you don't dispose keep closed pop-ups alive and look
+like a leak. Click with `page.evaluate` when measuring memory.
+
 ## Features to build
 
 New features the owner wants, not built yet. Mockups are kept privately by the owner; ask for
