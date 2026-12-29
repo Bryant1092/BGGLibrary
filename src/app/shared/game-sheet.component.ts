@@ -245,7 +245,7 @@ const LONG_TITLE = 30;
     .like-hd { position: absolute; inset: 0; width: 112px; height: 112px; border-radius: 12px; object-fit: cover; opacity: 0; transition: opacity .2s ease-out; }
     .like-hd.ready { opacity: 1; }
     @media (prefers-reduced-motion: reduce) { .like-hd { transition: none; } }
-    .cover-full { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; border-radius: 12px; background: var(--bl-field); min-height: 200px; }
+    .cover-full { display: block; width: 100%; height: auto; max-height: 75vh; max-height: 75dvh; object-fit: contain; border-radius: 12px; background: var(--bl-field); min-height: 200px; }
     /* Full-size cover (Motion 42, Dec 27, owner's pick from the mockup): the small cover shows right
        away, enlarged and soft; the sharp one fades in over it once downloaded, and the frame eases to
        its shape. Offline or BGG's image server down: the small one stays, with a note. */
@@ -253,8 +253,8 @@ const LONG_TITLE = 30;
     .cover-wrap .cover-full { border-radius: 0; position: relative; }
     .cover-wrap .behind { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
     .cover-wrap .cover-full.waiting { position: absolute; inset: 0; opacity: 0; height: 100%; }
-    .cover-soft { display: block; width: 100%; aspect-ratio: 1; max-height: 75vh; object-fit: cover; filter: blur(5px); transform: scale(1.04); }
-    .cover-letter { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-height: 75vh; font-size: 64px; font-weight: 700; color: var(--bl-muted); }
+    .cover-soft { display: block; width: 100%; aspect-ratio: 1; max-height: 75vh; max-height: 75dvh; object-fit: cover; filter: blur(5px); transform: scale(1.04); }
+    .cover-letter { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-height: 75vh; max-height: 75dvh; font-size: 64px; font-weight: 700; color: var(--bl-muted); }
     .hot { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bl-accent-soft); font-size: 14px; line-height: 19px; display: flex; gap: 10px; align-items: flex-start; }
     .hot > bl-icon { color: var(--bl-accent-text); }
     .hot-text { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }

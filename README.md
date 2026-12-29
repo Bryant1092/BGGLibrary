@@ -405,6 +405,17 @@ Next: shared cover transition (#8 of the design research) with a slight arc, sin
 
 **Pop-up slide polish (Dec 29, 2026; owner: "make sure it looks smooth to the human eye and when it closes"):** closing is a standard ease-in-out (`0.4, 0, 0.2, 1`, 320 ms, a little shorter than the 380 ms opening). Tried first: the old ease-in waited a beat before leaving; the iOS drawer curve (`SETTLE`) at 280 ms moved almost all the way in ~100 ms and the owner found it too fast. No page transition (`animateListChange`) may start while a pop-up is open or closing (`sheetMoving()`, body class `bl-sheet-closing`): on the Library, the Recently viewed glide (Motion 46) started as the pop-up closed and its snapshots blended the header with the rows (owner's screenshot); it now runs 380 ms after the close. after a swipe down the rest of the slide is shorter in proportion (min 160 ms) so it keeps the finger's speed; the background fades with it; `will-change: transform` only while the pop-up moves so the slide starts on the GPU. Measured in Chrome (normal CPU): closing drops no frames and is mostly gone within 0.1 s. `LocalSearchService` now indexes copies by name once per list (`copiesByName` scanned all ~8,000 games per call; also called in a loop on the Library page), and that index and the id index are reset when a new list loads.
 
+### Design round 2 (Dec 29, 2026; researched in the "UI/UX and design tips" doc, mockup approved)
+| # | Change | Where |
+|---|---|---|
+| 1 | Dark mode: pop-ups and the iPad dialog one step lighter than the page (`#23211f` on `#191817`; fields `#2f2c29`), as Apple's elevated colors; the iPad side pane stays page-colored | `:root[data-theme="dark"] .bl-sheet:not(.docked)` redefines `--bl-surface` / `--bl-field` |
+| 2 | Nested corners follow inner = outer − padding: Library switch 8 px (was 9), Account switch 8.5 px (was 10), news strip posts 2 px (was 10) | `styles.css`, `account.component.ts` |
+| 3 | Hairlines are see-through (`--bl-hair` rgba): identical on white, a shade of the card's own color on tinted cards and pills | `styles.css` tokens |
+| 4 | `dvh` for the full-size cover (75dvh) and the not-found page (100dvh), with `vh` fallbacks | `game-sheet`, `page-not-fount` |
+| 5 | "3 of 8 played · 5 to go" with a bar at the top of a list (goal-gradient effect); one per game like the rows, from 2 games up, "All played!" at the end | `ListsComponent.progress` |
+
+Kept on purpose: ratings sharing stays on by default (owner, Dec 29). Ideas from the laws, not built: end-of-con recap (already in the to-do list).
+
 ### In-app messages and alerts (Dec 24, 2026)
 
 - One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.

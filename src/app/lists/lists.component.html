@@ -129,6 +129,13 @@
         Select / Done sits at the right end of this row, right above the Played boxes that
         turn into pick circles: next to what it changes, not up in the header (asked 2026-11-17).
       -->
+      @if (progress(); as pr) {
+        <!-- Goal gradient (Dec 29): how far the group is through the list. -->
+        <div class="list-progress">
+          <div class="lp-text"><strong>{{ pr.played }} of {{ pr.total }} played</strong><span>{{ pr.left ? pr.left + ' to go' : 'All played!' }}</span></div>
+          <div class="lp-bar" role="progressbar" aria-label="Games played" aria-valuemin="0" [attr.aria-valuemax]="pr.total" [attr.aria-valuenow]="pr.played"><span [style.transform]="'scaleX(' + pr.played / pr.total + ')'"></span></div>
+        </div>
+      }
       <div class="list-tools">
         <app-play-filters [(players)]="players" [(playTime)]="playTime" />
         <button type="button" class="bl-link-btn select-btn" (click)="selecting() ? stopSelecting() : startSelecting()">{{ selecting() ? 'Done' : 'Select' }}</button>

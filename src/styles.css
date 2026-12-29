@@ -24,7 +24,9 @@
   --bl-text: #1c1b1a;
   --bl-muted: #5e5955;
   /* Divider lines only (decorative). */
-  --bl-hair: #e7e4e0;
+  /* See-through (Dec 29): the same #e7e4e0 on white, and a shade of the card's own color on
+     tinted cards and pills instead of a pale gray stripe. */
+  --bl-hair: rgba(28, 27, 26, .105);
   /* Outlines of tappable controls (chips, inputs, outlined buttons): 3.7:1 against
      the page, meeting WCAG 1.4.11 (3:1). --bl-hair was 1.27:1, too faint to find. */
   --bl-control-border: #8a837d;
@@ -117,7 +119,7 @@
     --bl-surface: #191817;
     --bl-text: #f2f0ed;
     --bl-muted: #b5afa9;
-    --bl-hair: #2f2d2a;
+    --bl-hair: rgba(255, 250, 245, .096); /* = #2f2d2a on the dark page, see-through elsewhere */
     --bl-control-border: #77716b;
     --bl-field: #272523;
     --bl-shimmer: rgba(255, 255, 255, .13);
@@ -623,7 +625,7 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 .bl-notify-card .bl-btn { width: auto; min-height: 44px; /* 44pt tap target */ padding: 0 18px; border-radius: 20px; font-size: 15px; }
 /* "My lists | Friends' picks" switch on My Lists. */
 .bl-view-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--bl-field); }
-.bl-view-switch button { min-height: 44px; /* was 38: below the 44pt tap target */ border: 0; border-radius: 9px; background: transparent; color: var(--bl-muted); font-size: 15px; font-weight: 600; }
+.bl-view-switch button { min-height: 44px; /* was 38: below the 44pt tap target */ border: 0; border-radius: 8px; /* 12 − 4 padding (concentric corners, Dec 29) */ background: transparent; color: var(--bl-muted); font-size: 15px; font-weight: 600; }
 .bl-view-switch button[aria-selected="true"] { background: var(--bl-surface); color: var(--bl-text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 /* Dark mode: the selected option has to be lighter than the bar (as on iPhone), not darker. */
 :root[data-theme="dark"] .bl-view-switch button[aria-selected="true"] { background: #4a4643; box-shadow: none; }
@@ -736,7 +738,7 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 .bl-news-strip .read { flex: none; font-size: 14px; font-weight: 700; }
 .bl-news-strip .close { flex: none; width: 44px; height: 52px; border: 0; background: none; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .bl-news-strip .posts { display: flex; flex-direction: column; gap: 6px; padding: 0 12px 12px; }
-.bl-news-strip .post { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--bl-surface); color: var(--bl-text); font: inherit; text-align: left; cursor: pointer; }
+.bl-news-strip .post { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 9px 12px; border: 0; border-radius: 2px; /* strip 14 − 12 padding (concentric, Dec 29) */ background: var(--bl-surface); color: var(--bl-text); font: inherit; text-align: left; cursor: pointer; }
 .bl-news-strip .post strong { font-size: 15px; line-height: 20px; }
 .bl-news-strip .post span { font-size: 13px; line-height: 18px; color: var(--bl-muted); }
 
@@ -1040,7 +1042,7 @@ app-rating-controls .thumbs button.bl-tapped[aria-pressed="true"] > bl-icon { an
 .bl-view-switch { position: relative; --n: 3; --i: 0; }
 .bl-view-switch.top-switch { --n: 2; }
 .bl-view-switch::before {
-  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 9px; pointer-events: none;
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 8px; pointer-events: none;
   width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));
   transform: translateX(calc(var(--i) * (100% + 4px)));
   background: var(--bl-surface); box-shadow: 0 1px 3px rgba(0,0,0,.15);
@@ -1184,4 +1186,15 @@ p, .bl-empty .body { text-wrap: pretty; }
   .bl-btn:active, .bl-chip:active, .bl-icon-btn:active { transform: none; }
   [role="switch"]:active .bl-switch::after { width: 22px; }
   [role="switch"][aria-checked="true"]:active .bl-switch::after { transform: translateX(18px); }
+}
+
+
+/* Dark-mode depth (Dec 29, design round 2; Apple HIG Dark Mode: base colors recede, elevated
+   colors are brighter so foreground interfaces advance). Pop-ups and the iPad dialog sit one step
+   lighter than the page; everything inside that uses the surface, field or hairline colors follows
+   (action bars, switches, cards). The iPad side pane (docked) is part of the page, so it stays. */
+:root[data-theme="dark"] .bl-sheet:not(.docked) {
+  --bl-surface: #23211f;
+  --bl-field: #2f2c29;
+  background: var(--bl-surface);
 }

@@ -108,6 +108,12 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy' | 'sale';
     .bl-page-list .select-bar { right: auto; width: var(--bl-list-w); }
     /* Filters on the left, Select / Done on the right, centered over the Played column (34px from the edge). */
     /* gap: on a 320 pt phone the scrolling chips ran right up against Select (stress test, Dec 25). */
+    .list-progress { padding: 12px 16px 2px; }
+    .list-progress .lp-text { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--bl-muted); }
+    .list-progress strong { color: var(--bl-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .list-progress .lp-bar { height: 6px; margin-top: 6px; border-radius: 3px; background: var(--bl-field); overflow: hidden; }
+    .list-progress .lp-bar span { display: block; height: 100%; border-radius: 3px; background: var(--bl-accent); transform-origin: left; transition: transform .4s cubic-bezier(.22, 1, .36, 1); }
+    @media (prefers-reduced-motion: reduce) { .list-progress .lp-bar span { transition: none; } }
     .list-tools { display: flex; align-items: flex-end; gap: 8px; }
     .list-tools app-play-filters { flex: 1; min-width: 0; }
     .select-btn { flex: none; width: 60px; margin: 12px 4px 0 0; padding: 0; min-height: 44px; font-size: 16px; font-weight: 700; text-align: center; }
@@ -429,6 +435,18 @@ export class ListsComponent implements OnInit, OnDestroy {
       { key: 'unknown', title: unknown.some(r => !r.failed) ? 'Checking availability…' : "Couldn't check availability", rows: unknown, out: false },
       { key: 'played', title: `Played · ${played.length}`, rows: played, out: false },
     ].filter(s => s.rows.length);
+  });
+
+  /**
+   * "3 of 8 played" over the list (Dec 29, design round 2: goal-gradient effect, people speed up
+   * as a goal gets close). One per game like the rows (two copies count once); played = the row is
+   * in Played. Shown from 2 games up.
+   */
+  progress = computed(() => {
+    const rows = this.rows();
+    if (rows.length < 2) return null;
+    const played = rows.filter(r => r.game.played).length;
+    return { played, total: rows.length, left: rows.length - played };
   });
 
   /** Played games on the list (newest first by when they were played), then ones since removed. */

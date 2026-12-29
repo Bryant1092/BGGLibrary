@@ -62,7 +62,7 @@ import { currentOrNextConvention } from '../util/library-time';
       Apple HIG (segmented controls): equal widths, one line, up to about 5 segments on iPhone.
     */
     .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--bl-surface); border: 1.5px solid var(--bl-control-border); }
-    .segmented button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--bl-text); font-size: 15px; font-weight: 600; white-space: nowrap; padding: 0 4px; }
+    .segmented button { min-height: 44px; border: 0; border-radius: 8.5px; /* 14 − 1.5 border − 4 padding (concentric, Dec 29) */ background: transparent; color: var(--bl-text); font-size: 15px; font-weight: 600; white-space: nowrap; padding: 0 4px; }
     .segmented button[aria-checked="true"] { background: var(--bl-accent); color: var(--bl-on-accent); }
     /* Motion 52 (Dec 28): the orange highlight slides to the picked option, like the other switches
        (#10). --n = how many options (2–5), --i = the picked one's place, both from :has. */
@@ -71,7 +71,7 @@ import { currentOrNextConvention } from '../util/library-time';
     .segmented:has(> button:nth-of-type(4)) { --n: 4; }
     .segmented:has(> button:nth-of-type(5)) { --n: 5; }
     .segmented::before {
-      content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 10px; pointer-events: none;
+      content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 8.5px; pointer-events: none;
       width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));
       transform: translateX(calc(var(--i) * (100% + 4px)));
       background: var(--bl-accent); transition: transform .2s cubic-bezier(.2, .8, .2, 1);
