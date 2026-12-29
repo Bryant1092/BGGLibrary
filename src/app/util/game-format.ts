@@ -168,16 +168,17 @@ export function bggUrl(game: Pick<BggItem, 'bgg_id'>): string {
  * option B): before, every copy was its own row, so the list repeated itself and one Out copy
  * read like the game was gone. `available` holds each copy's state: true = on the shelf,
  * false = checked out, undefined = not known yet. '' for a single copy.
- *  - some available: "1 of 3" (available of all)
- *  - all known and out: "all 3 out"
- *  - none available yet but some unknown: "3 copies"
+ *  - every copy known: "1 of 3" (available of all), or "all 3 out"
+ *  - any copy not known yet: "3 copies". Counting only the known ones read as an undercount:
+ *    Drillers showed "2 of 4" on My Lists while the pop-up (which checks every copy) said all
+ *    4 were in (owner report, Dec 29 2026). The neutral total only shows until the checks land.
  */
 export function copiesText(available: (boolean | undefined)[]): string {
   const n = available.length;
   if (n < 2) return '';
-  const a = available.filter(x => x === true).length;
-  if (a) return `${a} of ${n}`;
-  return available.every(x => x === false) ? `all ${n} out` : `${n} copies`;
+  if (available.some(x => x === undefined)) return `${n} copies`;
+  const a = available.filter(x => x).length;
+  return a ? `${a} of ${n}` : `all ${n} out`;
 }
 
 /** Same name, ignoring case and spaces at the ends: how copies of one game are grouped into one row. */

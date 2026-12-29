@@ -487,9 +487,12 @@ export class ListsComponent implements OnInit, OnDestroy {
     const due = (c: BggItem) => dueInfo(c, this.now())?.dueAt ?? Infinity;
     return [own, ...(others as BggItem[])].sort((a, b) => due(a) - due(b))[0];
   }
+  // Ask about every multi-copy row's other copies, not only rows whose saved copy is out: the
+  // "N of M" label needs all of them, and skipping the in ones left Drillers at "2 of 4" when all 4
+  // were in (Dec 29 2026). A few small lookups per list; ShelfService caps how many run at once.
   private askOtherCopies = effect(() => {
     for (const row of this.rows()) {
-      if (!row.own?.is_checked_out) continue;
+      if (!row.own) continue;
       const ids = this.otherCopies(row.own);
       untracked(() => { for (const id of ids) this.copyStatus.want(id); });
     }

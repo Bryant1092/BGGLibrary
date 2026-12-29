@@ -9,8 +9,8 @@ describe('copiesText', () => {
   it('counts the copies on the shelf', () => {
     expect(copiesText([false, true, false])).toBe('1 of 3');
     expect(copiesText([true, true])).toBe('2 of 2');
-    // One known available is enough to say so while the others are still being checked.
-    expect(copiesText([true, undefined, undefined])).toBe('1 of 3');
+    // Not "1 of 3" while two copies are unchecked: that undercounted (Drillers, Dec 29 2026).
+    expect(copiesText([true, undefined, undefined])).toBe('3 copies');
   });
   it('says "all out" only when every copy is known to be out', () => {
     expect(copiesText([false, false])).toBe('all 2 out');
