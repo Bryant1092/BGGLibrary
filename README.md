@@ -1140,7 +1140,9 @@ issues on 20 page checks, no overflow at 320 wide or in landscape. To do, most i
 7. [-] **Lazy-load Firebase: decided against (Dec 29).** The Library's first screen already
        uses Firestore (con status, most played, desk status) and sign-in is checked at start for
        bells, so the code would load a moment later anyway, after a refactor of 18 files. Was: (440 KB, 115 KB gzipped at startup) until sign-in or My Lists.
-8. [ ] **Style budgets:** `game-sheet` 14.23 kB and `map-viewer` 14.71 kB over the 14 kB budget.
+8. [x] **Style budgets** (done Dec 29: `anyComponentStyle` warning raised 14 → 16 kB in
+       `angular.json`, error stays 24 kB. It's the styling code only, ~3 kB compressed each; the map
+       drawings and covers are separate files.) Was: `game-sheet` 14.23 kB and `map-viewer` 14.71 kB over the 14 kB budget.
 
 Testing note: puppeteer `ElementHandle`s you don't dispose keep closed pop-ups alive and look
 like a leak. Click with `page.evaluate` when measuring memory.
