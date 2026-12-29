@@ -15,16 +15,17 @@ describe('flea market', () => {
     ],
   };
   const all = listingsFrom(file);
-  const base: FleaFilters = { query: '', mine: false, newOnly: false, saved: false, price: '', cond: '', minRating: 0, weight: '', sort: 'new', showGone: false, bggId: 0, seller: '' };
+  const base: FleaFilters = { query: '', mine: false, newOnly: false, saved: false, price: '', cond: '', minRating: 0, weight: [], sort: 'new', showGone: false, bggId: 0, seller: '' };
   const ctx = { myBggIds: new Set([254708]), saved: new Set([4]), seenAt: 1790850000 * 1000 };
   const ids = (f: Partial<FleaFilters>) => filterListings(all, { ...base, ...f }, ctx).map(l => l.id);
 
   it('filters by BGG rating "and up" and by weight band (listings without BGG numbers drop out)', () => {
     expect(ids({ minRating: 8 })).toContain(2);
     expect(ids({ minRating: 8 })).not.toContain(1);
-    expect(ids({ weight: 'medium' })).toContain(1);
-    expect(ids({ weight: 'medium' })).not.toContain(4);
-    expect(ids({ weight: 'heavy' })).toEqual([]);
+    expect(ids({ weight: ['medium'] })).toContain(1);
+    expect(ids({ weight: ['medium'] })).not.toContain(4);
+    expect(ids({ weight: ['heavy'] })).toEqual([]);
+    expect(ids({ weight: ['light', 'medium'] })).toEqual(ids({ weight: ['medium'] }));
   });
 
   it('reads the compact rows: game names and covers stored once per game', () => {

@@ -85,7 +85,8 @@ export class FleaMarketComponent implements OnDestroy {
   price = signal<FleaPrice>('');
   cond = signal<FleaCondition>('');
   minRating = signal(0);
-  weightPick = signal<FleaWeight>('');
+  weightPick = signal<FleaWeight>([]);
+  weightSheet = signal(false);
   sort = signal<FleaSort>('new');
   showGone = signal(false);
   /** "New" means listed since the last visit; fixed for this visit so rows don't change under you. */
@@ -172,7 +173,7 @@ export class FleaMarketComponent implements OnDestroy {
     const id = this.flea.focusGame();
     return id ? (this.flea.listings() || []).find(l => l.bggId === id)?.name ?? 'this game' : '';
   });
-  anyFilter = computed(() => !!(this.query() || this.mine() || this.newOnly() || this.savedOnly() || this.price() || this.cond() || this.minRating() || this.weightPick() || this.flea.focusGame() || this.seller()));
+  anyFilter = computed(() => !!(this.query() || this.mine() || this.newOnly() || this.savedOnly() || this.price() || this.cond() || this.minRating() || this.weightPick().length || this.flea.focusGame() || this.seller()));
 
   /** The handover card: "Thu 7–8 PM · Reunion EFGH", or that it's over. */
   handover = computed(() => {
@@ -224,7 +225,7 @@ export class FleaMarketComponent implements OnDestroy {
   private enterSeller(name: string): void {
     // A fresh list for the seller: other filters off (they're restored on the way back).
     this.query.set(''); this.mine.set(false); this.newOnly.set(false); this.savedOnly.set(false);
-    this.price.set(''); this.cond.set(''); this.minRating.set(0); this.weightPick.set(''); this.flea.focusGame.set(0);
+    this.price.set(''); this.cond.set(''); this.minRating.set(0); this.weightPick.set([]); this.flea.focusGame.set(0);
     this.seller.set(name);
     // To the top once the sheet has let go of the page (it puts the old offset back when it closes).
     whenPageFree(() => pageScrollTo(0));
@@ -262,7 +263,16 @@ export class FleaMarketComponent implements OnDestroy {
   condLabel = computed(() => CONDITION_CHOICES.find(c => c.value === this.cond())?.label ?? 'Condition');
   /** "Rated 7.5+" like the Library's chip; the weight chip says just the band. */
   ratingLabel = computed(() => this.minRating() ? `Rated ${this.minRating()}+` : 'Rating');
-  weightLabel = computed(() => { const w = this.weightPick(); return w ? w[0].toUpperCase() + w.slice(1) : 'Weight'; });
+  weightLabel = computed(() => {
+    const w = this.weightPick(), name = (b: string) => FLEA_WEIGHT_CHOICES.find(c => c.value === b)!.label;
+    return !w.length ? 'Weight' : w.length === 3 ? 'All weights' : w.length === 2 ? name(w[0]) + ' & ' + name(w[1]) : name(w[0]);
+  });
+  /** Turns one weight band on or off; kept in Light, Medium, Heavy order for the chip. */
+  toggleWeight(band: FleaWeight[number]): void {
+    const on = new Set(this.weightPick());
+    if (on.has(band)) on.delete(band); else on.add(band);
+    this.weightPick.set(FLEA_WEIGHT_CHOICES.map(c => c.value).filter(v => on.has(v)));
+  }
   sortLabel = computed(() => SORT_CHOICES.find(c => c.value === this.sort())?.label ?? 'Newest');
   /** The phone says it has no connection (the empty state then says why). */
   isOffline(): boolean { return typeof navigator !== 'undefined' && !navigator.onLine; }
@@ -284,7 +294,7 @@ export class FleaMarketComponent implements OnDestroy {
 
   clearFilters(): void {
     this.query.set(''); this.mine.set(false); this.newOnly.set(false); this.savedOnly.set(false);
-    this.price.set(''); this.cond.set(''); this.minRating.set(0); this.weightPick.set(''); this.flea.focusGame.set(0);
+    this.price.set(''); this.cond.set(''); this.minRating.set(0); this.weightPick.set([]); this.flea.focusGame.set(0);
   }
   showMap(): void { const r = this.mapRequest(); if (r) this.mapService.show(r); }
 

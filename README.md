@@ -1169,7 +1169,9 @@ pop-up, envelopes; light, dark, iPhone 320/390, iPad, big text). Fixed:
 
 - **Rating and Weight filters** (owner's request): two picker chips after Condition, the
   Library's choices. Rating "and up" 8 / 7.5 / 7 / 6.5 (chip "Rated 8+"); Weight Light (under 2) /
-  Medium (2 to 3) / Heavy (3 and up), `weightBand`. Listings with no BGG numbers drop out. Cleared by
+  Medium (2 to 3) / Heavy (3 and up), `weightBand`. Weight takes more than one band (owner, same
+  day): its chip opens a checklist pop-up (Clear, "Show N listings"); chip reads "Light", "Light &
+  Heavy" or "All weights". The Library's Weight filter is still one choice. Listings with no BGG numbers drop out. Cleared by
   "Clear filters", reset in a seller's view and restored on Back. Dec 2026 list: 553 of 7,312 rated 8+.
 
 Left as is (owner, Dec 29): **weight words vs colors.** Colors everywhere (Library rows, flea

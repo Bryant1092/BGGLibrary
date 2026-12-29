@@ -141,3 +141,7 @@
   .fm-bgg { flex: 1 1 100%; }
   .fm-save-btn { flex: 1 1 100%; }
 }
+
+/* Weight checklist pop-up (Dec 29, 2026): the list rows' check box, filled when on. */
+.fm-weight-choice[aria-checked="true"] .bl-box { background: var(--bl-accent); border: 0; color: var(--bl-on-accent); }
+.fm-weight-done { margin-top: 16px; width: 100%; }

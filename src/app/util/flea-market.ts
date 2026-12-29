@@ -129,10 +129,12 @@ export const FLEA_RATING_CHOICES: { value: number; label: string }[] = [
   { value: 0, label: 'Any rating' }, { value: 8, label: '8 and up' }, { value: 7.5, label: '7.5 and up' },
   { value: 7, label: '7 and up' }, { value: 6.5, label: '6.5 and up' },
 ];
-export type FleaWeight = '' | WeightBand;
-export const FLEA_WEIGHT_CHOICES: { value: FleaWeight; label: string }[] = [
-  { value: '', label: 'Any weight' }, { value: 'light', label: 'Light (under 2)' },
-  { value: 'medium', label: 'Medium (2 to 3)' }, { value: 'heavy', label: 'Heavy (3 and up)' },
+/** Weight bands to show; empty = any. More than one can be picked (owner, Dec 29, 2026). */
+export type FleaWeight = WeightBand[];
+export const FLEA_WEIGHT_CHOICES: { value: WeightBand; label: string; note: string }[] = [
+  { value: 'light', label: 'Light', note: 'Under 2 of 5 · quick to learn' },
+  { value: 'medium', label: 'Medium', note: '2 to 3 of 5 · some strategy' },
+  { value: 'heavy', label: 'Heavy', note: '3 of 5 and up · longer rules, deep strategy' },
 ];
 
 export type FleaSort = 'new' | 'low' | 'high' | 'az';
@@ -173,7 +175,7 @@ export function filterListings(all: FleaListing[], f: FleaFilters, ctx: { myBggI
     (!f.saved || ctx.saved.has(l.id)) &&
     inPriceBand(l, f.price) && meetsCondition(l, f.cond) &&
     (!f.minRating || l.rating >= f.minRating) &&
-    (!f.weight || weightBand(l.weight) === f.weight) &&
+    (!f.weight.length || f.weight.includes(weightBand(l.weight) as WeightBand)) &&
     words.every(w => l.key.includes(w)));
   const price = (l: FleaListing) => l.kind === 'a' ? Math.max(l.price, l.bid) : l.price;
   const by: Record<FleaSort, (a: FleaListing, b: FleaListing) => number> = {

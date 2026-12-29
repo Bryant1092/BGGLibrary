@@ -64,12 +64,10 @@
       @for (c of ratingChoices; track c.value) { <option [value]="c.value" [selected]="c.value === minRating()">{{ c.label }}</option> }
     </select>
   </label>
-  <label class="bl-chip fm-pick" [class.on]="!!weightPick()">
+  <!-- Weight: more than one band can be on (owner, Dec 29, 2026), so a checklist pop-up instead of the phone's picker. -->
+  <button type="button" class="bl-chip" [class.on]="weightPick().length > 0" aria-haspopup="dialog" (click)="weightSheet.set(true)">
     <bl-icon name="weight" [size]="15" /><span>{{ weightLabel() }}</span><bl-icon name="chevronDown" [size]="16" />
-    <select aria-label="Game weight" [value]="weightPick()" (change)="weightPick.set($any($event.target).value)">
-      @for (c of weightChoices; track c.value) { <option [value]="c.value" [selected]="c.value === weightPick()">{{ c.label }}</option> }
-    </select>
-  </label>
+  </button>
   <label class="bl-chip fm-pick">
     <bl-icon name="sort" [size]="16" /><span>{{ sortLabel() }}</span>
     <select aria-label="Sort" [value]="sort()" (change)="sort.set($any($event.target).value)">
@@ -161,6 +159,25 @@
     <p class="fm-credit">Listings from BoardGameGeek's Virtual Flea Market list. Buying happens on BGG.</p>
   }
 </div>
+
+@if (weightSheet()) {
+  <app-sheet label="Weight" (closed)="weightSheet.set(false)">
+    <div class="bl-sheet-head">
+      <h2>Weight</h2>
+      <button type="button" class="bl-link-btn" (click)="weightPick.set([])">Clear</button>
+    </div>
+    <p class="bl-sheet-note">How complex a game is, from BoardGameGeek players' votes (1 to 5). Pick one or more.</p>
+    <div>
+      @for (c of weightChoices; track c.value) {
+        <button type="button" class="bl-choice fm-weight-choice" role="checkbox" [attr.aria-checked]="weightPick().includes(c.value)" (click)="toggleWeight(c.value)">
+          <span class="bl-box" aria-hidden="true">@if (weightPick().includes(c.value)) { <bl-icon name="check" [size]="16" [stroke]="3" /> }</span>
+          <span class="text"><strong>{{ c.label }}</strong><small>{{ c.note }}</small></span>
+        </button>
+      }
+    </div>
+    <button type="button" class="bl-btn fm-weight-done" (click)="weightSheet.set(false)">Show {{ (results()?.length ?? 0).toLocaleString() }} {{ results()?.length === 1 ? 'listing' : 'listings' }}</button>
+  </app-sheet>
+}
 
 @if (envelopesOpen()) {
   <app-flea-envelopes (closed)="envelopesOpen.set(false)" (openListing)="envelopesOpen.set(false); open.set($event)" />
