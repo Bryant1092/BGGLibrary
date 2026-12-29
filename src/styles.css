@@ -1220,3 +1220,11 @@ app-game-sheet .like-card app-thumb img, app-game-sheet .like-card app-thumb .fa
 :root[data-theme="dark"] app-map-viewer .vm-card, :root[data-theme="dark"] app-map-viewer .key-sheet {
   --bl-surface: #23211f; --bl-field: #2f2c29; background: var(--bl-surface);
 }
+/* The map's floating controls (floor picker, zoom, Map key, More places) float over the map, so in
+   dark mode they sit two steps up (#2f2c29, about iOS's dark secondary background); they used the
+   page color and blended into the dark map (owner's screenshot, Dec 29). Unselected filter tabs
+   one step up. */
+:root[data-theme="dark"] app-map-viewer :is(.floors, .zoom button, .key-btn, .more-btn) {
+  --bl-surface: #2f2c29; background-color: #2f2c29;
+}
+:root[data-theme="dark"] app-map-viewer .chip:not(.on) { background-color: #23211f; border-color: rgba(255, 250, 245, .14); }
