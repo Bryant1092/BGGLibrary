@@ -51,6 +51,8 @@ import { RowFactsComponent } from '../shared/row-facts.component';
 import { GameLookup } from '../service/game-lookup.service';
 import { itemFromSaved } from '../util/saved-game';
 import { ConTopService, conDatesText } from '../service/con-top.service';
+import { FleaMarketService } from '../service/flea-market.service';
+import { saleSummary } from '../util/flea-market';
 import { TYPE_GROUPS, typeLabel } from './bgg-types';
 
 /**
@@ -117,9 +119,11 @@ interface Filters {
   tag: number | null;
   /** BGG rating "and up" (7 = every 7.x and higher), added 2026-12-15. */
   minRating: number | null;
+  /** Only games someone is selling at the flea market (Dec 29, 2026); its chip shows during flea season. */
+  forSale: boolean;
 }
 
-const DEFAULT_FILTERS: Filters = { shelf: null, query: '', availableOnly: false, players: null, playTime: null, sort: 'name', weight: null, bestWith: false, tag: null, minRating: null };
+const DEFAULT_FILTERS: Filters = { shelf: null, query: '', availableOnly: false, players: null, playTime: null, sort: 'name', weight: null, bestWith: false, tag: null, minRating: null, forSale: false };
 
 /**
  * Rating sheet: "and up" thresholds, the e-commerce standard ("4 stars & up"): people want
@@ -349,9 +353,30 @@ export class LibraryComponent implements OnInit, OnDestroy {
     return TYPE_GROUPS.map(g => ({ ...g, tags: g.tags.filter(t => counts.get(t.id)).map(t => ({ ...t, count: counts.get(t.id)! })) }));
   });
   /** Any BoardGameGeek filter or sort: the list is filtered and sorted on the phone (localMode). */
+  /**
+   * "For sale" (Dec 29, 2026): library games someone is selling at the flea market, while one is
+   * current. A chip and a filter, not a line on every row: about 1 in 4 library games had a listing
+   * at BGG.CON 2026, so a line on each would crowd the rows people use to find a game to play.
+   */
+  private flea = inject(FleaMarketService);
+  private fleaLoad = this.flea.loadIfInSeason();
+  fleaByBgg = computed(() => {
+    const x = this.flea.exchange(), now = this.now(), out = new Map<number, { count: number; from: string }>();
+    for (const [id, listings] of this.flea.byBgg()) { const f = saleSummary(listings, x, now); if (f) out.set(id, f); }
+    return out;
+  });
+  /** The chip shows once the list has loaded with something on it. */
+  fleaChipShown = computed(() => this.fleaByBgg().size > 0);
+  /** The filter only counts while there's a flea market to show (a saved "on" from last season does nothing). */
+  forSaleOn = computed(() => this.filters().forSale && this.fleaChipShown());
+  forSaleCount = computed(() => {
+    const sale = this.fleaByBgg(); let n = 0;
+    for (const id of new Set(this.localSearch.all().map(g => g.bggId))) if (id && sale.has(id)) n++;
+    return n;
+  });
   bggActive = computed(() => {
     const f = this.filters();
-    return !!(f.weight || f.tag || f.minRating || (f.bestWith && f.players) || f.sort === 'rating' || f.sort === 'rank');
+    return !!(f.weight || f.tag || f.minRating || this.forSaleOn() || (f.bestWith && f.players) || f.sort === 'rating' || f.sort === 'rank');
   });
   /** Row line 4 for the BGG sorts: "BGG #12" or "68k ratings" (bggSortWhy). */
   bggWhy(bggId: number): string {
@@ -374,6 +399,12 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** Opening / adding a game whatever the network is doing (outage tests, 2026-12-16). */
   private lookup = inject(GameLookup);
   localMatches = computed(() => {
+    const list = this.baseMatches();
+    if (!this.forSaleOn()) return list;
+    const sale = this.fleaByBgg();
+    return list.filter(g => g.bggId && sale.has(g.bggId));
+  });
+  private baseMatches = computed(() => {
     const f = this.filters();
     if (f.query && !f.shelf) return this.localSearch.search(f.query);
     // BoardGameGeek filters / sorts: Tabletop.Events can't do them, so the whole saved list is used.
@@ -543,7 +574,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   });
   hasFilters = computed(() => {
     const f = this.filters();
-    return !!(f.shelf || f.query || f.availableOnly || f.players || f.playTime || f.weight || f.tag || f.minRating);
+    return !!(f.shelf || f.query || f.availableOnly || f.players || f.playTime || f.weight || f.tag || f.minRating || this.forSaleOn());
   });
 
   /** Row view-models, so the template doesn't recompute text for every row on every change check. */
@@ -1027,6 +1058,10 @@ export class LibraryComponent implements OnInit, OnDestroy {
   setMinRating(minRating: number | null): void {
     this.sheet.set(null);
     this.setBggFilter({ minRating });
+  }
+
+  toggleForSale(): void {
+    this.setBggFilter({ forSale: !this.filters().forSale });
   }
 
   setTag(tag: number | null): void {

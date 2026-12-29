@@ -1202,6 +1202,12 @@ pop-up, envelopes; light, dark, iPhone 320/390, iPad, big text). Fixed:
   on purpose: tile labels, kickers, the map key's groups, the list picker's groups and the page-level
   list headers (`.bl-section`), which work like Apple's grouped-list labels, not content sections.
 
+- **Library: "For sale · N" chip** (owner, same day), after the BGG chips, only in flea season. Narrows
+  the Library to games someone is selling (`forSale` filter, phone's list like the BGG filters) and
+  shows each row's "Flea · 3 from $35" line (`app-local-results [flea]`). Not a line on every row: about
+  1 in 4 library games had a listing at BGG.CON 2026. The game pop-up's flea section already shows from
+  anywhere. A saved "on" does nothing out of season (`forSaleOn`).
+
 Left as is (owner, Dec 29): **weight words vs colors.** Colors everywhere (Library rows, flea
 market, the game pop-up's explanation) are BGG's: green under 3, orange 3–3.9, red 4+. Words
 (`weightBand`: filters, the game pop-up) are Light under 2, Medium 2–3, Heavy 3+. So a 2.5 game is

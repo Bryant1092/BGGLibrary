@@ -71,6 +71,9 @@ const STATUS_ALL_MAX = 120;
             </span>
             <!-- Same 4-line row as every list (2026-12-16): facts on line 3, tags and the sort's number on line 4. -->
             <app-row-facts [players]="range(g.minPlayers, g.maxPlayers)" [minutes]="time(g)" [bggId]="g.bggId" />
+            @if (flea()?.get(g.bggId); as f) {
+              <span class="bl-flea-line"><bl-icon name="tag" [size]="14" [stroke]="2.2" /><span class="visually-hidden">For sale at the flea market: </span><span aria-hidden="true">{{ f.count === 1 ? 'Flea · ' + (f.from || '1 listing') : 'Flea · ' + f.count + (f.from ? ' from ' + f.from : ' listings') }}</span><span class="visually-hidden">{{ f.count }} {{ f.count === 1 ? 'listing' : 'listings' }}{{ f.from ? ', from ' + f.from : '' }}</span></span>
+            }
             <span class="bl-row-extra">
               <!-- From the live record, once it has loaded (util/game-notice.ts). -->
               <app-notice-tag [game]="live().get(g.id)" />
@@ -134,6 +137,8 @@ export class LocalResultsComponent {
   bestWith = input(false);
   tag = input<number | null>(null);
   minRating = input<number | null>(null);
+  /** With the For sale filter on: each game's flea market summary, shown as the lists' "Flea · …" line. */
+  flea = input<Map<number, { count: number; from: string }> | null>(null);
   now = input(Date.now());
   /** The game showing in the iPad details pane (LibraryComponent.paneId), highlighted here too. */
   paneId = input<string | null>(null);

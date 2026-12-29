@@ -127,6 +127,12 @@
             {{ typeChip() }} <bl-icon name="chevronDown" [size]="14" [stroke]="2.4" />
           </button>
         }
+        <!-- Flea season only (Dec 29, 2026): library games someone is selling, each with its "Flea · …" line. -->
+        @if (!filters().shelf && !conMode() && fleaChipShown()) {
+          <button type="button" class="bl-chip" [class.on]="forSaleOn()" [attr.aria-pressed]="forSaleOn()" (click)="toggleForSale()">
+            <bl-icon name="tag" [size]="15" [stroke]="2.2" /> For sale · {{ forSaleCount().toLocaleString() }}
+          </button>
+        }
       </div>
 
       <div class="bl-subrow">
@@ -306,7 +312,7 @@
       -->
       <app-local-results [games]="localMatches()" [query]="filters().query" [paneId]="paneId()" [sort]="filters().sort" [availableOnly]="filters().availableOnly"
                          [players]="filters().players" [playTime]="filters().playTime" [now]="now()"
-                         [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag" [minRating]="filters().minRating"
+                         [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag" [minRating]="filters().minRating" [flea]="forSaleOn() ? fleaByBgg() : null"
                          [listIds]="listGameIds()" [busyIds]="busyIds()" [listName]="signedIn() ? currentList()?.name : undefined"
                          (open)="openDetails($event)" (listToggle)="toggleGame($event)" />
     } @else if (previewRows().length) {
