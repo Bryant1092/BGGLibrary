@@ -1,5 +1,5 @@
 import { fakeAsync, tick } from '@angular/core/testing';
-import { easeOut, fadeClear, vtName } from './view-transition';
+import { animateListChange, easeOut, fadeClear, vtName } from './view-transition';
 
 describe('view-transition helpers', () => {
   it('vtName makes a safe name, or none', () => {
@@ -40,5 +40,18 @@ describe('view-transition helpers', () => {
   it('fadeClear on an empty field clears at once', () => {
     const input = document.createElement('input');
     let done = false; fadeClear(input, () => { done = true; }); expect(done).toBeTrue();
+  });
+  it('animateListChange does not start a page transition while a pop-up is open or closing', async () => {
+    const doc = document as Document & { startViewTransition?: unknown };
+    if (!doc.startViewTransition) return;
+    const spy = spyOn(doc as never, 'startViewTransition' as never).and.callThrough();
+    for (const cls of ['bl-sheet-open', 'bl-sheet-closing']) {
+      document.body.classList.add(cls);
+      let ran = false;
+      await animateListChange({ tick: () => undefined } as never, () => { ran = true; });
+      expect(ran).toBeTrue();
+      document.body.classList.remove(cls);
+    }
+    expect(spy).not.toHaveBeenCalled();
   });
 });

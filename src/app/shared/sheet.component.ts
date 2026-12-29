@@ -32,12 +32,13 @@ function unlockPage(): void {
 /** iOS's own sheet curve: starts fast and settles gently, so the panel doesn't snap into place. */
 const SETTLE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 /*
- * Closing uses SETTLE too (Dec 29, owner: "make sure it looks smooth when it closes"). It was an
- * ease-in (0.4, 0, 1, 1) that started slowly, so after a tap on × the pop-up seemed to wait a beat
- * before leaving. iOS sheets start moving at once; ease-out-style curves for exits (Emil Kowalski:
- * "never ease-in on UI"). 280 ms: about a quarter shorter than the 380 ms opening.
+ * Closing (Dec 29, owner's iPhone checks). It was an ease-in (0.4, 0, 1, 1) that started slowly, so
+ * after a tap on × the pop-up seemed to wait a beat; then SETTLE, which moved almost all the way in
+ * the first ~100 ms and felt "too fast and not smooth". Now a standard ease-in-out: leaves at once,
+ * glides, eases off the bottom. 320 ms: a little shorter than the 380 ms opening (exits shorter).
  */
-const CLOSE_MS = 280;
+const CLOSE_MS = 320;
+const CLOSE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 /**
  * iPad and other wide windows show the sheet as a centered card (styles.css, "iPad and wider
  * windows"), so it fades in with a short rise instead of sliding up the whole screen. Same
@@ -278,10 +279,16 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
     const pulled = /translateY\((-?[\d.]+)px\)/.exec(fromY);
     const left = pulled ? Math.max(0, 1 - parseFloat(pulled[1]) / Math.max(1, panel.offsetHeight || panelCopy.offsetHeight)) : 1;
     const ms = Math.max(160, Math.round(CLOSE_MS * left));
-    scrimCopy.animate([{ opacity: fromOpacity }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+    scrimCopy.animate([{ opacity: fromOpacity }, { opacity: 0 }], { duration: ms, easing: CLOSE_EASE, fill: 'forwards' });
     const slide = centered() && fromY === 'none'
-      ? panelCopy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(16px) scale(.98)', opacity: 0 }], { duration: 220, easing: SETTLE, fill: 'forwards' })
-      : panelCopy.animate([{ transform: fromY }, { transform: 'translateY(100%)' }], { duration: ms, easing: SETTLE, fill: 'forwards' });
+      ? panelCopy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(16px) scale(.98)', opacity: 0 }], { duration: 240, easing: CLOSE_EASE, fill: 'forwards' })
+      : panelCopy.animate([{ transform: fromY }, { transform: 'translateY(100%)' }], { duration: ms, easing: CLOSE_EASE, fill: 'forwards' });
+    // While this slides, no page transition may start (view-transition.ts sheetMoving): its
+    // snapshots froze the slide and blended the header with the rows (owner's screenshot, Dec 29).
+    document.body.classList.add('bl-sheet-closing');
+    const settled = () => document.body.classList.remove('bl-sheet-closing');
+    slide.addEventListener('finish', settled); slide.addEventListener('cancel', settled);
+    setTimeout(settled, 700);
     slide.onfinish = () => ghost.remove();
     setTimeout(() => ghost.remove(), 600); // in case the animation is interrupted
   }

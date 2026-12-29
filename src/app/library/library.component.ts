@@ -1233,7 +1233,9 @@ export class LibraryComponent implements OnInit, OnDestroy {
   closeSheet(): void {
     this.pendingAdd = null;
     this.sheet.set(null);
-    if (this.recentFrozen()) animateListChange(this.appRef, () => this.recentFrozen.set(null));
+    // Recently viewed glides to its new order (Motion 46) once the pop-up has finished closing:
+    // starting it during the close blended the header with the rows (Dec 29).
+    if (this.recentFrozen()) setTimeout(() => { if (!this.sheet() && this.recentFrozen()) void animateListChange(this.appRef, () => this.recentFrozen.set(null)); }, 380);
   }
 }
 

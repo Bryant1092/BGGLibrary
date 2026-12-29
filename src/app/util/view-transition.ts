@@ -28,6 +28,12 @@ export function drill(dir: 'in' | 'back', appRef: ApplicationRef, update: () => 
 }
 
 const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/**
+ * A pop-up is open or sliding closed. A page transition then would swap the whole page for
+ * snapshots: the pop-up froze mid-slide and the header blended with the rows behind it (owner's
+ * iPhone screenshot, Dec 29). Changes made then just apply; the dim background hides them anyway.
+ */
+export const sheetMoving = () => document.body.classList.contains('bl-sheet-open') || document.body.classList.contains('bl-sheet-closing');
 
 /**
  * List changes (Motion 22–23; Dec 27, 2026): rows that have a `view-transition-name` glide to their
@@ -38,7 +44,7 @@ const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduc
  */
 export function animateListChange(appRef: ApplicationRef, update: () => unknown, maxWait = 300): Promise<void> {
   const doc = document as Document & { startViewTransition?: (cb: () => Promise<void> | void) => { finished: Promise<void> } };
-  if (!doc.startViewTransition || reduceMotion()) { return Promise.resolve(update()).then(() => undefined); }
+  if (!doc.startViewTransition || reduceMotion() || sheetMoving()) { return Promise.resolve(update()).then(() => undefined); }
   const root = document.documentElement;
   let result: Promise<void> = Promise.resolve();
   try {
