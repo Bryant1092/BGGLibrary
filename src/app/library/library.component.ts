@@ -568,7 +568,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
     // Not for Just returned (each return is news), Most played (counts are per copy) or New (above).
     // With "Available now" the checked-out copies aren't loaded, so the total comes from the saved list.
     const grouped = !newestMode && !returnedMode && this.filters().sort !== 'popular';
-    const copyStates = new Map<string, boolean[]>();
+    const copyStates = new Map<string, (boolean | undefined)[]>();
     if (grouped) {
       const best = new Map<string, BggItem>();
       for (const item of items) {
@@ -580,11 +580,15 @@ export class LibraryComponent implements OnInit, OnDestroy {
       }
       const kept = new Set(best.values());
       items = items.filter(item => kept.has(item));
-      if (this.filters().availableOnly) {
-        for (const [k, st] of copyStates) {
-          const total = this.localSearch.copiesNamed(items.find(i => copyKey(i.name) === k)?.name || '');
-          while (st.length < total) st.push(false);
-        }
+      // Copies not loaded yet still count toward the total, from the saved game list. Before, a
+      // 4-copy game read "2 of 2" under Available first, whose checked-out copies load at the very end
+      // (same bug family as Drillers on My Lists, Dec 29 2026). With "Available now" or Available
+      // first, a copy that isn't loaded is out (every copy on the shelf comes before it); in other
+      // sorts it's just on the next page, so it stays unknown ("4 copies") until that page loads.
+      const missingIsOut = this.filters().availableOnly || this.filters().sort === 'availability';
+      for (const [k, st] of copyStates) {
+        const total = this.localSearch.copiesNamed(items.find(i => copyKey(i.name) === k)?.name || '');
+        while (st.length < total) st.push(missingIsOut ? false : undefined);
       }
     }
     return items.map(item => ({
