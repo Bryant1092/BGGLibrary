@@ -1167,7 +1167,12 @@ pop-up, envelopes; light, dark, iPhone 320/390, iPad, big text). Fixed:
   labels like "Version:" / "Language:" (kept when a list follows, e.g. "Includes:").
 - **More / Less** on the description opens and closes smoothly, like the game pop-up's.
 
-Not changed, owner to decide: **weight words vs colors.** Colors everywhere (Library rows, flea
+- **Rating and Weight filters** (owner's request): two picker chips after Condition, the
+  Library's choices. Rating "and up" 8 / 7.5 / 7 / 6.5 (chip "Rated 8+"); Weight Light (under 2) /
+  Medium (2 to 3) / Heavy (3 and up), `weightBand`. Listings with no BGG numbers drop out. Cleared by
+  "Clear filters", reset in a seller's view and restored on Back. Dec 2026 list: 553 of 7,312 rated 8+.
+
+Left as is (owner, Dec 29): **weight words vs colors.** Colors everywhere (Library rows, flea
 market, the game pop-up's explanation) are BGG's: green under 3, orange 3–3.9, red 4+. Words
 (`weightBand`: filters, the game pop-up) are Light under 2, Medium 2–3, Heavy 3+. So a 2.5 game is
 green but "Medium", and the first-run tip says "green light, orange medium, red heavy".

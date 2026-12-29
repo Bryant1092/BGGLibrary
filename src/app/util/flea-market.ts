@@ -1,5 +1,6 @@
 import { formatLibraryTime } from './library-time';
 import { searchKey } from '../service/local-search.service';
+import { weightBand, WeightBand } from '../service/bgg-data.service';
 
 /**
  * BGG.CON Virtual Flea Market (built 2026-12-16): the listings people sell on BGG's GeekList, read
@@ -119,6 +120,21 @@ export function meetsCondition(l: FleaListing, want: FleaCondition): boolean {
   return want === 'sealed' ? l.cond === 'New, sealed' : want === 'new' ? r >= 4 : want === 'vg' ? r >= 3 : r >= 2;
 }
 
+/**
+ * BGG rating and weight filters (Dec 29, 2026), the same choices as the Library's: rating "and up"
+ * in half steps (BGG averages bunch between 6 and 8), weight in the Library's three bands
+ * (weightBand: Light under 2, Medium 2 to 3, Heavy 3 and up). Listings BGG has no number for drop out.
+ */
+export const FLEA_RATING_CHOICES: { value: number; label: string }[] = [
+  { value: 0, label: 'Any rating' }, { value: 8, label: '8 and up' }, { value: 7.5, label: '7.5 and up' },
+  { value: 7, label: '7 and up' }, { value: 6.5, label: '6.5 and up' },
+];
+export type FleaWeight = '' | WeightBand;
+export const FLEA_WEIGHT_CHOICES: { value: FleaWeight; label: string }[] = [
+  { value: '', label: 'Any weight' }, { value: 'light', label: 'Light (under 2)' },
+  { value: 'medium', label: 'Medium (2 to 3)' }, { value: 'heavy', label: 'Heavy (3 and up)' },
+];
+
 export type FleaSort = 'new' | 'low' | 'high' | 'az';
 export const SORT_CHOICES: { value: FleaSort; label: string }[] = [
   { value: 'new', label: 'Newest' }, { value: 'low', label: 'Price: low to high' }, { value: 'high', label: 'Price: high to low' }, { value: 'az', label: 'Name A–Z' },
@@ -131,6 +147,9 @@ export interface FleaFilters {
   saved: boolean;
   price: FleaPrice;
   cond: FleaCondition;
+  /** BGG rating "and up"; 0 = any. */
+  minRating: number;
+  weight: FleaWeight;
   sort: FleaSort;
   showGone: boolean;
   /** One game (from the game pop-up's "For sale at the flea market"). */
@@ -153,6 +172,8 @@ export function filterListings(all: FleaListing[], f: FleaFilters, ctx: { myBggI
     (!f.newOnly || l.posted > ctx.seenAt) &&
     (!f.saved || ctx.saved.has(l.id)) &&
     inPriceBand(l, f.price) && meetsCondition(l, f.cond) &&
+    (!f.minRating || l.rating >= f.minRating) &&
+    (!f.weight || weightBand(l.weight) === f.weight) &&
     words.every(w => l.key.includes(w)));
   const price = (l: FleaListing) => l.kind === 'a' ? Math.max(l.price, l.bid) : l.price;
   const by: Record<FleaSort, (a: FleaListing, b: FleaListing) => number> = {

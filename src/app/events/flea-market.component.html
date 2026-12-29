@@ -57,6 +57,19 @@
       @for (c of conditionChoices; track c.value) { <option [value]="c.value" [selected]="c.value === cond()">{{ c.label }}</option> }
     </select>
   </label>
+  <!-- BGG rating and weight (Dec 29, 2026): the Library's choices, same picker chips as Price. -->
+  <label class="bl-chip fm-pick" [class.on]="!!minRating()">
+    <bl-icon name="starFilled" [size]="15" /><span>{{ ratingLabel() }}</span><bl-icon name="chevronDown" [size]="16" />
+    <select aria-label="BoardGameGeek rating" [value]="minRating()" (change)="minRating.set(+$any($event.target).value)">
+      @for (c of ratingChoices; track c.value) { <option [value]="c.value" [selected]="c.value === minRating()">{{ c.label }}</option> }
+    </select>
+  </label>
+  <label class="bl-chip fm-pick" [class.on]="!!weightPick()">
+    <bl-icon name="weight" [size]="15" /><span>{{ weightLabel() }}</span><bl-icon name="chevronDown" [size]="16" />
+    <select aria-label="Game weight" [value]="weightPick()" (change)="weightPick.set($any($event.target).value)">
+      @for (c of weightChoices; track c.value) { <option [value]="c.value" [selected]="c.value === weightPick()">{{ c.label }}</option> }
+    </select>
+  </label>
   <label class="bl-chip fm-pick">
     <bl-icon name="sort" [size]="16" /><span>{{ sortLabel() }}</span>
     <select aria-label="Sort" [value]="sort()" (change)="sort.set($any($event.target).value)">
