@@ -49,7 +49,17 @@ const LONG_TITLE = 30;
   styles: `
     .checked-in { display: block; margin-top: 6px; font-size: 14px; color: var(--bl-muted); }
     .copies { display: flex; flex-direction: column; gap: 8px; }
-    .copies h3.sub { margin: 0; }
+    /* Section headers (owner, Dec 29, 2026; Apple HIG typography: show hierarchy with size and weight).
+       Were 13 pt grey all caps, smaller than the text under them, so sections ran together while
+       scrolling. Now Apple's Title 3 (20 pt bold) in sentence case, counts beside them in grey, and
+       more space above each section (proximity). Labels inside a section (Categories, Mechanics) are
+       one step down. */
+    :host h3.sub { margin: 0; font-size: 20px; line-height: 25px; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--bl-text); text-wrap: balance; }
+    :host h3.sub .n { margin-left: 4px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--bl-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    :host h3.sub > bl-icon { color: var(--bl-accent-text); vertical-align: -2px; margin-right: 6px; }
+    :host .gs-sec { margin-top: 10px; }
+    :host h4.sub2 { margin: 4px 0 0; font-size: 16px; line-height: 21px; font-weight: 700; color: var(--bl-text); }
+    .like-sec { display: flex; flex-direction: column; gap: 8px; }
     .copies-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 19px;
       background: var(--bl-late-bg); color: var(--bl-late-fg); border: 1px solid var(--bl-late-border); }
     .copies-note bl-icon { flex: none; margin-top: 1px; }
@@ -113,8 +123,15 @@ const LONG_TITLE = 30;
     .tile-link { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; }
     .cond.quiet { border: 0; padding: 0 2px; }
     /* For sale at the flea market (Dec 29, 2026): two-line rows like the flea market list. */
-    .flea-when { margin: -2px 0 2px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--bl-muted); }
-    .flea-when bl-icon { color: var(--bl-accent-text); }
+    .flea-sec { display: flex; flex-direction: column; gap: 6px; }
+    .flea-when { margin: -2px 0 2px; font-size: 14px; color: var(--bl-muted); }
+    /* The copies sit in a warm box (common region), like the pop-up's other cards you can act on. */
+    .flea-box { border-radius: 14px; background: var(--bl-tonal); padding: 0 14px; }
+    .flea-box .flea-copy:first-child { border-top: 0; }
+    .flea-all { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 48px; padding: 0; border: 0;
+      border-top: 1px solid color-mix(in srgb, var(--bl-accent-text) 18%, transparent); background: transparent;
+      color: var(--bl-accent-text); font: inherit; font-size: 15px; font-weight: 700; text-align: left; }
+    .flea-box .flea-copy { border-top-color: color-mix(in srgb, var(--bl-accent-text) 18%, transparent); }
     .flea-copy { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-top: 1px solid var(--bl-hair);
       background: transparent; color: var(--bl-text); text-align: left; font: inherit; transition: background-color .2s ease-out; }
     .flea-copy:active { background: var(--bl-press); transition-duration: 0s; }
@@ -126,8 +143,6 @@ const LONG_TITLE = 30;
     .flea-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 13px; line-height: 18px; color: var(--bl-muted); font-variant-numeric: tabular-nums; }
     .flea-l2 > span { display: inline-flex; align-items: center; gap: 3px; }
     .flea-bid, .flea-saved { color: var(--bl-accent-text); font-weight: 600; }
-    .flea-all { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 44px; padding: 0; border: 0; border-top: 1px solid var(--bl-hair);
-      background: transparent; color: var(--bl-accent-text); font: inherit; font-size: 15px; font-weight: 700; text-align: left; }
     /* Pinned to the sheet's bottom edge. The sheet's own bottom padding moves into the bar
        (styles.css, .bl-sheet:has(.action-bar)): iPhone Safari keeps sticky items clear of the
        scroller's padding, so with it the bar floated ~60pt up with rows showing below (2026-11-20). */
@@ -502,70 +517,13 @@ const LONG_TITLE = 30;
       }
 
       <!--
-        For sale at the BGG.CON Virtual Flea Market (2026-12-16): shown on any game someone is
-        selling while the list is current, so people see it on games they already care about.
-      -->
-      @if (fleaSale(); as f) {
-        <!-- Dec 29, 2026 (mockup "compact list, two-line rows", owner's pick): one row per copy, cheapest
-             first, so prices can be compared at a glance (Apple HIG: text belongs in a list, not swipe
-             cards). Up to 3 rows, then "See all". A row opens that listing in the flea market. -->
-        <section class="flea-sec" aria-labelledby="flea-sec-h">
-          <h3 class="sub" id="flea-sec-h">For sale at the flea market · {{ f.count }}</h3>
-          @if (f.when) { <p class="flea-when"><bl-icon name="tag" [size]="15" [stroke]="2.2" />Pick up {{ f.when }}</p> }
-          @for (l of fleaCopies().slice(0, 3); track l.id) {
-            <button type="button" class="flea-copy" (click)="openFleaListing(l)" [attr.aria-label]="fleaCopyLabel(l)">
-              <span class="flea-price" [class.auction]="l.kind === 'a'">@if (l.kind === 'a') { <bl-icon name="gavel" [size]="15" /> }{{ fleaPill(l).text }}</span>
-              <span class="flea-text">
-                <span class="flea-l1">{{ l.cond || 'Condition not given' }} · {{ l.seller }}</span>
-                <span class="flea-l2">
-                  <span><bl-icon name="chat" [size]="14" />{{ l.comments }}</span>
-                  @if (l.bid && l.kind !== 'a') { <span class="flea-bid">Bid {{ fleaMoney(l.bid) }}</span> }
-                  <span>{{ fleaListed(l) }}</span>
-                  @if (fleaSaved().has(l.id)) { <span class="flea-saved"><bl-icon name="bookmarkFilled" [size]="13" />Saved</span> }
-                </span>
-              </span>
-              <bl-icon name="chevronRight" [size]="18" />
-            </button>
-          }
-          @if (f.count > 3) {
-            <button type="button" class="flea-all" (click)="openFlea()">See all {{ f.count }} in the flea market <bl-icon name="chevronRight" [size]="16" /></button>
-          }
-        </section>
-      }
-
-      <!--
-        Typical play times (PlayHistoryService, 2026-12-16): this game at past cons of this
-        season plus this con as it happens, steadied by similar games while it has few plays.
-        The line above says how many plays they come from, so it's clear how much to trust them.
-        Only shown when the game has numbers of its own: "similar games take about 1 hr" alone
-        reads as a fact about this game.
-      -->
-      @if (playEstimate(); as p) {
-        @if (p.out?.plays || p.shelf) {
-          <!-- Plain facts, so no box: the bordered and amber boxes stay for things that change your plans. -->
-          <div class="cond quiet" role="note">
-            <bl-icon name="clock" [size]="22" />
-            <div>
-              <small>{{ playSourceText() }}</small>
-              @if (p.out?.plays) {
-                <span>Usually out <strong>{{ spanText(p.out!) }}</strong> per checkout</span>
-              }
-              @if (p.shelf) {
-                <span>Usually on the shelf <strong>{{ spanText(p.shelf) }}</strong> before someone takes it</span>
-              }
-            </div>
-          </div>
-        }
-      }
-
-      <!--
         Every copy with its barcode (added 2026-11-19): which one to look for, and after a desk
         outage which ones haven't been scanned since (they may really be out, or back).
       -->
       @if (copies(); as list) {
         @if (list.length > 1 || unconfirmedCount()) {
-          <div class="copies" #copiesEl>
-            <h3 class="sub">Copies · {{ inCount() }} of {{ list.length }} in{{ unconfirmedCount() ? ' · ' + unconfirmedCount() + ' may be wrong' : '' }}</h3>
+          <div class="copies gs-sec" #copiesEl>
+            <h3 class="sub">Copies <span class="n">{{ inCount() }} of {{ list.length }} in{{ unconfirmedCount() ? ' · ' + unconfirmedCount() + ' may be wrong' : '' }}</span></h3>
             <!-- Sorted for picking a box (owner, 2026-12-29): extras first so people know about them, then
                  complete copies, missing pieces last, checked-out copies after, soonest due first. -->
             @if (list.length > 1) { <p class="copies-hint">Match the number on the box label. Extras first, missing pieces last.</p> }
@@ -605,6 +563,69 @@ const LONG_TITLE = 30;
         }
       }
 
+      <!--
+        Typical play times (PlayHistoryService, 2026-12-16): this game at past cons of this
+        season plus this con as it happens, steadied by similar games while it has few plays.
+        The line above says how many plays they come from, so it's clear how much to trust them.
+        Only shown when the game has numbers of its own: "similar games take about 1 hr" alone
+        reads as a fact about this game.
+      -->
+      @if (playEstimate(); as p) {
+        @if (p.out?.plays || p.shelf) {
+          <!-- Plain facts, so no box: the bordered and amber boxes stay for things that change your plans. -->
+          <section class="gs-sec" aria-labelledby="play-sec-h">
+          <h3 class="sub" id="play-sec-h">Usual play times</h3>
+          <div class="cond quiet" role="note">
+            <bl-icon name="clock" [size]="22" />
+            <div>
+              <small>{{ playSourceText() }}</small>
+              @if (p.out?.plays) {
+                <span>Usually out <strong>{{ spanText(p.out!) }}</strong> per checkout</span>
+              }
+              @if (p.shelf) {
+                <span>Usually on the shelf <strong>{{ spanText(p.shelf) }}</strong> before someone takes it</span>
+              }
+            </div>
+          </div>
+          </section>
+        }
+      }
+
+      <!--
+        For sale at the BGG.CON Virtual Flea Market (2026-12-16): shown on any game someone is
+        selling while the list is current, so people see it on games they already care about.
+      -->
+      @if (fleaSale(); as f) {
+        <!-- Dec 29, 2026 (mockup "compact list, two-line rows", owner's pick): one row per copy, cheapest
+             first, so prices can be compared at a glance (Apple HIG: text belongs in a list, not swipe
+             cards). Up to 3 rows, then "See all". A row opens that listing in the flea market. -->
+        <section class="flea-sec gs-sec" aria-labelledby="flea-sec-h">
+          <h3 class="sub" id="flea-sec-h"><bl-icon name="tag" [size]="18" [stroke]="2.2" />For sale at the flea market <span class="n">{{ f.count }}</span></h3>
+          @if (f.when) { <p class="flea-when">Pick up {{ f.when }}</p> }
+          <div class="flea-box">
+          @for (l of fleaCopies().slice(0, 3); track l.id) {
+            <button type="button" class="flea-copy" (click)="openFleaListing(l)" [attr.aria-label]="fleaCopyLabel(l)">
+              <span class="flea-price" [class.auction]="l.kind === 'a'">@if (l.kind === 'a') { <bl-icon name="gavel" [size]="15" /> }{{ fleaPill(l).text }}</span>
+              <span class="flea-text">
+                <span class="flea-l1">{{ l.cond || 'Condition not given' }} · {{ l.seller }}</span>
+                <span class="flea-l2">
+                  <span><bl-icon name="chat" [size]="14" />{{ l.comments }}</span>
+                  @if (l.bid && l.kind !== 'a') { <span class="flea-bid">Bid {{ fleaMoney(l.bid) }}</span> }
+                  <span>{{ fleaListed(l) }}</span>
+                  @if (fleaSaved().has(l.id)) { <span class="flea-saved"><bl-icon name="bookmarkFilled" [size]="13" />Saved</span> }
+                </span>
+              </span>
+              <bl-icon name="chevronRight" [size]="18" />
+            </button>
+          }
+            <!-- "See all" as the box's last row, not in the header: there the 20 pt title broke onto two lines. -->
+            @if (f.count > 3) {
+              <button type="button" class="flea-all" (click)="openFlea()">See all {{ f.count }} in the flea market <bl-icon name="chevronRight" [size]="16" /></button>
+            }
+          </div>
+        </section>
+      }
+
       <!-- Expansion: say up front it can't be played alone, and where its base game is. -->
       @if (stats()?.isExpansion) {
         <div class="cond" role="note">
@@ -629,7 +650,7 @@ const LONG_TITLE = 30;
 
       <!-- What the game is (BGG's description), progressively disclosed. -->
       @if (info(); as d) {
-        <section class="about">
+        <section class="about gs-sec">
           <h3 class="sub">About</h3>
           @if (facts()) { <p class="facts">{{ facts() }}</p> }
           @if (d.d) {
@@ -652,9 +673,12 @@ const LONG_TITLE = 30;
         plays (Hand Management, Ladder Climbing). BGG's own names, which BGG users know. Up to 4 of
         each until "+N more". Tap one to see the library's games of that type.
       -->
+      @if (tagGroups().length) {
+        <h3 class="sub gs-sec">{{ tagGroups().length > 1 ? 'Categories and mechanics' : tagGroups()[0].title }}</h3>
+      }
       @for (group of tagGroups(); track group.title) {
         <div class="tag-group">
-          <h3 class="sub">{{ group.title }}</h3>
+          @if (tagGroups().length > 1) { <h4 class="sub2">{{ group.title }}</h4> }
           <!-- role="group", not list/listitem (audit 2026-12-15): role="listitem" on a <button>
                replaced its button role, so VoiceOver didn't say the chips can be tapped. -->
           <div class="tags" role="group" [attr.aria-label]="group.title">
@@ -670,8 +694,8 @@ const LONG_TITLE = 30;
 
       <!-- The library's own copies of this game's expansions, with their shelves. -->
       @if (expansionRows().length) {
-        <div class="mini-list">
-          <h3 class="sub">Expansions in the library · {{ expansionRows().length }}</h3>
+        <div class="mini-list gs-sec">
+          <h3 class="sub">Expansions in the library <span class="n">{{ expansionRows().length }}</span></h3>
           @for (g of shownExpansions(); track g.id) {
             <button type="button" class="mini" (blInView)="shelves.want(g.id)" (click)="openGame(g)">
               <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
@@ -688,8 +712,8 @@ const LONG_TITLE = 30;
 
       <!-- Other games of its series in the library (BGG's series), with their shelves. -->
       @if (seriesRows().rows.length) {
-        <div class="mini-list">
-          <h3 class="sub">{{ seriesRows().name }} series in the library · {{ seriesRows().rows.length }}</h3>
+        <div class="mini-list gs-sec">
+          <h3 class="sub">{{ seriesRows().name }} series in the library <span class="n">{{ seriesRows().rows.length }}</span></h3>
           @for (g of shownSeries(); track g.id) {
             <button type="button" class="mini" (blInView)="shelves.want(g.id)" (click)="openGame(g)">
               <app-thumb [src]="g.thumb" [name]="g.name" [size]="44" />
@@ -706,7 +730,7 @@ const LONG_TITLE = 30;
 
       <!-- Similar games in this library: most shared mechanics, close in weight, best rated first. -->
       @if (similar().length) {
-        <div>
+        <div class="gs-sec like-sec">
           <h3 class="sub">More like this</h3>
           <div class="like">
             @for (g of similar(); track g.game.id) {

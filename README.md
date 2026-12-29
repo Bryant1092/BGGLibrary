@@ -1186,6 +1186,17 @@ pop-up, envelopes; light, dark, iPhone 320/390, iPad, big text). Fixed:
   open (`FleaMarketService.openListingId`). The rows' "Flea · 3 from $35" line (My Lists, Buy list)
   stays as it was. Only during flea season, like before (`saleSummary`/`inSeason`).
 
+- **Game pop-up sections stand apart** (owner: "the text is all one group"). Research: Apple HIG
+  typography (weight and size show hierarchy; Title 3 = 20 pt), all caps reads slower, proximity and
+  common region (NN/g). Headers went from 13 pt grey caps to 20 pt bold sentence case with counts in
+  grey beside them (`:host h3.sub`, `.n`), 10 pt more space above each section (`.gs-sec`), and
+  "Categories" / "Mechanics" as 16 pt labels under one "Categories and mechanics" header. The flea
+  market copies sit in a warm box with "See all" as its last row (in the header the title broke onto
+  two lines). New order: … notes, Notify me, **Copies** (up), **Usual play times** (now with its own
+  header), **For sale at the flea market** (down), expansion's base game, About, categories and
+  mechanics, expansions, series, More like this. A box note stays on its copy row when there are
+  several copies (unchanged). Other pop-ups (Events) still use the small grey headers.
+
 Left as is (owner, Dec 29): **weight words vs colors.** Colors everywhere (Library rows, flea
 market, the game pop-up's explanation) are BGG's: green under 3, orange 3–3.9, red 4+. Words
 (`weightBand`: filters, the game pop-up) are Light under 2, Medium 2–3, Heavy 3+. So a 2.5 game is
