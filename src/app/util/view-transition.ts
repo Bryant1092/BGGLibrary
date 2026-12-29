@@ -127,6 +127,9 @@ export const fadeFrames = (): Keyframe[] => [{ opacity: 1 }, { opacity: 0 }];
 export function fadeClear(input: HTMLInputElement | null | undefined, then: () => void): void {
   if (!input || !input.value) { then(); return; }
   if (input.classList.contains('bl-clearing')) return;
+  // Focus now, inside the tap: iPhone only keeps the keyboard up for focus() during the tap
+  // itself, and the clear runs 150 ms later (Dec 29 fix: the keyboard went down).
+  input.focus({ preventScroll: true });
   input.classList.add('bl-clearing');
   setTimeout(() => { then(); input.classList.remove('bl-clearing'); }, 150);
 }

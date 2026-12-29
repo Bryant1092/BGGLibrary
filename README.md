@@ -386,6 +386,8 @@ From the owner's UI/UX tip list, researched against design standards (NN/g, Appl
 | 6 | Layered, warm-tinted shadows (black in dark mode) on toasts, the shelf slider letter, pop-ups, the iPad dialog and the hall map controls | `--bl-shadow-float/control/up/dialog` |
 | 7 | The X in a search field fades the words out (150 ms, color only, also with Reduce Motion), then clears; double tap safe | `fadeClear()` in `util/view-transition.ts` |
 
+Fixed after the owner's iPhone check (Dec 29): the search X now focuses the field during the tap itself, so the keyboard stays up (iPhone ignores a focus() that comes 150 ms later); the #56 icon swap's fading copy sat in the top-left corner of the List button's circle instead of over the icon, and a quick add-then-undo could make it jump (copy now placed over the live icon; a second tap replaces the first copy); "Sponsor" in the Shop list's booth box spilled out in capitals, now "Sponsor" in normal case.
+
 Fixed at the same time: since round 12 (#56) the search field's magnifier and X sat below the field, because the icon wrapper had become the positioning box. `IconComponent` is now positioned only while its morph runs.
 
 Rules kept from the research: sentence case (a choice; Apple itself uses title case on iOS buttons); grays tinted toward the brand orange, not blue; button text 15–17 pt in 44 pt buttons (no "half the height" standard). Still to do: shared cover transition (row cover grows into the pop-up cover, soft cover first, sharp one fades in after landing; mockup shown Dec 29; not built yet, needs a real-iPhone check of view transitions).

@@ -116,21 +116,36 @@ export class IconComponent {
     });
   });
 
+  private ghost?: SVGSVGElement;
+  private anchored = false;
+
   private morph(prev: string): void {
-    const svg = this.host.querySelector('svg');
+    const svg = this.host.querySelector(':scope > svg') as SVGSVGElement | null;
     if (!svg?.animate) return;
+    // A second tap while the first swap runs (add, then undo): drop the old copy and restart,
+    // instead of stacking copies or letting the first one's cleanup move the second.
+    this.ghost?.remove();
+    svg.getAnimations?.().forEach(a => a.cancel());
     const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!this.anchored && getComputedStyle(this.host).position === 'static') { this.host.style.position = 'relative'; this.anchored = true; }
+    // Put the copy exactly over the live icon. The icon can sit centered in a bigger host (the
+    // List button's 40 pt circle), so left/top 0 put the old icon in the corner (Dec 29 fix).
+    const h = this.host.getBoundingClientRect(), r = svg.getBoundingClientRect();
     const ghost = svg.cloneNode(false) as SVGSVGElement;
     ghost.innerHTML = ICONS[prev] || '';
-    ghost.setAttribute('style', 'position: absolute; left: 0; top: 0; pointer-events: none');
-    const anchor = getComputedStyle(this.host).position === 'static';
-    if (anchor) this.host.style.position = 'relative';
+    ghost.setAttribute('style', `position: absolute; left: ${r.left - h.left - this.host.clientLeft}px; top: ${r.top - h.top - this.host.clientTop}px; pointer-events: none; will-change: opacity, filter, transform`);
     this.host.appendChild(ghost);
-    const done = () => { ghost.remove(); if (anchor) this.host.style.position = ''; };
+    this.ghost = ghost;
+    const done = () => {
+      ghost.remove();
+      if (this.ghost !== ghost) return; // a newer swap owns the host now
+      this.ghost = undefined;
+      if (this.anchored) { this.host.style.position = ''; this.anchored = false; }
+    };
     const out: Keyframe[] = reduce ? [{ opacity: 1 }, { opacity: 0 }]
-      : [{ opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(4px)', transform: 'scale(.7)' }];
+      : [{ opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(3px)', transform: 'scale(.75)' }];
     const into: Keyframe[] = reduce ? [{ opacity: 0 }, { opacity: 1 }]
-      : [{ opacity: 0, filter: 'blur(4px)', transform: 'scale(.7)' }, { opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }];
+      : [{ opacity: 0, filter: 'blur(3px)', transform: 'scale(.75)' }, { opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }];
     const a = ghost.animate(out, { duration: reduce ? 120 : 180, easing: 'ease-in', fill: 'forwards' });
     a.onfinish = a.oncancel = done;
     setTimeout(done, 400);

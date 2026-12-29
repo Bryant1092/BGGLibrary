@@ -697,6 +697,8 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 .ex-row .booth { flex: none; width: 56px; height: 52px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bl-tonal); color: var(--bl-on-tonal); }
 .ex-row .booth.none { background: var(--bl-field); color: var(--bl-muted); }
 .ex-row .booth small { font-size: 11px; /* 11px minimum, as the shelf badge */ font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+/* "SPONSOR" in capitals spilled out of the 56px box on iPhone (Dec 29, owner); "Sponsor" fits. */
+.ex-row .booth.none small { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .ex-row .booth strong { font-size: 20px; font-weight: 800; line-height: 22px; }
 .ex-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .ex-desc { font-size: 13px; color: var(--bl-muted); line-height: 17px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
