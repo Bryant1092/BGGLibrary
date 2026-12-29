@@ -1,5 +1,5 @@
 import { inSeries } from '../util/series';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, input, output, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, input, output, signal, untracked, viewChild, linkedSignal } from '@angular/core';
 import { Router } from '@angular/router';
 import { BggDataService, BggDetails, bestText, countText, KIND_NAMES, MIN_RATINGS, MIN_WEIGHT_VOTES, WEIGHT_LABELS, weightBand } from '../service/bgg-data.service';
 import { LocalSearchService, picOf, SearchGame } from '../service/local-search.service';
@@ -16,6 +16,7 @@ import { CoverCacheService } from '../service/cover-cache.service';
 import { bggUrl, checkedInText, howToPlayUrl, minutesText, playersText, shelfText, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { gameNotice } from '../util/game-notice';
+import { copiesSummary, copyNote, sortCopies } from '../util/game-copies';
 import { MapService } from '../service/map.service';
 import { DeskActivity } from '../service/desk-activity.service';
 import { PlayHistoryService } from '../service/play-history.service';
@@ -55,7 +56,24 @@ const LONG_TITLE = 30;
     .copy { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--bl-field); }
     .copy.this { outline: 2px solid var(--bl-accent-text); outline-offset: -2px; }
     .copy-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .copy .code { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .copy .code { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+    .copy .code .tag { margin-left: 2px; }
+    .copies-hint { margin: 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
+    .copy-note { display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; padding: 6px 10px; border-radius: 10px; font-size: 14px; line-height: 19px; background: var(--bl-due-bg); color: var(--bl-due-fg); }
+    .copy-note.warn { background: var(--bl-late-bg); color: var(--bl-late-fg); }
+    .copy-note bl-icon { flex: none; margin-top: 1px; }
+    .copies-more { align-self: flex-start; min-height: 44px; }
+    .nw { white-space: nowrap; }
+    /* Barcode under the status: 15 pt bold in the text colour, since people match it against the
+       box label and read it out at the desk (13 pt grey was too small; round 3, 2026-12-29). */
+    .code-line { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; margin-top: 6px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .code-line .lbl { color: var(--bl-muted); font-weight: 600; white-space: nowrap; }
+    .code-line b { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; } /* icon stays with its number */
+    .code-line bl-icon { color: var(--bl-muted); }
+    /* Smallest iPhones: the title column is ~110 pt beside the share button; the number alone fits. */
+    @media (max-width: 359px) { .code-line bl-icon { display: none !important; } /* beats bl-icon's inline display */ }
+    .copies-link { display: inline-block; min-height: 44px; margin: -4px 0; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; line-height: 19px; text-align: left; color: var(--bl-accent-text); cursor: pointer; }
+    .copies-link bl-icon { vertical-align: -3px; margin-left: 2px; }
     .copy .tag { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--bl-accent-text); text-transform: uppercase; letter-spacing: .04em; }
     .copy .line { font-size: 14px; }
     .copy .in { color: var(--bl-avail-text); font-weight: 600; }
@@ -267,14 +285,32 @@ const LONG_TITLE = 30;
         }
         <div class="text">
           <h2>{{ game().name }}</h2>
+          @let w = wholeStatus();
           @if (game().status_unknown) {
             <!-- Opened from offline data: don't guess (Tabletop.Events unreachable, 2026-11-21). -->
             <span class="bl-pill out">Status unknown</span>
+          } @else if (w) {
+            <!-- A game with several copies, opened from a list row: the status of the game, not of one
+                 copy the app happened to pick ("1 of 2 available"; round 3 mockup, 2026-12-29). -->
+            <span class="bl-pill" [class.out]="w.out">{{ w.text }}</span>
           } @else {
             <span class="bl-pill" [class.out]="game().is_checked_out" [blChanged]="game().is_checked_out" [blChangedKey]="game().id">{{ game().is_checked_out ? 'Checked out' : stale() ? 'Available' : 'Available now' }}</span>
           }
           <!-- When it came back, so you know it was just returned. -->
-          @if (checkedIn()) { <span class="checked-in">{{ checkedIn() }}</span> }
+          <!-- One copy's return time; with several copies shown as the game it would read as the game's. -->
+          @if (!wholeGame() && checkedIn()) { <span class="checked-in">{{ checkedIn() }}</span> }
+          <!--
+            The barcode printed on the box label (with a QR code), to check you have the right box and
+            to read out at the desk (2026-12-29). One copy, or an alert about one copy: its number here.
+            Several copies: what differs between them, which jumps to the Copies list with every number.
+          -->
+          @if (!wholeGame()) {
+            @if (game().catalog_number) {
+              <span class="code-line"><span class="visually-hidden">Barcode </span>@if (focusCopy()) { <span class="lbl">This copy</span> }<b><bl-icon name="barcode" [size]="18" />{{ game().catalog_number }}</b></span>
+            }
+          } @else {
+            <button type="button" class="copies-link" (click)="jumpToCopies()">{{ copiesSummary() }}<bl-icon name="chevronDown" [size]="16" [stroke]="2.4" /></button>
+          }
         </div>
         <div class="head-actions">
           <button type="button" class="bl-icon-btn" aria-label="Close" (click)="close()"><bl-icon name="close" /></button>
@@ -358,7 +394,7 @@ const LONG_TITLE = 30;
         everything else, since it can change whether you take this copy. The copy number
         tells copies apart: with two copies, the other one may be complete.
       -->
-      @if (notice(); as n) {
+      @if (!wholeGame() && notice(); as n) {
         <div class="cond" [class.warn]="n.level === 'warn'" role="note">
           <bl-icon [name]="n.level === 'warn' ? 'warning' : 'info'" [size]="22" />
           <div>
@@ -372,7 +408,7 @@ const LONG_TITLE = 30;
         The library's own note on the box, e.g. "Includes Marine Worlds" (about 1
         in 5 games have one). Free text typed by library staff, so it's shown as-is.
       -->
-      @if (note(); as text) {
+      @if (!wholeGame() && note(); as text) {
         <div class="note-box">
           <bl-icon name="box" [size]="22" />
           <div>
@@ -411,12 +447,12 @@ const LONG_TITLE = 30;
               <span class="headline">Was due {{ time(d.dueAt) }}</span>
               <span class="detail">{{ checkedOutText() }} {{ d.rule }} Ask at the library desk if you're waiting on it.</span>
             } @else {
-              <span class="kicker">Due back by</span>
+              <span class="kicker">{{ wholeGame() ? 'Next one back by' : 'Due back by' }}</span>
               <span class="headline">{{ time(d.dueAt) }}</span>
               @if (d.soonerAt) {
                 <span class="sooner">{{ backText(d) }}</span>
               }
-              <span class="detail">{{ checkedOutText() }} {{ d.rule }}</span>
+              <span class="detail">@if (wholeGame()) { All {{ copyCount() }} copies are out; {{ dueCopy()?.catalog_number }} is due first. }{{ checkedOutText() }} {{ d.rule }}</span>
               @if (d.cappedAtFinalClose) {
                 <span class="note">The library closes for the convention at {{ d.finalCloseText }}, so everything is due by then.</span>
               } @else if (d.overnight) {
@@ -433,7 +469,8 @@ const LONG_TITLE = 30;
         with no way back. A switch shows its state at a glance; Apple keeps switches to list rows like
         this one. Turning it off shows Undo for 8 seconds (WatchService.toggle).
       -->
-      @if (game().is_checked_out) {
+      <!-- Every copy out (or the one copy): the bell rings for whichever copy is checked in first. -->
+      @if (dueCopy()?.is_checked_out) {
         <button type="button" class="alert-row" role="switch" [attr.aria-checked]="watched()" (click)="watchToggle.emit()">
           <bl-icon [name]="watched() ? 'bell' : 'bellOff'" [size]="22" />
           <span class="alert-text"><strong>Alert me when it's back</strong>
@@ -486,8 +523,11 @@ const LONG_TITLE = 30;
       -->
       @if (copies(); as list) {
         @if (list.length > 1 || unconfirmedCount()) {
-          <div class="copies">
+          <div class="copies" #copiesEl>
             <h3 class="sub">Copies · {{ inCount() }} of {{ list.length }} in{{ unconfirmedCount() ? ' · ' + unconfirmedCount() + ' may be wrong' : '' }}</h3>
+            <!-- Sorted for picking a box (owner, 2026-12-29): extras first so people know about them, then
+                 complete copies, missing pieces last, checked-out copies after, soonest due first. -->
+            @if (list.length > 1) { <p class="copies-hint">Match the number on the box label. Extras first, missing pieces last.</p> }
             <!-- One explanation for all tagged copies, not a sentence on each (NN/g: indicators add noise). -->
             @if (unconfirmedCount()) {
               <div class="copies-note" role="note">
@@ -495,19 +535,30 @@ const LONG_TITLE = 30;
                 <span>{{ unconfirmedText() }}</span>
               </div>
             }
-            @for (c of list; track c.id) {
-              <div class="copy" [class.this]="c.id === game().id">
+            @for (c of shownCopies(); track c.id) {
+              @let n = copyNote(c);
+              @let mine = focusCopy() && c.id === game().id;
+              <!-- Outlined only when the pop-up is about this exact copy (an alert); a list row stands for the whole game. -->
+              <div class="copy" [class.this]="mine">
                 <div class="copy-text">
-                  <span class="code">{{ c.catalog_number || 'No barcode' }}@if (c.id === game().id) { <span class="tag">This one</span> }</span>
+                  <span class="code"><bl-icon name="barcode" [size]="18" /><span class="visually-hidden">Barcode </span>{{ c.catalog_number || 'No barcode' }}@if (mine) { <span class="tag">{{ c.is_checked_out ? 'This alert' : 'Just back' }}</span> }</span>
                   <span class="line">
-                    @if (c.is_checked_out) { <span class="muted">{{ copyStatus(c) }}</span> } @else { <span class="in">On the shelf</span> }
-                    @if (lastScan(c); as t) { <span class="muted"> · last scan {{ t }}</span> }
+                    @if (c.is_checked_out) { <span class="muted"><span class="nw">{{ copyStatus(c) }}</span>@if (copyDue(c); as due) { · {{ due.late ? 'was due' : 'due back by' }} <span class="nw">{{ due.time }}</span> }</span> } @else { <span class="in">On the shelf</span> }
+                    <!-- The last scan only matters when the desk was down (it tells you how stale the status is). -->
+                    @if (unconfirmed(c) && lastScan(c); as t) { <span class="muted"> · last scan {{ t }}</span> }
                   </span>
+                  @if (n) {
+                    <span class="copy-note" [class.warn]="n.warn"><bl-icon [name]="n.warn ? 'warning' : 'box'" [size]="16" /><span><strong>{{ n.label }}:</strong> {{ n.text }}</span></span>
+                  }
                 </div>
                 @if (unconfirmed(c)) {
                   <span class="maybe"><bl-icon name="info" [size]="14" [stroke]="2.4" />{{ c.is_checked_out ? 'May be back' : 'May be out' }}</span>
                 }
               </div>
+            }
+            @if (sortedCopies().length > 4) {
+              <!-- Long lists (up to 12 copies) show 4 first, like library catalogs' holdings tables. -->
+              <button type="button" class="bl-link-btn copies-more" (click)="allCopies.set(!allCopies())">{{ allCopies() ? 'Show fewer' : 'Show all ' + sortedCopies().length + ' copies' }}</button>
             }
           </div>
         }
@@ -713,6 +764,12 @@ export class GameSheetComponent {
   listToggle = output<void>();
   /** Whether the "notify me when it's back" bell is on for this game (see WatchService). */
   watched = input(false);
+  /**
+   * The pop-up is about this exact copy (an "it's back" alert names one): its barcode at the top and
+   * its card outlined. Otherwise a game with several copies is shown as the game (2026-12-29: list
+   * rows are one per game, and My Lists saves a game to play, not the copy someone checked out).
+   */
+  focusCopy = input(false);
   watchToggle = output<void>();
 
   shelf = computed(() => shelfText(this.game()));
@@ -1157,14 +1214,57 @@ export class GameSheetComponent {
    * null = out longer than almost every play, no guess.
    */
   private expectedOut = computed(() => {
-    const g = this.game(), est = this.playEstimate()?.out;
-    const out = parseTteDate(g.last_checkout_date)?.getTime();
-    if (!g.is_checked_out || !est || !out) return undefined;
+    const g = this.dueCopy(), est = this.playEstimate()?.out;
+    const out = parseTteDate(g?.last_checkout_date)?.getTime();
+    if (!g?.is_checked_out || !est || !out) return undefined;
     const e = this.playHistory.expectedOut(est, countedBetween(out, this.now()) / 60_000);
     const ms = (m?: number) => m == null ? undefined : m * 60_000;
     return e ? { mid: e.mid * 60_000, low: ms(e.low), high: ms(e.high) } : null;
   });
-  due = computed(() => dueInfo(this.game(), this.now(), this.expectedOut()));
+  due = computed(() => { const c = this.dueCopy(); return c ? dueInfo(c, this.now(), this.expectedOut()) : null; });
+
+  /** How many copies the library has (the saved list knows before the live list loads). */
+  copyCount = computed(() => Math.max(this.copies()?.length ?? 0, this.localSearch.copiesNamed(this.game().name), 1));
+  /** Several copies and not opened for one exact copy: the pop-up is about the game. */
+  wholeGame = computed(() => !this.focusCopy() && this.copyCount() > 1);
+  /** "1 of 2 available" / "All 6 out" once the copies have loaded (until then the opened copy's pill). */
+  wholeStatus = computed(() => {
+    const list = this.copies();
+    if (!this.wholeGame() || !list?.length) return null;
+    const inN = list.filter(c => !c.is_checked_out).length;
+    return inN ? { text: `${inN} of ${list.length} available`, out: false } : { text: `All ${list.length} out`, out: true };
+  });
+  /**
+   * The copy the due-time block is about: the opened copy, or with several copies none while one is on
+   * the shelf, and the one due back first when all are out ("Next one back by").
+   */
+  dueCopy = computed<BggItem | null>(() => {
+    if (!this.wholeGame()) return this.game();
+    const list = this.copies();
+    if (!list?.length) return this.game().is_checked_out ? this.game() : null;
+    if (list.some(c => !c.is_checked_out)) return null;
+    const at = (c: BggItem) => dueInfo(c, this.now())?.dueAt ?? Infinity;
+    return [...list].sort((a, b) => at(a) - at(b))[0];
+  });
+  /** "due back by 9:20 PM" for a checked-out copy's card. */
+  /** One copy's note for its card (util/game-copies.ts). */
+  copyNote = copyNote;
+  copyDue(c: BggItem): { time: string; late: boolean } | null {
+    const d = dueInfo(c, this.now());
+    return d && !d.stale ? { time: this.time(d.dueAt), late: d.isLate } : null;
+  }
+  /** Extras first, then complete, missing pieces last; checked-out copies after (util/game-copies.ts). */
+  sortedCopies = computed(() => sortCopies(this.copies() || [], this.now()));
+  // "Show all 12 copies" starts closed again for the next game opened in the same pop-up.
+  allCopies = linkedSignal({ source: () => this.game().name, computation: () => false });
+  shownCopies = computed(() => this.allCopies() ? this.sortedCopies() : this.sortedCopies().slice(0, 4));
+  /** The line under the status: what differs between copies, or how many there are. */
+  copiesSummary = computed(() => copiesSummary(this.copyCount(), this.copies() || []));
+  private copiesEl = viewChild<ElementRef<HTMLElement>>('copiesEl');
+  jumpToCopies(): void {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.copiesEl()?.nativeElement.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }
   /**
    * "Usually back between 2:30 and 3:45" (or "by 3:45" once the start has passed); without a
    * range, the single typical time as before.

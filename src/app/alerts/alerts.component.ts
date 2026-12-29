@@ -99,12 +99,13 @@ const REFRESH_MS = 2 * 60_000;
 
     <!-- iPad list-and-details layout (util/two-pane.ts): the game sits in a pane beside the alerts. -->
     <!-- Separate blocks so turning or resizing the iPad swaps pane and pop-up cleanly. -->
+    <!-- [focusCopy]: an alert is about the copy that came back, so the pop-up outlines it ("Just back"). -->
     @if (selected(); as game) {
       @if (split()) {
-        <app-game-sheet [docked]="true" [game]="game" [now]="now()" [watched]="watch.isWatched(game.id)"
+        <app-game-sheet [focusCopy]="true" [docked]="true" [game]="game" [now]="now()" [watched]="watch.isWatched(game.id)"
                         (watchToggle)="toggleWatch(game)" (closed)="selected.set(null)" />
       } @else {
-        <app-game-sheet [game]="game" [now]="now()" [watched]="watch.isWatched(game.id)"
+        <app-game-sheet [focusCopy]="true" [game]="game" [now]="now()" [watched]="watch.isWatched(game.id)"
                         (watchToggle)="toggleWatch(game)" (closed)="selected.set(null)" />
       }
     } @else if (split()) {
