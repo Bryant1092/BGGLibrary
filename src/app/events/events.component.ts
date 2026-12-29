@@ -501,9 +501,11 @@ export class EventsComponent implements OnInit, AfterViewInit, OnDestroy {
       const fleaGame = Number(params.get('flea'));
       if (fleaGame) {
         this.flea.focusGame.set(fleaGame);
+        // &listing=<id>: one copy tapped in the game pop-up; FleaMarketComponent opens it.
+        this.flea.openListingId.set(Number(params.get('listing')) || 0);
         this.exhibitorMode.set('flea');
         this.setView('exhibitors');
-        this.router.navigate([], { queryParams: { flea: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        this.router.navigate([], { queryParams: { flea: null, listing: null }, queryParamsHandling: 'merge', replaceUrl: true });
         return;
       }
       if (params.get('view') !== 'info') return;

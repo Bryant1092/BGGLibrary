@@ -321,6 +321,16 @@ export class FleaMarketComponent implements OnDestroy {
   /** iPad list-and-details layout (util/two-pane.ts): the opened listing sits in a pane beside the list. */
   readonly twoPane = twoPane();
   details = toSignal(toObservable(this.open).pipe(switchMap(l => l ? this.flea.details(l.id) : of(null))), { initialValue: null });
+  /** Opens the copy tapped in a game pop-up, once the list has loaded (FleaMarketService.openListingId). */
+  private openRequested = effect(() => {
+    const id = this.flea.openListingId(), all = this.flea.listings();
+    if (!id || !all) return;
+    untracked(() => {
+      this.flea.openListingId.set(0);
+      const l = all.find(x => x.id === id);
+      if (l) this.open.set(l);
+    });
+  });
   descOpen = signal(false);
   private resetDesc = effect(() => { this.open(); untracked(() => this.descOpen.set(false)); });
   /** The seller's text without BGG's dead "Click here…" line and empty template labels (cleanDescription). */

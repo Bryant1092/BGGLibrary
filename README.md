@@ -1174,6 +1174,14 @@ pop-up, envelopes; light, dark, iPhone 320/390, iPad, big text). Fixed:
   Heavy" or "All weights". The Library's Weight filter is still one choice. Listings with no BGG numbers drop out. Cleared by
   "Clear filters", reset in a seller's view and restored on Back. Dec 2026 list: 553 of 7,312 rated 8+.
 
+- **Game pop-up: one row per copy for sale** (owner's pick from mockups, Apple HIG: text in a list, not
+  swipe cards). "For sale at the flea market · N", the pick-up time, then up to 3 copies cheapest
+  first (`copiesCheapestFirst`, an auction at its latest bid). Line 1: price, condition, seller.
+  Line 2: comments, a bid, "Listed Nov 18" (`listedShort`), Saved. "See all N" when more than 3. A row
+  opens `/events?flea=<bggId>&listing=<id>`: the flea market filtered to the game with that listing
+  open (`FleaMarketService.openListingId`). The rows' "Flea · 3 from $35" line (My Lists, Buy list)
+  stays as it was. Only during flea season, like before (`saleSummary`/`inSeason`).
+
 Left as is (owner, Dec 29): **weight words vs colors.** Colors everywhere (Library rows, flea
 market, the game pop-up's explanation) are BGG's: green under 3, orange 3–3.9, red 4+. Words
 (`weightBand`: filters, the game pop-up) are Light under 2, Medium 2–3, Heavy 3+. So a 2.5 game is

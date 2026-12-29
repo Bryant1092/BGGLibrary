@@ -69,6 +69,8 @@ export class FleaMarketService {
   readonly seenAt = signal<number>(read<number>(SEEN_KEY, 0));
   /** One game to show (from the game pop-up's "For sale at the flea market"); 0 = all. */
   readonly focusGame = signal(0);
+  /** A listing to open once the list is here (the game pop-up's copy rows, Dec 29, 2026); 0 = none. */
+  readonly openListingId = signal(0);
 
   /**
    * This list's handover (Dallas time), from config/conventions.ts FLEA_MARKETS. Not from

@@ -22,7 +22,7 @@ import { DeskActivity } from '../service/desk-activity.service';
 import { PlayHistoryService } from '../service/play-history.service';
 import { TimeEstimate } from '../util/play-estimate';
 import { FleaMarketService } from '../service/flea-market.service';
-import { saleSummary } from '../util/flea-market';
+import { copiesCheapestFirst, FleaListing, listedShort, money, pricePill, saleSummary } from '../util/flea-market';
 import { IconComponent } from './icon.component';
 import { SheetComponent } from './sheet.component';
 import { ThumbComponent } from './thumb.component';
@@ -112,13 +112,22 @@ const LONG_TITLE = 30;
     .tile-btn { border: 0; font: inherit; cursor: pointer; }
     .tile-link { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; }
     .cond.quiet { border: 0; padding: 0 2px; }
-    /* Flea market card (2026-12-16): a whole-card button, tonal like the other "good to know" cards. */
-    .flea-card { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 14px; border: 0; border-radius: 14px;
-      background: var(--bl-tonal); color: var(--bl-text); text-align: left; font-size: 15px; line-height: 20px; }
-    .flea-card > bl-icon { color: var(--bl-accent-text); }
-    .flea-card > span:nth-of-type(1) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .flea-card small { font-size: 14px; color: var(--bl-muted); }
-    .flea-see { color: var(--bl-accent-text); font-weight: 700; }
+    /* For sale at the flea market (Dec 29, 2026): two-line rows like the flea market list. */
+    .flea-when { margin: -2px 0 2px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--bl-muted); }
+    .flea-when bl-icon { color: var(--bl-accent-text); }
+    .flea-copy { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-top: 1px solid var(--bl-hair);
+      background: transparent; color: var(--bl-text); text-align: left; font: inherit; transition: background-color .2s ease-out; }
+    .flea-copy:active { background: var(--bl-press); transition-duration: 0s; }
+    .flea-copy > bl-icon { color: var(--bl-muted); flex: none; }
+    .flea-price { flex: none; min-width: 58px; display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .flea-price.auction { color: var(--bl-accent-text); }
+    .flea-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .flea-l1 { font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
+    .flea-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 13px; line-height: 18px; color: var(--bl-muted); font-variant-numeric: tabular-nums; }
+    .flea-l2 > span { display: inline-flex; align-items: center; gap: 3px; }
+    .flea-bid, .flea-saved { color: var(--bl-accent-text); font-weight: 600; }
+    .flea-all { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 44px; padding: 0; border: 0; border-top: 1px solid var(--bl-hair);
+      background: transparent; color: var(--bl-accent-text); font: inherit; font-size: 15px; font-weight: 700; text-align: left; }
     /* Pinned to the sheet's bottom edge. The sheet's own bottom padding moves into the bar
        (styles.css, .bl-sheet:has(.action-bar)): iPhone Safari keeps sticky items clear of the
        scroller's padding, so with it the bar floated ~60pt up with rows showing below (2026-11-20). */
@@ -497,12 +506,31 @@ const LONG_TITLE = 30;
         selling while the list is current, so people see it on games they already care about.
       -->
       @if (fleaSale(); as f) {
-        <button type="button" class="flea-card" (click)="openFlea()">
-          <bl-icon name="tag" [size]="20" />
-          <span><strong>For sale at the flea market</strong>
-            <small>{{ f.count }} {{ f.count === 1 ? 'listing' : 'listings' }}{{ f.from ? ', from ' + f.from : '' }}{{ f.when ? ' · pick up ' + f.when : '' }}</small></span>
-          <span class="flea-see">See</span>
-        </button>
+        <!-- Dec 29, 2026 (mockup "compact list, two-line rows", owner's pick): one row per copy, cheapest
+             first, so prices can be compared at a glance (Apple HIG: text belongs in a list, not swipe
+             cards). Up to 3 rows, then "See all". A row opens that listing in the flea market. -->
+        <section class="flea-sec" aria-labelledby="flea-sec-h">
+          <h3 class="sub" id="flea-sec-h">For sale at the flea market · {{ f.count }}</h3>
+          @if (f.when) { <p class="flea-when"><bl-icon name="tag" [size]="15" [stroke]="2.2" />Pick up {{ f.when }}</p> }
+          @for (l of fleaCopies().slice(0, 3); track l.id) {
+            <button type="button" class="flea-copy" (click)="openFleaListing(l)" [attr.aria-label]="fleaCopyLabel(l)">
+              <span class="flea-price" [class.auction]="l.kind === 'a'">@if (l.kind === 'a') { <bl-icon name="gavel" [size]="15" /> }{{ fleaPill(l).text }}</span>
+              <span class="flea-text">
+                <span class="flea-l1">{{ l.cond || 'Condition not given' }} · {{ l.seller }}</span>
+                <span class="flea-l2">
+                  <span><bl-icon name="chat" [size]="14" />{{ l.comments }}</span>
+                  @if (l.bid && l.kind !== 'a') { <span class="flea-bid">Bid {{ fleaMoney(l.bid) }}</span> }
+                  <span>{{ fleaListed(l) }}</span>
+                  @if (fleaSaved().has(l.id)) { <span class="flea-saved"><bl-icon name="bookmarkFilled" [size]="13" />Saved</span> }
+                </span>
+              </span>
+              <bl-icon name="chevronRight" [size]="18" />
+            </button>
+          }
+          @if (f.count > 3) {
+            <button type="button" class="flea-all" (click)="openFlea()">See all {{ f.count }} in the flea market <bl-icon name="chevronRight" [size]="16" /></button>
+          }
+        </section>
       }
 
       <!--
@@ -1241,6 +1269,22 @@ export class GameSheetComponent {
   });
   openFlea(): void {
     this.fleaRouter.navigate(['/events'], { queryParams: { flea: this.game()?.bgg_id } });
+  }
+  /** This game's copies, cheapest first (only shown while fleaSale is). */
+  fleaCopies = computed(() => {
+    const id = Number(this.game()?.bgg_id);
+    return copiesCheapestFirst((id && this.flea.byBgg().get(id)) || []);
+  });
+  fleaSaved = computed(() => this.flea.saved());
+  readonly fleaPill = pricePill;
+  readonly fleaMoney = money;
+  fleaListed(l: FleaListing): string { return listedShort(l.posted, this.now()); }
+  fleaCopyLabel(l: FleaListing): string {
+    return `${pricePill(l).text}, ${l.cond || 'condition not given'}, from ${l.seller}, ${l.comments} ${l.comments === 1 ? 'comment' : 'comments'}, ${listedShort(l.posted, this.now()).toLowerCase()}${this.fleaSaved().has(l.id) ? ', saved' : ''}. Open in the flea market`;
+  }
+  /** One copy: the flea market opens filtered to this game, with that listing open. */
+  openFleaListing(l: FleaListing): void {
+    this.fleaRouter.navigate(['/events'], { queryParams: { flea: this.game()?.bgg_id, listing: l.id } });
   }
   private playHistory = inject(PlayHistoryService);
   /** Typical time out / on the shelf (null until the history files load). */

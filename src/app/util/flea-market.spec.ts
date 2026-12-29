@@ -1,4 +1,4 @@
-import { envelopeLabel, envelopesFrom, FleaFilters, FleaListFile, filterListings, listedLong, listedText, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts, cleanDescription } from './flea-market';
+import { envelopeLabel, envelopesFrom, FleaFilters, FleaListFile, filterListings, listedLong, listedText, inSeason, listingUrl, listingsFrom, money, nextBid, pricePill, struckParts, cleanDescription, copiesCheapestFirst, listedShort } from './flea-market';
 
 // BGG.CON Virtual Flea Market helpers (2026-12-16), on listings shaped like the 2026 list.
 describe('flea market', () => {
@@ -142,5 +142,17 @@ describe('cleanDescription', () => {
   it('keeps a label followed by a list, and strike marks on a dropped line', () => {
     expect(cleanDescription('Includes:\n- 2 promos')).toBe('Includes:\n- 2 promos');
     expect(cleanDescription('~~BIN: $30\nClick here to view all my items available for sale~~')).toBe('~~BIN: $30\n~~');
+  });
+});
+
+describe('copiesCheapestFirst / listedShort', () => {
+  const l = (id: number, kind: string, price: number, bid = 0) => ({ id, kind, price, bid, posted: id } as unknown as Parameters<typeof copiesCheapestFirst>[0][number]);
+  it('sorts by price, an auction at its latest bid, unpriced last', () => {
+    expect(copiesCheapestFirst([l(1, 'b', 40), l(2, 'a', 20, 31), l(3, '', 0), l(4, 'b', 25)]).map(x => x.id)).toEqual([4, 2, 1, 3]);
+  });
+  it('says the day only, without the clock time', () => {
+    const now = Date.parse('2026-11-18T12:00:00-06:00');
+    expect(listedShort(now - 5 * 60000, now)).toBe('Listed 5 min ago');
+    expect(listedShort(Date.parse('2026-11-10T09:15:00-06:00'), now)).toBe('Listed Nov 10');
   });
 });

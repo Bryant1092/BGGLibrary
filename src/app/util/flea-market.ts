@@ -338,3 +338,20 @@ export function cleanDescription(text: string): string {
   });
   return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+/** "Listed 3 h ago" / "Listed Nov 18": listedText without the clock time, for the game pop-up's copy rows. */
+export function listedShort(posted: number, now: number): string {
+  const mins = Math.max(0, Math.round((now - posted) / 60000));
+  if (mins < 60) return `Listed ${Math.max(1, mins)} min ago`;
+  if (mins < 24 * 60) return `Listed ${Math.round(mins / 60)} h ago`;
+  return `Listed ${dallasDay.format(posted)}`;
+}
+
+/**
+ * One game's copies for sale, cheapest first (the game pop-up's list, Dec 29, 2026). An auction
+ * counts at its latest bid (or starting price); copies with no price go last.
+ */
+export function copiesCheapestFirst(listings: FleaListing[]): FleaListing[] {
+  const price = (l: FleaListing) => (l.kind === 'a' ? Math.max(l.price, l.bid) : l.price || l.bid) || Infinity;
+  return [...listings].sort((a, b) => price(a) - price(b) || a.posted - b.posted);
+}
