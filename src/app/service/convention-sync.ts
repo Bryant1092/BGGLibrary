@@ -21,8 +21,12 @@ import { TteList } from '../model/tte.model';
  * - The result replaces the contents of CONVENTIONS in place, so every existing
  *   caller (status badge, due times, Events tab) sees it without changes.
  * - A copy is kept on the phone. Startup uses that copy immediately and
- *   refreshes in the background; only a phone with no copy waits (at most 2.5 s)
- *   so the first screen already shows the right convention.
+ *   refreshes in the background. With no copy, the list built into the app is
+ *   used the same way as long as it still has a current or upcoming convention.
+ *   Only when it doesn't (an old app version) and the phone is online does
+ *   startup wait (at most 2.5 s), so the first screen shows the right convention.
+ *   (Stress test, Dec 2026: waiting every time cost 2.5 s on each offline start,
+ *   because a failed request saves nothing.)
  */
 
 const API = 'https://tabletop.events/api/convention';
@@ -147,6 +151,12 @@ function writeCache(list: Convention[]): void {
   } catch { /* storage full or blocked: the fallback list still works */ }
 }
 
+/** True when the list still has a convention that hasn't ended (Dallas dates). Exported for tests. */
+export function hasUpcoming(list: Convention[], now = Date.now()): boolean {
+  const today = dallasDateKey(now);
+  return list.some(c => c.days.length > 0 && c.days[c.days.length - 1].date >= today);
+}
+
 /**
  * App initializer (app.config.ts). Overrides are re-applied to the saved copy
  * too, so an override added in a new release takes effect right away.
@@ -155,12 +165,14 @@ export function syncConventions(): Promise<void> {
   const http = inject(HttpClient);
   const cached = readCache();
   if (cached) apply(cached.map(c => ({ ...c, ...CONVENTION_OVERRIDES[c.name] })));
+  // Hold the first screen only when what we have is out of date and there's a chance to fix it.
+  const wait = !cached && !hasUpcoming(CONVENTIONS) && navigator.onLine !== false;
 
   const request = forkJoin(SERIES.map(query => http.get<TteList<TteConvention>>(API, {
     params: new HttpParams().set('query', query).set('_items_per_page', 50),
   }).pipe(map(r => r?.result?.items || [])))).pipe(
     map(lists => conventionsFromTte(lists.flat())),
-    timeout(cached ? 20_000 : 2_500),
+    timeout(wait ? 2_500 : 20_000),
     // Offline or Tabletop.Events down: keep the saved copy or the built-in list.
     catchError(() => of([] as Convention[])),
   );
@@ -173,6 +185,6 @@ export function syncConventions(): Promise<void> {
       if (exact) { apply(exact); writeCache(exact); }
     });
   });
-  // With a saved copy, startup doesn't wait; the refresh lands in the background.
-  return cached ? Promise.resolve() : done;
+  // Otherwise startup doesn't wait; the refresh lands in the background.
+  return wait ? done : Promise.resolve();
 }

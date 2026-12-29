@@ -19,6 +19,8 @@ const USE_EMULATORS = 'useEmulators' in environment && environment.useEmulators 
 import { connectAuthEmulator, initializeAuth, provideAuth } from '@angular/fire/auth';
 // Same reason: the persistence settings come from the Firebase SDK directly.
 import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence } from 'firebase/auth';
+import { delay, from, race, timer } from 'rxjs';
+import { firstScreenReady } from './util/first-screen';
 import { provideServiceWorker } from '@angular/service-worker';
 
 export const appConfig: ApplicationConfig = {
@@ -51,8 +53,11 @@ export const appConfig: ApplicationConfig = {
       // Was registerWhenStable:30000. The app never counts as "stable" (live Firestore
       // listeners keep it busy), so the offline download didn't even start for 30 s, and
       // people who opened the app briefly at home never got search and maps saved.
-      // 5 s still lets the first screen load before the background download begins.
-      registrationStrategy: 'registerWhenStable:5000'
+      // Then 5 s. Stress test, Dec 2026: on bad con Wi-Fi the offline download (about 2 MB)
+      // fought with the game list, which took over a minute. Now it starts once the list has
+      // loaded (2 s later, after ratings.json has started), or after 60 s at most so a list that
+      // never loads can't hold it back forever.
+      registrationStrategy: () => race(from(firstScreenReady).pipe(delay(2000)), timer(60_000))
     }),
     // Keep component styles on the page after a component closes. A closing
     // sheet leaves a copy of itself sliding away (SheetComponent), and without

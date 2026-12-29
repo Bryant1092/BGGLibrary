@@ -687,6 +687,21 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 .bl-typing .bl-tabbar { visibility: hidden; }
 .bl-tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 12px; font-weight: 500; color: var(--bl-muted); }
 .bl-tabbar a.active { color: var(--bl-accent-text); font-weight: 700; }
+.bl-tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Big text (stress test, Dec 29, 2026). Safari's aA page zoom at 150-200% makes the page as narrow
+   as 195-260 pt, and the labels ran into each other ("EventsAlertsAccoun"). Below 300 pt the tabs
+   show icons only, as Apple's tab bars do at the largest text sizes; the words stay for VoiceOver. */
+@media (max-width: 299px) {
+  .bl-tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* The library status moves under the title instead of being pushed off the right edge. */
+  .bl-title-row { flex-wrap: wrap; row-gap: 6px; }
+  .bl-title-row .bl-status { max-width: 100%; flex: 1 1 100%; }
+  .bl-title-row h1 { min-width: 0; }
+  .bl-title-row > img { display: none; }
+  /* Events: Schedule / Shop / Info gets its own full-width row under the map and refresh buttons. */
+  .bl-title-row .view-switch { flex: 1 1 100%; max-width: none; order: 2; }
+  .view-switch button { min-width: 0; padding-inline: 4px; }
+}
 
 /* ---------- Events tab: view switch, exhibitors, map links ---------- */
 

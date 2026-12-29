@@ -34,10 +34,10 @@ import { ToastService } from '../service/toast.service';
           <bl-icon name="grid" [size]="24" />
           @if (newGames()) { @for (k of [bumps()['newGames'] || 0]; track k) { <span class="bl-count" [class.bl-bump]="k > 0" aria-hidden="true">{{ newGames() > 9 ? '9+' : newGames() }}</span> } }
         </span>
-        Library
+        <span class="bl-tab-label">Library</span>
       </a>
       <a routerLink="/library/user" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)">
-        <bl-icon name="list" [size]="24" />My Lists
+        <bl-icon name="list" [size]="24" /><span class="bl-tab-label">My Lists</span>
       </a>
       <!-- The visible number is hidden from screen readers; the link's label says it in words instead. -->
       <a routerLink="/events" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="eventsLabel()">
@@ -45,7 +45,7 @@ import { ToastService } from '../service/toast.service';
           <bl-icon name="calendar" [size]="24" />
           @if (unread()) { @for (k of [bumps()['unread'] || 0]; track k) { <span class="bl-count" [class.bl-bump]="k > 0" aria-hidden="true">{{ unread() > 9 ? '9+' : unread() }}</span> } }
         </span>
-        Events
+        <span class="bl-tab-label">Events</span>
       </a>
       <!-- "Game is back" alerts not seen yet (AlertsService; added 2026-11-20). Opening the tab clears it. -->
       <a routerLink="/alerts" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="alertsLabel()">
@@ -53,7 +53,7 @@ import { ToastService } from '../service/toast.service';
           <bl-icon name="bellOutline" [size]="24" />
           @if (alerts()) { @for (k of [bumps()['alerts'] || 0]; track k) { <span class="bl-count" [class.bl-bump]="k > 0" aria-hidden="true">{{ alerts() > 9 ? '9+' : alerts() }}</span> } }
         </span>
-        Alerts
+        <span class="bl-tab-label">Alerts</span>
       </a>
       <!-- Friend requests waiting for an answer: same number badge as Events. -->
       <a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="retap($event)" [attr.aria-label]="accountLabel()">
@@ -61,7 +61,7 @@ import { ToastService } from '../service/toast.service';
           <bl-icon name="user" [size]="24" />
           @if (requests()) { @for (k of [bumps()['requests'] || 0]; track k) { <span class="bl-count" [class.bl-bump]="k > 0" aria-hidden="true">{{ requests() > 9 ? '9+' : requests() }}</span> } }
         </span>
-        Account
+        <span class="bl-tab-label">Account</span>
       </a>
     </nav>
   `,

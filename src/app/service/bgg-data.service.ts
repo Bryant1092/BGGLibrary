@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, shareReplay } from 'rxjs';
+import { afterFirstScreen } from '../util/first-screen';
 import { setBggBoxLookup } from '../util/game-corrections';
 
 /**
@@ -86,8 +87,9 @@ type Row = [number, number, number, number, number, number, number, number[], nu
 
 /**
  * BoardGameGeek data for the Library's filters and sorts and the game pop-up.
- * ratings.json (~0.6 MB) loads once in the background at start; the service worker keeps it for
- * offline use like the search list.
+ * ratings.json (~0.6 MB) loads once in the background, right after the search list (the game list
+ * needs that one first; stress test Dec 2026: on slow Wi-Fi the two downloading together made the
+ * list ~10 s later). The service worker keeps it for offline use like the search list.
  */
 @Injectable({ providedIn: 'root' })
 export class BggDataService {
@@ -103,7 +105,7 @@ export class BggDataService {
   private imgChunks = new Map<number, Observable<Record<string, string>>>();
 
   constructor() {
-    this.load();
+    afterFirstScreen(() => this.load(), 15_000);
   }
 
   load(): void {

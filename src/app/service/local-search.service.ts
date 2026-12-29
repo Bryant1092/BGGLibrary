@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { correctRow } from '../util/game-corrections';
+import { markFirstScreenReady } from '../util/first-screen';
 import { copyKey } from '../util/game-format';
 
 /** One game in the saved search list (public/shelves/search.json). */
@@ -109,6 +110,7 @@ export class LocalSearchService {
           for (const g of this.games) if (g.bggId) this.byBgg.set(g.bggId, [...(this.byBgg.get(g.bggId) || []), g]);
           this.loading = false;
           this.ready.set(true);
+          markFirstScreenReady();
         },
         error: () => { this.loading = false; },
       });

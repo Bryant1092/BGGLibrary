@@ -1116,11 +1116,20 @@ issues on 20 page checks, no overflow at 320 wide or in landscape. To do, most i
 1. [ ] **Crowd size (server, needs owner's OK):** the free 50,000 Firestore reads/day fit ~40 people.
        Merge the shared `meta/*` docs, write them less often, drop listeners in the background, or
        Blaze with a budget alert.
-2. [ ] **Don't hold the first screen for the con list:** `syncConventions` waits up to 2.5 s with no
-       saved copy, and a failed request saves nothing, so offline starts wait every time.
-3. [ ] **Offline download after the list:** the `search` and `maps` prefetch groups (~2 MB gzipped)
-       compete with the library data on the first visit; on 400 kbps the game list took over a minute.
-4. [ ] **Big text (Safari aA 150–200%):** con picker pushed off the header, tab labels collide.
+2. [x] **Don't hold the first screen for the con list** (done Dec 29): `syncConventions` now waits
+       (max 2.5 s) only when there's no saved copy, the built-in `CONVENTIONS` has no current or
+       upcoming con (`hasUpcoming`), and the phone is online.
+3. [x] **Game list first on slow Wi-Fi** (done Dec 29): `util/first-screen.ts`. The service worker
+       registers 2 s after `search.json` has loaded (60 s at most), and `ratings.json` starts after
+       it too (15 s at most), so the list's file has the connection to itself.
+       Measured with gzip like GitHub Pages, first visit, before → after:
+       4G-like 6.0 → 3.5 s first screen, 11.4 → 7.5 s game list; 400 kbps Wi-Fi with a 6× slower
+       CPU 13.3 → 11.3 s, 35.3 → 29.3 s. (The stress test's "over a minute" was measured without
+       compression; with it, the list file itself, 756 KB, is now the slow part.)
+4. [x] **Big text** (done Dec 29): Safari's aA zoom at 150–200% makes the page 195–260 pt wide.
+       Below 300 pt (`styles.css`, "Big text"): tab bar shows icons only (labels kept for
+       VoiceOver), the library status wraps under the title, Events' Schedule / Shop / Info gets
+       its own row, the logo hides. Checked at 195, 213, 260 and 320 wide: no sideways scrolling.
 5. [ ] **Bell checks while hidden:** `WatchService.check` runs every 2 min with one request per game,
        even when the app is hidden. Skip when hidden.
 6. [ ] **Add to Home Screen tip in Safari:** Safari deletes saved data after 7 days without a visit.
