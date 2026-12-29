@@ -6,13 +6,13 @@ import { deskManual } from '../util/desk-state';
 import { GameDetailsCache } from '../service/game-details-cache';
 import { BggItem } from '../model/bgg.model';
 import { BggService, LibrarySort, PlayTimeFilter } from '../service/bgg.service';
-import { SearchGame } from '../service/local-search.service';
+import { SearchGame, searchRank } from '../service/local-search.service';
 import { ShelfService } from '../service/shelf.service';
 import { ToastService } from '../service/toast.service';
 import { IconComponent } from '../shared/icon.component';
 import { InViewDirective } from '../shared/in-view.directive';
 import { ThumbComponent } from '../shared/thumb.component';
-import { fitsPlayers, fitsPlayTime, playTimeText, statusText } from '../util/game-format';
+import { copiesText, copyKey, fitsPlayers, fitsPlayTime, playTimeText, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
 import { BggDataService, bggSortWhy, countText, MIN_RATINGS, MIN_WEIGHT_VOTES, WeightBand, weightBand } from '../service/bgg-data.service';
@@ -41,9 +41,12 @@ const STATUS_ALL_MAX = 120;
     .more { height: 1px; }
   `,
   template: `
-    @for (g of shown(); track g.id) {
-      <!-- Status asked for ~8 rows early (800px, 2026-12-28) so it's usually there when the row scrolls in. -->
-      <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === g.id" (blInView)="shelf.want(g.id)" blInViewMargin="800px">
+    @for (r of shown(); track r.key) {
+      <!-- One row per game, its copies inside (2026-12-29); the row shows the best copy (available first). -->
+      @let g = r.g;
+      <!-- Status asked for ~8 rows early (800px, 2026-12-28) so it's usually there when the row scrolls in.
+           Every copy's, for "1 of 3": the same requests as before, when each copy was its own row. -->
+      <div class="bl-row bl-row-float" [class.bl-row-on]="paneId() === g.id" (blInView)="wantCopies(r.ids)" blInViewMargin="800px">
         <button type="button" class="bl-row-main" [attr.aria-current]="paneId() === g.id ? 'true' : null" (click)="openGame(g)">
           <app-thumb [src]="g.thumb" [name]="g.name" />
           <span class="bl-row-text">
@@ -64,6 +67,7 @@ const STATUS_ALL_MAX = 120;
                 <span class="bl-pill checking">Checking…</span>
               }
               <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ g.shelf || '?' }}</span>
+              @if (copies(r.ids); as c) { <span class="bl-copies"><bl-icon name="copy" [size]="15" /><span class="visually-hidden">Copies: </span>{{ c }}</span> }
             </span>
             <!-- Same 4-line row as every list (2026-12-16): facts on line 3, tags and the sort's number on line 4. -->
             <app-row-facts [players]="range(g.minPlayers, g.maxPlayers)" [minutes]="time(g)" [bggId]="g.bggId" />
@@ -94,7 +98,7 @@ const STATUS_ALL_MAX = 120;
         </div>
       }
     }
-    @if (filtered().length > shown().length) {
+    @if (groups().length > shown().length) {
       <!-- The next 40 rows are drawn about a screen and a half before the end (2026-12-28). -->
       <div class="more" (blInView)="showMore()" blInViewMargin="1200px"></div>
     }
@@ -119,6 +123,8 @@ export class LocalResultsComponent {
 
   /** Matches for the search, A–Z (LocalSearchService.search). */
   games = input.required<SearchGame[]>();
+  /** What was typed in the search box ("" when browsing), for searchRank below. */
+  query = input('');
   sort = input<LibrarySort>('name');
   availableOnly = input(false);
   players = input<number | null>(null);
@@ -196,7 +202,8 @@ export class LocalResultsComponent {
         const rank = (g: SearchGame) => data.stats(g.bggId)?.rank || Infinity;
         return [...list].sort((a, b) => rank(a) - rank(b));
       }
-      default: return list;
+      // A–Z (the default) while searching: best matches first (searchRank, 2026-12-29).
+      default: return this.query().trim() ? searchRank(list, this.query(), (g) => data.stats(g.bggId)?.ratings || 0) : list;
     }
   });
 
@@ -214,7 +221,36 @@ export class LocalResultsComponent {
     return list;
   });
 
-  shown = computed(() => this.filtered().slice(0, this.limit()));
+  /**
+   * One row per game (2026-12-29): copies with the same name share a row, in the list's order.
+   * `ids` = every copy that matched (for "1 of 3" and status checks), `g` = the copy the row shows
+   * and opens: the first one on the shelf, else the first in order. "Available now" keeps a game
+   * whose available copy passed the filter; its total still counts the checked-out copies.
+   */
+  groups = computed(() => {
+    const live = this.live();
+    const all = new Map<string, string[]>();
+    for (const c of this.ordered()) { const k = copyKey(c.name); const ids = all.get(k); if (ids) ids.push(c.id); else all.set(k, [c.id]); }
+    const out = new Map<string, { key: string; g: SearchGame; ids: string[] }>();
+    for (const c of this.filtered()) {
+      const k = copyKey(c.name);
+      const row = out.get(k);
+      if (!row) { out.set(k, { key: k, g: c, ids: all.get(k) || [c.id] }); continue; }
+      const cur = live.get(row.g.id), cand = live.get(c.id);
+      if (cand && !Number(cand.is_checked_out) && !(cur && !Number(cur.is_checked_out))) row.g = c;
+    }
+    return [...out.values()];
+  });
+
+  shown = computed(() => this.groups().slice(0, this.limit()));
+
+  /** "1 of 3" for a row's copies (util/game-format.ts copiesText). */
+  copies(ids: string[]): string {
+    if (ids.length < 2) return '';
+    const live = this.live();
+    return copiesText(ids.map(id => { const i = live.get(id); return i ? !Number(i.is_checked_out) : undefined; }));
+  }
+  wantCopies(ids: string[]): void { for (const id of ids) this.shelf.want(id); }
 
   /** "Available now": matches whose status hasn't arrived yet (shown once they're known). */
   checkingCount = computed(() => {

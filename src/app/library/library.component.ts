@@ -20,9 +20,9 @@ import { ShelfIndex, ShelfInfo, ShelfService } from '../service/shelf.service';
 import { ShelfListComponent } from './shelf-list.component';
 import { animateListChange, drill, vtName } from '../util/view-transition';
 import { ReturnTracker } from '../util/return-tracker';
-import { currentOrNextConvention, dallasDateKey, formatDeadline, formatLibraryTime, libraryStatus, shortDuration } from '../util/library-time';
+import { conventionOn, currentOrNextConvention, dallasDateKey, formatDeadline, formatLibraryDate, formatLibraryTime, libraryStatus, shortDuration } from '../util/library-time';
 import { deskDownSince, deskManual } from '../util/desk-state';
-import { isNewArrival, minutesText, playerChoiceText, playersFilterText, playersText, returnedText, shelfText, statusText } from '../util/game-format';
+import { copiesText, copyKey, isNewArrival, minutesText, playerChoiceText, playersFilterText, playersText, returnedText, shelfText, statusText } from '../util/game-format';
 import { isHotGame, matchHotGames } from '../util/hot-games';
 import { MapService } from '../service/map.service';
 import { NetworkHealth } from '../service/network-health';
@@ -32,6 +32,10 @@ import { ConNowService, hourLabel, NowGame } from '../service/con-now.service';
 import { ConPopularComponent } from '../shared/con-popular.component';
 import { LocalResultsComponent } from './local-results.component';
 import { LocalSearchService, SearchGame } from '../service/local-search.service';
+import { NewsPromptComponent } from '../shared/news-prompt.component';
+import { LibraryRulesComponent } from '../shared/library-rules.component';
+import { FirstRunService } from '../service/first-run.service';
+import { PrizeCardComponent } from '../shared/prize-card.component';
 import { ConCheckoutsService } from '../service/con-checkouts.service';
 import { pageScrollTo, pageScrollTop, revealControls, scrolledPast, scrollToTop } from '../util/scrolled';
 import { PrizeService } from '../service/prize.service';
@@ -139,10 +143,13 @@ export class LibraryPageState {
   scrollY = 0;
 }
 
+/** Cons where "Not now" was tapped on the Library's prize card. */
+const PRIZE_ASK_KEY = 'bgglibrary.prizeAskSkipped';
+
 @Component({
   selector: 'app-library',
   standalone: true,
-  imports: [ChangedDirective, RowFactsComponent, NoticeTagComponent, InViewDirective, RatingControlsComponent, IconComponent, SheetComponent, GameSheetComponent, ListPickerSheetComponent, ThumbComponent, OfflineBarComponent, ShelfListComponent, UpNextComponent, ConPopularComponent, LocalResultsComponent],
+  imports: [ChangedDirective, RowFactsComponent, NoticeTagComponent, InViewDirective, RatingControlsComponent, IconComponent, SheetComponent, GameSheetComponent, ListPickerSheetComponent, ThumbComponent, OfflineBarComponent, ShelfListComponent, UpNextComponent, ConPopularComponent, LocalResultsComponent, NewsPromptComponent, LibraryRulesComponent, PrizeCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library.component.html',
 })
@@ -213,6 +220,23 @@ export class LibraryComponent implements OnInit, OnDestroy {
     return { win: w.drawing.win!, label: w.drawing.label, by: formatDeadline(w.by, now), left };
   });
 
+  /**
+   * The con's name while the "Did your badge win a prize?" card should show: a con day, no badge number
+   * saved, and "Not now" not tapped for this con (remembered per phone). Null otherwise, so it never
+   * shows between cons.
+   */
+  readonly prizeAsk = computed(() => {
+    const con = conventionOn(this.now());
+    if (!con || this.prize.badge() || this.prizeAskSkipped().includes(con.name)) return null;
+    return con.name;
+  });
+  private prizeAskSkipped = signal<string[]>((() => { try { return JSON.parse(localStorage.getItem(PRIZE_ASK_KEY) || '[]'); } catch { return []; } })());
+  skipPrizeAsk(con: string): void {
+    const next = [...this.prizeAskSkipped(), con];
+    this.prizeAskSkipped.set(next);
+    try { localStorage.setItem(PRIZE_ASK_KEY, JSON.stringify(next)); } catch { /* private mode: asks again next visit */ }
+  }
+
   signedIn = signal(false);
   uid = signal<string | undefined>(undefined);
   lists = signal<UserGameListRef[]>([]);
@@ -225,7 +249,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   /** Games with an add/remove in progress, keyed by id. */
   busyIds = signal<Set<string>>(new Set());
 
-  sheet = signal<'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | 'rating' | 'con' | 'hour' | 'out' | null>(null);
+  sheet = signal<'prize' | 'howto' | 'details' | 'players' | 'time' | 'sort' | 'lists' | 'shelf' | 'weight' | 'type' | 'rating' | 'con' | 'hour' | 'out' | null>(null);
   selected = signal<BggItem | null>(null);
   /**
    * iPad list-and-details layout (util/two-pane.ts): list on the left, the chosen game's details in
@@ -358,6 +382,13 @@ export class LibraryComponent implements OnInit, OnDestroy {
     return n ? `New · ${n > 99 ? '99+' : n}` : 'New';
   });
   /** Banner above the results while there are unseen new games and you're not already looking. */
+  /** "Nov 14": when the banner's count starts (your last look, or a week back on a first visit). */
+  newSince = computed(() => formatLibraryDate(this.newGames.seenAt()));
+  readonly firstRun = inject(FirstRunService);
+  /** The one-time row-icons tip: on the plain Library home, once the BGG numbers have loaded. */
+  // One first-visit card at a time (checked 2026-12-29: a new phone on a con day got the prize card,
+  // this tip, the news banner and the tab toast all at once). The tip waits for the prize card.
+  rowTip = computed(() => !this.prizeAsk() && !this.firstRun.seen('rowTip') && !this.filters().query && !this.filters().shelf && this.bggData.ready());
   newBanner = computed(() => !this.newMode() && !this.filters().query && !this.filters().shelf && this.newGames.count() > 0);
 
   toggleNew(): void {
@@ -520,12 +551,38 @@ export class LibraryComponent implements OnInit, OnDestroy {
       const shown = new Set<string>();
       items = items.filter(item => { const k = (item.name || '').trim().toLowerCase(); if (shown.has(k)) return false; shown.add(k); return true; });
     }
+    // A–Z / Z–A / Available first (walkthrough 2026-12-29, option B): one row per game, "1 of 3" after
+    // the shelf, instead of one row per copy. The row shows (and opens) a copy on the shelf if any.
+    // Not for Just returned (each return is news), Most played (counts are per copy) or New (above).
+    // With "Available now" the checked-out copies aren't loaded, so the total comes from the saved list.
+    const grouped = !newestMode && !returnedMode && this.filters().sort !== 'popular';
+    const copyStates = new Map<string, boolean[]>();
+    if (grouped) {
+      const best = new Map<string, BggItem>();
+      for (const item of items) {
+        const k = copyKey(item.name);
+        const free = !item.is_checked_out;
+        const st = copyStates.get(k); if (st) st.push(free); else copyStates.set(k, [free]);
+        const cur = best.get(k);
+        if (!cur || (free && cur.is_checked_out)) best.set(k, item);
+      }
+      const kept = new Set(best.values());
+      items = items.filter(item => kept.has(item));
+      if (this.filters().availableOnly) {
+        for (const [k, st] of copyStates) {
+          const total = this.localSearch.copiesNamed(items.find(i => copyKey(i.name) === k)?.name || '');
+          while (st.length < total) st.push(false);
+        }
+      }
+    }
     return items.map(item => ({
       item,
       isNew: returnedMode && isNewArrival(item),
       status: !returnedMode ? statusText(item, now) : isNewArrival(item) ? 'New arrival' : returnedText(item, now),
       out: !!item.is_checked_out,
       shelf: shelfText(item),
+      /** "1 of 3" when the game has several copies (grouped sorts only). */
+      copies: grouped ? copiesText(copyStates.get(copyKey(item.name)) || []) : '',
       players: playersText(item),
       minutes: minutesText(item),
       /** Also on the Hot Games tables (tag on the row). */

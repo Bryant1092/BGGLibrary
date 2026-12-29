@@ -11,8 +11,6 @@
     <app-toast />
     <!-- "A new version of the app is ready · Update" (AppUpdateService). -->
     <app-update-bar />
-    <!-- "New from BGG" message above the tab bar (see NewsPromptComponent). -->
-    <app-news-prompt />
   </div>
   <app-tab-bar />
 }
@@ -60,6 +58,9 @@
     <button type="button" class="bl-btn secondary" (click)="prize.markSeen(win)">Got it</button>
   </app-sheet>
 }
+
+<!-- The 3-step guide after creating an account (FirstRunGuideComponent, 2026-12-29). -->
+<app-first-run-guide />
 
 <!-- "Add to Home Screen" steps, opened by "Show me how" (Account row, My Lists card). -->
 @if (install.sheetOpen()) {

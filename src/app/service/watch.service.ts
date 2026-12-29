@@ -139,7 +139,14 @@ export class WatchService {
       this.update(map => map.delete(game.id));
       // Remember it, so the automatic bell doesn't switch itself back on.
       this.muted.add(game.id); this.saveMuted();
-      this.toast.show({ text: `Alert off for ${game.name}` });
+      // Undo for about 8 seconds (walkthrough 2026-12-29): turning an alert off by accident
+      // used to need finding the game again. Undo puts it back exactly as it was, without
+      // asking for notification permission again (it was already on).
+      this.toast.show({ text: `Alert off for ${game.name}`, actionLabel: 'Undo', action: () => {
+        if (this.isWatched(game.id)) return;
+        this.update(map => map.set(game.id, game));
+        if (this.muted.delete(game.id)) this.saveMuted();
+      } }, 8000);
       return;
     }
     this.update(map => map.set(game.id, game));

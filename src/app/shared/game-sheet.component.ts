@@ -108,8 +108,19 @@ const LONG_TITLE = 30;
       margin: 0 -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
       background: var(--bl-surface); border-top: 1px solid var(--bl-hair); box-shadow: 0 -6px 16px rgba(0, 0, 0, .06); }
     .action-bar .bl-btn { flex: 1; margin: 0; }
-    .action-bar .bell { flex: none; padding: 0 16px; }
-    .action-bar .bell.on { color: var(--bl-accent-text); border-color: var(--bl-accent-text); }
+    /* The alert switch row (2026-12-29): whole row is the target; iOS-size switch (51×31). */
+    .alert-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; box-sizing: border-box;
+      border: 1px solid var(--bl-hair); border-radius: 14px; background: var(--bl-surface); color: var(--bl-text); font: inherit; text-align: left; cursor: pointer; }
+    .alert-row > bl-icon { flex: none; color: var(--bl-accent-text); }
+    .alert-row .alert-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .alert-row strong { font-size: 16px; }
+    .alert-row small { font-size: 13px; color: var(--bl-muted); }
+    .alert-row .switch { flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--bl-control-border); transition: background .2s; }
+    .alert-row .switch.on { background: var(--bl-avail-bg); }
+    .alert-row .knob { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .25); transition: transform .2s; }
+    .alert-row .switch.on .knob { transform: translateX(20px); }
+    .alert-row:focus-visible { outline: 2px solid var(--bl-accent-text); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .alert-row .switch, .alert-row .knob { transition: none; } }
     .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     /* Label and value both centered: three equal tiles read as a row of stats, and
        keeping label and value on one alignment keeps each tile easy to scan. */
@@ -154,6 +165,11 @@ const LONG_TITLE = 30;
     .bgg-stat strong { display: inline-flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 700; line-height: 24px; }
     .bgg-stat strong bl-icon { color: var(--bl-star, #b7791f); }
     .bgg-stat small { font-size: 12px; line-height: 16px; color: var(--bl-muted); }
+    .bgg-stat-btn { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 44px; border-radius: 10px; }
+    .bgg-stat-btn .what { font-size: 12px; font-weight: 700; color: var(--bl-accent-text); }
+    .bgg-stat-btn:focus-visible { outline: 2px solid var(--bl-accent-text); outline-offset: 2px; }
+    .bgg-stat-btn[aria-expanded="true"] { background: var(--bl-field); }
+    .bgg-explain { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bl-field); font-size: 14px; line-height: 20px; }
     .bgg-stat small.few { color: var(--bl-late-fg); font-weight: 600; }
     .bgg-credit { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; font-size: 12px; font-weight: 700; color: var(--bl-muted); text-decoration: none; letter-spacing: .02em; }
     /* BGG's official logo (their SVG files, Dec 2026): the regular one on light, the "reversed" one
@@ -296,20 +312,24 @@ const LONG_TITLE = 30;
           <section class="bgg" aria-label="BoardGameGeek">
             <div class="bgg-stats">
               @if (s.rating) {
-                <div class="bgg-stat">
+                <!-- Tap the rating or weight to learn what it means (walkthrough 2026-12-29: first-timers
+                     didn't know the ★ number or the weight scale). A button, so it's reachable everywhere. -->
+                <button type="button" class="bgg-stat bgg-stat-btn" [attr.aria-expanded]="explain() === 'rating'" (click)="toggleExplain('rating')">
                   <strong><bl-icon name="starFilled" [size]="18" /><span class="visually-hidden">Rating</span>{{ s.rating.toFixed(1) }}</strong>
                   <small [class.few]="s.ratings < minRatings">{{ s.ratings < minRatings ? 'Only ' + s.ratings + (s.ratings === 1 ? ' rating' : ' ratings') : count(s.ratings) + ' ratings' }}</small>
-                </div>
+                  <span class="what">What's this?</span>
+                </button>
               }
               @if (weightLabel(); as w) {
                 <!-- A weight from a handful of votes is flagged, like ratings (2026-12-15). -->
-                <div class="bgg-stat"><strong>{{ w }}</strong>
+                <button type="button" class="bgg-stat bgg-stat-btn" [attr.aria-expanded]="explain() === 'weight'" (click)="toggleExplain('weight')"><strong>{{ w }}</strong>
                   @if (s.weightVotes && s.weightVotes < minWeightVotes) {
                     <small class="few">{{ s.weight.toFixed(1) }} / 5 · only {{ s.weightVotes }} {{ s.weightVotes === 1 ? 'vote' : 'votes' }}</small>
                   } @else {
                     <small>Weight {{ s.weight.toFixed(1) }} / 5</small>
                   }
-                </div>
+                  <span class="what">What's this?</span>
+                </button>
               }
               <!-- Rank within its kind first ("#32 in Party Games"): closer to how people choose than an
                    overall #2,824 (2026-12-15). The overall rank stays underneath. -->
@@ -319,6 +339,11 @@ const LONG_TITLE = 30;
                 <div class="bgg-stat"><strong>#{{ s.rank.toLocaleString('en-US') }}</strong><small>BGG rank</small></div>
               }
             </div>
+            @if (explain() === 'rating') {
+              <p class="bgg-explain">The average score BoardGameGeek players give this game, out of 10. Most well-liked games land between 6.5 and 8. With only a few ratings the number can swing a lot.</p>
+            } @else if (explain() === 'weight') {
+              <p class="bgg-explain">How heavy the rules are, voted by BoardGameGeek players from 1 (learn in minutes) to 5 (an evening of rules). In lists its colour gives the quick read: green under 3, orange 3 to 3.9, red 4 and up.</p>
+            }
             <a class="bgg-credit" [href]="bgg()" target="_blank" rel="noopener" aria-label="Powered by BoardGameGeek (opens BoardGameGeek)">
               <img class="on-light" src="bgg/powered-by-bgg.svg" alt="Powered by BGG" width="99" height="22" />
               <img class="on-dark" src="bgg/powered-by-bgg-dark.svg" alt="Powered by BGG" width="99" height="22" />
@@ -400,6 +425,21 @@ const LONG_TITLE = 30;
             }
           </div>
         </div>
+      }
+
+      <!--
+        "Alert me when it's back" as its own switch row (walkthrough 2026-12-29, option B). It used to be a
+        small "Notify" button next to + List in the bottom bar, where a stray tap turned the alert off
+        with no way back. A switch shows its state at a glance; Apple keeps switches to list rows like
+        this one. Turning it off shows Undo for 8 seconds (WatchService.toggle).
+      -->
+      @if (game().is_checked_out) {
+        <button type="button" class="alert-row" role="switch" [attr.aria-checked]="watched()" (click)="watchToggle.emit()">
+          <bl-icon [name]="watched() ? 'bell' : 'bellOff'" [size]="22" />
+          <span class="alert-text"><strong>Alert me when it's back</strong>
+            <small>{{ watched() ? 'On: a phone alert within seconds of check-in' : 'Off' }}</small></span>
+          <span class="switch" [class.on]="watched()" aria-hidden="true"><span class="knob"></span></span>
+        </button>
       }
 
       <!--
@@ -622,13 +662,6 @@ const LONG_TITLE = 30;
       -->
       <div class="action-bar">
         <button type="button" class="bl-btn" [class.secondary]="inList()" [disabled]="busy()" (click)="listToggle.emit()"><span class="bl-btn-label" [blChanged]="inList()" [blChangedKey]="game().id">{{ actionLabel() }}</span></button>
-        @if (game().is_checked_out) {
-          <button type="button" class="bl-btn secondary bell" [class.on]="watched()" (click)="watchToggle.emit()"
-                  [attr.aria-label]="watched() ? &quot;Notifying you when it&#39;s back. Turn off&quot; : &quot;Notify me when it&#39;s back&quot;">
-            <bl-icon [name]="watched() ? 'bell' : 'bellOff'" [size]="20" />
-            {{ watched() ? 'Notifying' : 'Notify me' }}
-          </button>
-        }
       </div>
     </app-sheet>
     <!-- Full-size cover, as a sheet over this one (swipe down to go back). -->
@@ -757,6 +790,9 @@ export class GameSheetComponent {
   /** Titles longer than this take the full width under the cover (about 3+ lines beside it at 375 pt). */
   readonly longTitle = computed(() => (this.game().name || '').length > LONG_TITLE);
   readonly minRatings = MIN_RATINGS;
+  /** Which BGG number is explained under the stats (tap the rating or weight; 2026-12-29). */
+  readonly explain = signal<'rating' | 'weight' | null>(null);
+  toggleExplain(which: 'rating' | 'weight'): void { this.explain.set(this.explain() === which ? null : which); }
   count = countText;
   stats = computed(() => this.bggData.stats(this.game().bgg_id));
   best = computed(() => { const s = this.stats(); return s ? bestText(s) : ''; });

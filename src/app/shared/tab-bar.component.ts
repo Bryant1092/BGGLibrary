@@ -6,6 +6,8 @@ import { FriendsService } from '../service/friends.service';
 import { AlertsService } from '../service/alerts.service';
 import { IconComponent } from './icon.component';
 import { scrollToTop } from '../util/scrolled';
+import { FirstRunService } from '../service/first-run.service';
+import { ToastService } from '../service/toast.service';
 
 /**
  * Bottom navigation (Library / My Lists / Events / Alerts / Account), replacing the top navbar
@@ -110,6 +112,22 @@ export class TabBarComponent {
         this.lastCounts[k] = n;
       }
       if (changed) this.bumps.set(next);
+    });
+  });
+  /**
+   * The first time a number shows on a tab, one message says what the numbers count (walkthrough
+   * 2026-12-29: a new person saw "9+" on Library and "5" on Events with no idea what they meant).
+   * Once per phone (FirstRunService), and never on top of the first-run guide.
+   */
+  private firstRun = inject(FirstRunService);
+  private toast = inject(ToastService);
+  private tabTip = effect(() => {
+    const any = this.newGames() || this.unread() || this.alerts() || this.requests();
+    // Waits until the Library's quick tip is dismissed, so a new phone gets one tip at a time.
+    if (!any || this.firstRun.guideOpen() || !this.firstRun.seen('rowTip') || this.firstRun.seen('tabTip')) return;
+    untracked(() => {
+      this.firstRun.markSeen('tabTip');
+      this.toast.show({ text: 'The numbers on the tabs count what\u2019s new: games added on Library, BGG news on Events, games back on Alerts, friend requests on Account.' }, 9000);
     });
   });
   accountLabel = computed(() => {

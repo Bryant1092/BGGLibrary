@@ -162,3 +162,25 @@ export function checkedInText(game: Pick<BggItem, 'is_checked_out' | 'last_check
 export function bggUrl(game: Pick<BggItem, 'bgg_id'>): string {
   return `https://boardgamegeek.com/boardgame/${game.bgg_id}`;
 }
+
+/**
+ * "1 of 3" after the shelf on a game row whose game has several copies (walkthrough 2026-12-29,
+ * option B): before, every copy was its own row, so the list repeated itself and one Out copy
+ * read like the game was gone. `available` holds each copy's state: true = on the shelf,
+ * false = checked out, undefined = not known yet. '' for a single copy.
+ *  - some available: "1 of 3" (available of all)
+ *  - all known and out: "all 3 out"
+ *  - none available yet but some unknown: "3 copies"
+ */
+export function copiesText(available: (boolean | undefined)[]): string {
+  const n = available.length;
+  if (n < 2) return '';
+  const a = available.filter(x => x === true).length;
+  if (a) return `${a} of ${n}`;
+  return available.every(x => x === false) ? `all ${n} out` : `${n} copies`;
+}
+
+/** Same name, ignoring case and spaces at the ends: how copies of one game are grouped into one row. */
+export function copyKey(name: string | null | undefined): string {
+  return (name || '').trim().toLowerCase();
+}

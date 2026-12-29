@@ -35,10 +35,11 @@ import { InstallService } from '../service/install.service';
 import { Friend, FriendsService } from '../service/friends.service';
 import { ThumbComponent } from '../shared/thumb.component';
 import { dueInfo, shortDuration } from '../util/library-time';
-import { checkedInText, fitsPlayers, fitsPlayTime, minutesText, PLAY_TIME_CHOICES, PlayTimeChoice, playersFilterText, playersText, shelfKey, shelfLetterOf, shelfText, statusText } from '../util/game-format';
+import { checkedInText, copiesText, copyKey, fitsPlayers, fitsPlayTime, minutesText, PLAY_TIME_CHOICES, PlayTimeChoice, playersFilterText, playersText, shelfKey, shelfLetterOf, shelfText, statusText } from '../util/game-format';
 import { PlayFiltersComponent } from '../shared/play-filters.component';
 import { GameDetailsCache } from '../service/game-details-cache';
 import { LocalSearchService } from '../service/local-search.service';
+import { ShelfService } from '../service/shelf.service';
 import { itemFromSaved } from '../util/saved-game';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
@@ -438,6 +439,32 @@ export class ListsComponent implements OnInit, OnDestroy {
    * 6-game list, seen as flickering (reported 2026-11-16). In one list tracked by
    * game, a row just moves to its new place and its image stays put.
    */
+  /**
+   * "1 of 3" on a saved game that's checked out when the library has other copies (walkthrough
+   * 2026-12-29): you see another copy is on the shelf even though the one you saved is out. Other
+   * copies' statuses are asked for only for checked-out rows, through ShelfService (4 at a time,
+   * paused when Tabletop.Events is busy), so a list of available games costs nothing extra.
+   */
+  private copyStatus = inject(ShelfService);
+  private otherCopies(item: BggItem): string[] {
+    return this.localSearch.copiesOfBgg(item.bgg_id || 0).filter(g => g.id !== item.id && copyKey(g.name) === copyKey(item.name)).map(g => g.id);
+  }
+  private askOtherCopies = effect(() => {
+    for (const row of this.rows()) {
+      if (!row.item?.is_checked_out) continue;
+      const ids = this.otherCopies(row.item);
+      untracked(() => { for (const id of ids) this.copyStatus.want(id); });
+    }
+  });
+  copiesFor(row: ListRow): string {
+    const item = row.item;
+    if (!item) return '';
+    const others = this.otherCopies(item);
+    if (!others.length) return '';
+    const live = this.copyStatus.live();
+    return copiesText([!item.is_checked_out, ...others.map(id => { const i = live.get(id); return i ? !Number(i.is_checked_out) : undefined; })]);
+  }
+
   entries = computed(() => {
     const sections = this.sections();
     // "Checked out ↓" on the first heading jumps past the available games (asked 2026-11-18:

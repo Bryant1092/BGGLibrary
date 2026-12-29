@@ -8,6 +8,7 @@ import { HideNavService } from './service/hide-nav.service';
 import { WatchService } from './service/watch.service';
 import { InstallService } from './service/install.service';
 import { InstallStepsComponent } from './shared/install-steps.component';
+import { FirstRunGuideComponent } from './shared/first-run-guide.component';
 import { PrizeWin } from './util/prize-drawing';
 import { currentOrNextConvention, formatDeadline, prizePickupDeadline } from './util/library-time';
 import { EventsService, inOfflineSaveWindow } from './service/events.service';
@@ -24,7 +25,6 @@ import { ReactionsService } from './service/reactions.service';
 import { PushService } from './service/push.service';
 import { NotificationTapsService } from './service/notification-taps.service';
 import { PrizeService } from './service/prize.service';
-import { NewsPromptComponent } from './shared/news-prompt.component';
 import { MapViewerComponent } from './shared/map-viewer.component';
 import { IconComponent } from './shared/icon.component';
 import { SheetComponent } from './shared/sheet.component';
@@ -39,7 +39,7 @@ import { CoverCacheService } from './service/cover-cache.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, TabBarComponent, ToastComponent, UpdateBarComponent, SheetComponent, IconComponent, MapViewerComponent, NewsPromptComponent, InstallStepsComponent],
+  imports: [RouterOutlet, TabBarComponent, ToastComponent, UpdateBarComponent, SheetComponent, IconComponent, MapViewerComponent, InstallStepsComponent, FirstRunGuideComponent],
   templateUrl: './app.component.html',
 })
 export class AppComponent implements OnInit {

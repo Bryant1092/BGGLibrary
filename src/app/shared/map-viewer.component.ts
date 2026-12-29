@@ -196,14 +196,15 @@ const SETTLE_MS = 200;
     .key-tap { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--bl-hair); background: transparent; color: var(--bl-text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; }
     .key-show { margin-left: auto; display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--bl-accent-text); }
     /* "More places to play": same spot as the highlight pill, quieter (surface with accent text). */
-    .more-btn { position: absolute; left: calc(76px + env(safe-area-inset-left)); top: 46px; z-index: 2; max-width: calc(100% - 152px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .more-btn { position: absolute; left: calc(106px + env(safe-area-inset-left)); top: 46px; z-index: 2; max-width: calc(100% - 182px); min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--bl-surface); color: var(--bl-accent-text); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .note { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--bl-hair); }
     .note strong { font-size: 17px; }
     .note span { font-size: 15px; line-height: 20px; color: var(--bl-text); }
     .note-go { align-self: flex-start; min-height: 44px; margin: 0 0 -8px -4px; padding: 0 4px; display: flex; align-items: center; gap: 2px; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 700; color: var(--bl-accent-text); }
     .hl-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Starts just right of the floor buttons (which it sits beside) so it gets the full width left. */
-    .hl-pill { position: absolute; left: 72px; top: 46px; z-index: 2; max-width: calc(100% - 144px); display: flex; align-items: center; gap: 2px; padding: 0 2px 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; background: var(--bl-accent); color: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .2); }
+    /* left: the floor column is now ~82px wide with words (2026-12-29), was 48px. */
+    .hl-pill { position: absolute; left: calc(106px + env(safe-area-inset-left)); top: 46px; z-index: 2; max-width: calc(100% - 178px); display: flex; align-items: center; gap: 2px; padding: 0 2px 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; background: var(--bl-accent); color: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .2); }
     .hl-pill .icon-btn { color: #fff; }
     .key-sheet p { margin: 12px 0 0; font-size: 14px; line-height: 19px; color: var(--bl-muted); }
     .pin { position: absolute; width: 44px; height: 44px; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--inv, 1)); border: 3px solid var(--bl-accent); box-shadow: 0 0 0 3px #fff; pointer-events: none; }
@@ -213,12 +214,13 @@ const SETTLE_MS = 200;
     .floor-name { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 5px 12px; border-radius: 14px; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 1px 6px rgba(0, 0, 0, .2); z-index: 2; pointer-events: none; }
     /* Fixed spot just under the floor-name pill: high enough that the card never covers it. */
     .floors { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: 56px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); background: var(--bl-surface); z-index: 2; }
-    .floors button { position: relative; width: 48px; height: 48px; border: 0; font-size: 17px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); }
+    /* Short words, not letters (2026-12-29): the column is as wide as its longest word ("Atrium", ~68px), still one column over the map. */
+    .floors button { position: relative; width: 100%; min-width: 48px; height: 48px; padding: 0 10px; border: 0; font-size: 14px; font-weight: 800; background: var(--bl-surface); color: var(--bl-text); white-space: nowrap; }
     .floors button.on { background: var(--bl-accent); color: #fff; }
     /* Motion 53 (Dec 28): the orange highlight slides up or down to the picked floor instead of
        jumping (same idea as the switches, #10 and #52). --i = the picked floor's place (:has). */
     .floors { --i: 0; }
-    .floors::before { content: ""; position: absolute; left: 0; top: 0; width: 48px; height: 48px; background: var(--bl-accent);
+    .floors::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 48px; background: var(--bl-accent);
       transform: translateY(calc(var(--i) * 48px)); transition: transform .22s cubic-bezier(.22, .9, .3, 1); pointer-events: none; }
     .floors:not(:has(> button.on))::before { opacity: 0; }
     .floors:has(> button:nth-of-type(2).on) { --i: 1; }
@@ -379,10 +381,10 @@ const SETTLE_MS = 200;
         Navigation controls should stay put (muscle memory); higher than a bottom corner is also
         easier to reach one-handed (Hoober's thumb zone), and it sits opposite the zoom buttons.
       -->
-      <div class="floors" role="radiogroup" aria-label="Floor">
+      <div #floorsEl class="floors" role="radiogroup" aria-label="Floor">
         @for (f of maps.floors; track f.id) {
           <button type="button" role="radio" [class.on]="f.id === floorId()" [attr.aria-checked]="f.id === floorId()" [attr.aria-label]="f.name + (floorsWithSelection().has(f.id) && f.id !== floorId() ? ', has a highlighted place' : '')" (click)="switchFloor(f.id)">
-            {{ f.short }}
+            {{ floorLabel(f) }}
             @if (floorsWithSelection().has(f.id) && f.id !== floorId()) { <span class="has" aria-hidden="true"></span> }
           </button>
         }
@@ -525,6 +527,16 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private stage = viewChild<ElementRef<HTMLElement>>('stage');
   private cardEl = viewChild<ElementRef<HTMLElement>>('cardEl');
   private searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
+  private floorsEl = viewChild<ElementRef<HTMLElement>>('floorsEl');
+  /**
+   * Screen px on the left taken by the floor buttons (2026-12-29: with words like "Atrium" the
+   * column is ~90 px wide, and the whole-floor view put the floor's left side under it). The
+   * whole-floor view fits the map to the space to its right.
+   */
+  private floorsInset(): number {
+    const el = this.floorsEl()?.nativeElement, vp = this.viewport()?.nativeElement;
+    return el && vp ? Math.max(0, el.getBoundingClientRect().right - vp.getBoundingClientRect().left + 4) : 0;
+  }
 
   /** Only created when a request is set for a convention with maps (see AppComponent). */
   // Read live (a getter over the service's signal), so switching cons updates every view in place.
@@ -538,16 +550,30 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     this.clearSelection(); this.kindHighlight.set(null); this.filter.set('all');
     this.keyOpen.set(false); this.notesOpen.set(false);
     this.pendingView = 'fit';
-    const home = this.maps.home ?? 'L';
+    const home = this.startFloor();
     if (home !== this.floorId()) this.floorId.set(home);
     else requestAnimationFrame(() => this.applyPendingView());
   }
   readonly filters = FILTERS;
   readonly showSwitcher = SHOW_MAP_SWITCHER && this.service.mapNames.length > 1;
 
-  // The floor the map opens on: the con's own (`home`), else the Lobby. Every map opens on the
-  // Lobby, where people come in (owner's request 2026-12-15).
-  floorId = signal<FloorId>(this.maps.home ?? 'L');
+  // The floor the map opens on: the library's floor when the map has a Library room (walkthrough
+  // 2026-12-29, owner-approved: the library is what most people open the map to find), else the
+  // con's own `home`, else the Lobby (the Dec 15 rule, where people come in).
+  floorId = signal<FloorId>(this.startFloor());
+  private startFloor(): FloorId {
+    return this.maps.rooms.find(r => /^library$/i.test(r.name))?.floor ?? this.maps.home ?? 'L';
+  }
+  /**
+   * The floor button's label: a short word instead of one letter (walkthrough 2026-12-29: "3 · A · L · E"
+   * was cryptic). The first word of the floor's name, with two shortened so the column stays narrow:
+   * "3rd", "Atrium", "Lobby", "Expo"; Spring: "11th", "Lobby", "Ground". The pill above the map still
+   * shows the full name.
+   */
+  floorLabel(f: { name: string; short: string }): string {
+    const w = (f.name.split(/[\s(]/)[0] || f.short);
+    return ({ Third: '3rd', Exhibition: 'Expo' } as Record<string, string>)[w] ?? w;
+  }
   /** Highlighted places: "room:<id>" and "booth:<num>". */
   selection = signal<string[]>([]);
   /** Text for the card when the selection came from elsewhere (e.g. "HomeGrown playtesting rooms"). */
@@ -988,7 +1014,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
         const select = req.select ?? [];
         const firstRoom = this.maps.rooms.find(r => select.includes('room:' + r.id));
         const firstMark = this.iconMarks().find(m => select.includes('mark:' + markId(m)));
-        const floor = req.floor ?? (select.some(k => k.startsWith('booth:')) ? 'E' : firstRoom?.floor ?? firstMark?.floor) ?? req.point?.floor ?? this.maps.home ?? 'L';
+        const floor = req.floor ?? (select.some(k => k.startsWith('booth:')) ? 'E' : firstRoom?.floor ?? firstMark?.floor) ?? req.point?.floor ?? this.startFloor(); // nothing picked: the library's floor (walkthrough 2026-12-29)
         this.selection.set(select);
         this.selectionLabel.set(req.label && (select.length > 1 || req.point || select.some(k => k.startsWith('room:'))) ? req.label : undefined);
         this.point.set(req.point ?? null);
@@ -1135,6 +1161,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     this.refocusOnCard = false;
     this.scale = this.fitScale();
     this.centerOn(this.stageW() / 2, this.stageH() / 2);
+    // Shift right by half the floor buttons' width so the floor is centered in the open space.
+    this.x += this.floorsInset() / 2;
+    this.apply();
   }
 
   zoomToHall(): void {
@@ -1186,7 +1215,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private measureFit(): void {
     const el = this.viewport()?.nativeElement;
     if (!el) return;
-    this.fitScale.set(Math.min(el.clientWidth / this.stageW(), (el.clientHeight - this.cardHeight()) / this.stageH()) * 0.96);
+    this.fitScale.set(Math.min((el.clientWidth - this.floorsInset()) / this.stageW(), (el.clientHeight - this.cardHeight()) / this.stageH()) * 0.96);
   }
 
   private maxScale(): number {

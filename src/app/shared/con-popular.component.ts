@@ -10,7 +10,7 @@ import { BggService } from '../service/bgg.service';
 import { ConCheckoutsService, ConGame } from '../service/con-checkouts.service';
 import { GameDetailsCache } from '../service/game-details-cache';
 import { CONVENTIONS } from '../config/conventions';
-import { fitsPlayers, fitsPlayTime, minutesText, PlayTimeChoice, playersText, shelfText, statusText } from '../util/game-format';
+import { copiesText, fitsPlayers, fitsPlayTime, minutesText, PlayTimeChoice, playersText, shelfText, statusText } from '../util/game-format';
 import { isHotGame } from '../util/hot-games';
 import { currentOrNextConvention, dallasDateKey, shortDuration } from '../util/library-time';
 import { deskDownSince } from '../util/desk-state';
@@ -150,6 +150,8 @@ const COLLAPSED_KEY = 'bgglibrary.conTopCollapsed';
                 <span class="bl-status-line">
                   <span class="bl-pill" [class.out]="item.is_checked_out" [blChanged]="item.is_checked_out" [blChangedKey]="item.id">{{ status(item) }}</span>
                   <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ shelf(item) }}</span>
+                  <!-- "1 of 3" for games with several copies (walkthrough 2026-12-29), same as every list. -->
+                  @if (copiesLabel(copyDetails(r.game.ids)); as c) { <span class="bl-copies"><bl-icon name="copy" [size]="15" /><span class="visually-hidden">Copies: </span>{{ c }}</span> }
                 </span>
                 <app-row-facts [players]="playersOf(item)" [minutes]="minutesOf(item)" [bggId]="item.bgg_id" />
                 <span class="bl-row-extra">
@@ -384,6 +386,11 @@ export class ConPopularComponent {
    * The same array is returned until details change, so the tag isn't handed a "new"
    * input on every redraw of the page.
    */
+  /** "1 of 3" from the copies' live records (undefined = not known yet); util/game-format.ts copiesText. */
+  copiesLabel(copies: (BggItem | undefined)[]): string {
+    return copiesText(copies.map(i => i ? !Number(i.is_checked_out) : undefined));
+  }
+
   copyDetails(ids: string[]): (BggItem | undefined)[] {
     const details = this.details();
     if (details !== this.copyCacheFor) { this.copyCache = new WeakMap(); this.copyCacheFor = details; }

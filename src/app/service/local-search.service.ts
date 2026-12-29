@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { correctRow } from '../util/game-corrections';
+import { copyKey } from '../util/game-format';
 
 /** One game in the saved search list (public/shelves/search.json). */
 export interface SearchGame {
@@ -32,6 +33,24 @@ export function picOf(url: string | null | undefined): string | undefined {
 export function searchKey(text: string): string {
   return ' ' + text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+}
+
+/**
+ * Search results, best match first (new-user walkthrough, 2026-12-29): typing "heat" listed
+ * "Beat the Heat" and "Feel the Heat" above Heat: Pedal to the Metal, because results were A–Z.
+ *  1. the exact title ("azul" → Azul),
+ *  2. titles that start with what was typed ("heat" → Heat: Pedal to the Metal, Heat: Heavy Rain),
+ *     most-rated on BoardGameGeek first, so the game people mean beats its expansions,
+ *  3. everything else that matched, still A–Z so the long tail stays easy to scan.
+ * `popularity` is the BGG rating count (0 when unknown). Stable: ties keep the A–Z order.
+ */
+export function searchRank<T extends { key: string }>(games: T[], query: string, popularity: (g: T) => number): T[] {
+  const q = searchKey(query);
+  if (q === '  ') return games;
+  const tier = (g: T) => g.key === q ? 0 : g.key.startsWith(q.slice(0, -1)) ? 1 : 2;
+  return games.map((g, i) => ({ g, i, t: tier(g), p: popularity(g) }))
+    .sort((a, b) => a.t - b.t || (a.t < 2 ? b.p - a.p : 0) || a.i - b.i)
+    .map(x => x.g);
 }
 
 /**
@@ -138,6 +157,14 @@ export class LocalSearchService {
    * A saved game by its Tabletop.Events id, or undefined. My Lists fills players, time, shelf and
    * cover from it while each game's live record loads (2026-12-28).
    */
+  /** How many copies of a game (same name, util/game-format.ts copyKey) the saved list has; 0 before it loads. */
+  copiesNamed(name: string): number {
+    if (!this.ready()) return 0;
+    if (!this.countByName) { this.countByName = new Map(); for (const g of this.games) { const k = copyKey(g.name); this.countByName.set(k, (this.countByName.get(k) || 0) + 1); } }
+    return this.countByName.get(copyKey(name)) || 0;
+  }
+  private countByName?: Map<string, number>;
+
   game(id: string): SearchGame | undefined {
     if (!this.ready()) return undefined;
     if (!this.gameById) this.gameById = new Map(this.games.map(g => [g.id, g]));

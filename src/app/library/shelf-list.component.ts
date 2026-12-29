@@ -11,7 +11,7 @@ import { IconComponent } from '../shared/icon.component';
 import { InViewDirective } from '../shared/in-view.directive';
 import { SheetComponent } from '../shared/sheet.component';
 import { ThumbComponent } from '../shared/thumb.component';
-import { playTimeText, shelfKey, shelfLetterOf, statusText } from '../util/game-format';
+import { copiesText, copyKey, playTimeText, shelfKey, shelfLetterOf, statusText } from '../util/game-format';
 import { LocalSearchService } from '../service/local-search.service';
 import { RowFactsComponent } from '../shared/row-facts.component';
 import { isHotGame } from '../util/hot-games';
@@ -76,12 +76,12 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
         <button type="button" class="bl-btn outline" (click)="retry()">Try again</button>
       </div>
     } @else {
-      @for (row of visibleRows(); track row.game.id) {
+      @for (row of visibleRows(); track row.ids[0]) {
         @if (row.letterStart) {
           <h3 class="bl-section shelf-letter" [attr.id]="'shelf-letter-' + row.letter">{{ row.letter }}</h3>
         }
         <!-- Status asked for ~8 rows before a row appears (800px, 2026-12-28; was 200px) so it's usually there when it scrolls in. -->
-        <div class="bl-row bl-row-float" (blInView)="shelf.want(row.game.id)" blInViewMargin="800px">
+        <div class="bl-row bl-row-float" (blInView)="wantCopies(row.ids)" blInViewMargin="800px">
           <button type="button" class="bl-row-main" (click)="openGame(row.game)">
             <app-thumb [src]="row.game.thumb" [name]="row.game.name" />
             <span class="bl-row-text">
@@ -98,6 +98,8 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
                 } @else {
                   <span class="bl-pill checking">Checking…</span>
                 }
+                <!-- "1 of 3" when the game has several copies on this shelf (one row per game, 2026-12-29). -->
+                @if (row.copies) { <span class="bl-copies"><bl-icon name="copy" [size]="15" /><span class="visually-hidden">Copies: </span>{{ row.copies }}</span> }
                 <!-- No shelf on line 2 here (2026-12-16): the whole page is one shelf, named at the top, and
                      "CARD RACK NEW" on every row wrapped the line beside the letter strip. Same as My Lists,
                      where the shelf has its own place too. -->
@@ -122,7 +124,7 @@ const LETTER_ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
           <p class="body">Try fewer filters or a different spelling.</p>
         </div>
       }
-      @if (visibleRows().length < filtered().length) {
+      @if (visibleRows().length < groups().length) {
         <!-- Drawing more rows as this comes into view keeps long shelves fast on phones; 1200px (about a screen
              and a half, 2026-12-28) draws them before the end is reached. -->
         <div class="bl-more" (blInView)="showMore()" blInViewMargin="1200px">
@@ -224,6 +226,18 @@ export class ShelfListComponent {
     return LETTER_ORDER.filter(l => present.has(l));
   });
 
+  /**
+   * One row per game (walkthrough 2026-12-29, option B): copies with the same name share a row
+   * with "1 of 3" after the status, instead of repeating the game once per copy.
+   */
+  groups = computed(() => {
+    const out = new Map<string, { ids: string[] }>();
+    for (const g of this.filtered()) { const k = copyKey(g.name); const row = out.get(k); if (row) row.ids.push(g.id); else out.set(k, { ids: [g.id] }); }
+    return [...out.values()];
+  });
+  private byId = computed(() => new Map((this.games() || []).map(g => [g.id, g])));
+  wantCopies(ids: string[]): void { for (const id of ids) this.shelf.want(id); }
+
   visibleRows = computed(() => {
     const live = this.shelf.live();
     const now = this.now();
@@ -231,13 +245,16 @@ export class ShelfListComponent {
     const busy = this.busyIds();
     const index = this.showIndex();
     let last = '';
-    return this.filtered().slice(0, this.shown()).map(game => {
+    return this.groups().slice(0, this.shown()).map(({ ids: copyIds }) => {
+      // The row shows (and opens) the first copy on the shelf, else the first copy.
+      const game = this.byId().get(copyIds.find(id => { const i = live.get(id); return i && !Number(i.is_checked_out); }) || copyIds[0])!;
       const item = live.get(game.id);
       const letter = letterOf(game.name);
       const letterStart = index && letter !== last;
       last = letter;
       return {
-        game, letter, letterStart,
+        game, letter, letterStart, ids: copyIds,
+        copies: copyIds.length > 1 ? copiesText(copyIds.map(id => { const i = live.get(id); return i ? !Number(i.is_checked_out) : undefined; })) : '',
         status: item ? statusText(item, now) : '',
         out: !!item?.is_checked_out,
         /** Also on the Hot Games tables (tag on the row). */
@@ -313,7 +330,7 @@ export class ShelfListComponent {
   }
 
   showMore(): void {
-    this.shown.update(n => Math.min(n + MORE_ROWS, this.filtered().length));
+    this.shown.update(n => Math.min(n + MORE_ROWS, this.groups().length));
   }
 
   /**
@@ -326,10 +343,12 @@ export class ShelfListComponent {
    * you've started scrolling yourself.
    */
   jumpTo(letter: string): void {
-    const index = this.filtered().findIndex(g => letterOf(g.name) === letter);
+    // Rows are games now, not copies (2026-12-29), so the index is counted in groups().
+    const byId = this.byId();
+    const index = this.groups().findIndex(r => letterOf(byId.get(r.ids[0])?.name || '') === letter);
     if (index < 0) return;
     // Rows past the drawn ones don't exist yet: draw up to the target (plus a screenful).
-    if (index >= this.shown()) this.shown.set(Math.min(index + 30, this.filtered().length));
+    if (index >= this.shown()) this.shown.set(Math.min(index + 30, this.groups().length));
     const align = (): number | null => {
       const target = document.getElementById('shelf-letter-' + letter);
       if (!target) return null;

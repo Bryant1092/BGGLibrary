@@ -7,6 +7,7 @@ import { CommonModule } from '@angular/common';
 import { HideNavService } from '../service/hide-nav.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserService } from '../service/user.service';
+import { FirstRunService } from '../service/first-run.service';
 import { getAdditionalUserInfo } from '@angular/fire/auth';
 
 /** Sign-in errors that mean the email or password itself is wrong (Motion 40 shakes the form for these). */
@@ -25,6 +26,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private fb = inject(FormBuilder);
   private userService = inject(UserService);
+  private firstRun = inject(FirstRunService);
   private destroyRef = inject(DestroyRef);
   userSubscription?: Subscription;
   loginForm!: FormGroup;
@@ -278,6 +280,8 @@ export class LoginComponent implements OnInit, OnDestroy {
         email: userCredential.user.email?.toLocaleLowerCase() || ''
       });
     }).then(() => {
+      // A brand-new account gets the 3-step guide once (FirstRunGuideComponent, 2026-12-29).
+      this.firstRun.showGuideAfterSignUp();
       this.router.navigateByUrl(this.redirectUrl);
     }).catch((error: { code?: string }) => {
       console.error('Error registering:', error);
@@ -291,6 +295,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.clearMessages();
     this.userService.signUserInWithGoogle().then(userCredential => {
       this.signingIn = true;
+      // First Google sign-in = a new account: the 3-step guide once, like email sign-up (2026-12-29).
+      if (getAdditionalUserInfo(userCredential)?.isNewUser) this.firstRun.showGuideAfterSignUp();
       const googleUser = userCredential.user;
       // The old displayName.split(' ')[1] gave undefined for one-word names
       // (and crashed on a missing name), which made Firestore reject the profile.

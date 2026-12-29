@@ -147,7 +147,8 @@ export function badgeExpired(savedAt: number, now: number = Date.now()): boolean
 }
 
 /** The convention whose library days include this instant (Dallas date). */
-function conventionOn(ms: number): Convention | undefined {
+/** The convention whose library is running on this Dallas date (any of its days), or undefined. */
+export function conventionOn(ms: number): Convention | undefined {
   const key = dallasDateKey(ms);
   return CONVENTIONS.find(c => c.days.some(d => d.date === key));
 }
@@ -285,7 +286,7 @@ export interface DueInfo {
   dueAt: number;
   isLate: boolean;
   hours: number;
-  /** e.g. "New games (blue barcode) are due in 4 hours." */
+  /** e.g. "New games are due 4 hours after checkout." */
   rule: string;
   /** Typical return from the game's checkout history, only when it's before the due time. */
   soonerAt?: number;
@@ -331,10 +332,12 @@ export function dueInfo(game: DueInput, now: number = Date.now(),
   const isNew = new RegExp(`\\b${LIBRARY_RULES.newGameShelf}\\b`).test(shelf);
   const isCard = shelf.includes('CARD RACK');
   const hours = isNew ? LIBRARY_RULES.newGameHours : LIBRARY_RULES.otherGameHours;
-  const rule = isNew && isCard ? 'New card games (blue barcode) are due in 4 hours.'
-    : isNew ? 'New games (blue barcode) are due in 4 hours.'
-    : isCard ? 'Card and small box games (yellow barcode) are due in 8 hours.'
-    : 'Older games (white barcode) are due in 8 hours.';
+  // Plain words, no barcode colours (walkthrough 2026-12-29): nobody checks a barcode on their
+  // phone. The colours are explained once in the Library's "How the library works" sheet.
+  const rule = isNew && isCard ? 'New card games are due 4 hours after checkout.'
+    : isNew ? 'New games are due 4 hours after checkout.'
+    : isCard ? 'Card and small box games are due 8 hours after checkout.'
+    : 'Games are due 8 hours after checkout.';
 
   let dueAt = addCountedTime(checkedOutAt, hours * HOUR);
   let cappedAtFinalClose = false;

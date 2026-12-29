@@ -4,12 +4,17 @@
       <img src="icons/icon-72x72.png" alt="" width="30" height="30">
       <h1><button type="button" class="bl-tap-top" (click)="toTop()" [attr.aria-label]="'Library, back to top'">Library</button></h1>
       @if (status(); as s) {
-        <!-- Color backs up the words and the dot shape (filled = open, ring = closed), so it never carries the meaning alone. -->
-        <span class="bl-status" [class]="s.tone">
+        <!-- Color backs up the words and the dot shape (filled = open, ring = closed), so it never carries the meaning alone.
+             Tapping it opens "How the library works" (hours + checkout rules; walkthrough 2026-12-29): it already
+             talks about the library, so no new button was added to the header. The (i) says it can be tapped. -->
+        <button type="button" class="bl-status bl-status-btn" [class]="s.tone" (click)="sheet.set('howto')"
+                [attr.aria-label]="s.title + '. ' + s.detail + '. How the library works'">
           <span class="bl-dot" aria-hidden="true"></span>
-          <span class="lines"><strong>{{ s.title }}</strong><span>{{ s.detail }}</span></span>
-        </span>
+          <span class="lines" aria-hidden="true"><strong>{{ s.title }}</strong><span>{{ s.detail }}</span></span>
+          <bl-icon name="info" [size]="16" [stroke]="2.2" />
+        </button>
       }
+
       @if (scrolled()) {
         <!-- Search and filters scrolled away with the list: one tap brings them back, focused. -->
         <button type="button" class="bl-icon-btn accent" aria-label="Search and filters" style="margin-right: -8px" (click)="showControls(searchInput)">
@@ -33,11 +38,39 @@
         <bl-icon name="chevronRight" [size]="20" />
       </button>
     }
+    <!-- BGG news (NewsPromptComponent): one line here instead of a card over every tab (2026-12-29). -->
+    @if (!filters().query && !filters().shelf) { <app-news-prompt /> }
+    <!-- Prize drawings (walkthrough 2026-12-29): the badge-number field lived only deep in Account, so most
+         people never found it. Shown only on the con's own days, only until a badge number is saved or
+         "Not now" is tapped (for this con); never between cons. -->
+    @if (prizeAsk(); as con) {
+      <section class="bl-prize-ask" aria-labelledby="prize-ask-title">
+        <div class="head"><bl-icon name="trophy" [size]="24" /><strong id="prize-ask-title">Did your badge win a prize?</strong></div>
+        <p>BGG draws winners by badge number every evening of {{ con }}, and you have to pick up the next day. Add your badge number and we'll check every list for you.</p>
+        <div class="actions">
+          <button type="button" class="bl-btn" (click)="sheet.set('prize')">Add badge number</button>
+          <button type="button" class="bl-link-btn" (click)="skipPrizeAsk(con)">Not now</button>
+        </div>
+      </section>
+    }
+    <!-- One-time tip on the row icons (walkthrough 2026-12-29). Rows are one big button, so the ★ and
+         weight can't be tapped there; this explains them once, and the game pop-up explains them on tap. -->
+    @if (rowTip()) {
+      <section class="bl-tip-card" aria-label="Tip">
+        <strong>Quick tip</strong>
+        <p><bl-icon name="starFilled" [size]="14" /> is the BoardGameGeek rating, out of 10.
+          <bl-icon name="weight" [size]="15" /> is how heavy the rules are: green light, orange medium, red heavy.
+          <span class="bl-new-tag">NEW</span> games are due back in 4 hours, others in 8. Tap a game for the details.</p>
+        <button type="button" class="bl-link-btn" (click)="firstRun.markSeen('rowTip')">Got it</button>
+      </section>
+    }
     @if (newBanner()) {
       <button type="button" class="bl-win-banner bl-new-banner" (click)="toggleNew()">
         <bl-icon name="star" [size]="24" />
-        <span class="text"><strong>{{ newGames.count() }} new {{ newGames.count() === 1 ? 'game' : 'games' }} since your last visit</strong>
-          <span>Added to the BGG Library · plan your list early</span></span>
+        <!-- A date, not "since your last visit" (walkthrough 2026-12-29): a first-timer has no last visit,
+             so the old line read like a mistake. The date means the same to everyone. -->
+        <span class="text"><strong>{{ newGames.count() }} {{ newGames.count() === 1 ? 'game' : 'games' }} added to the library</strong>
+          <span>Since {{ newSince() }} · plan your list early</span></span>
         <span class="bl-new-see">See new</span><bl-icon name="chevronRight" [size]="20" />
       </button>
     }
@@ -271,7 +304,7 @@
         or the Wi-Fi is slow; each row's status is still live. Falls back to the library search
         below when nothing matches here (e.g. a game added after the saved list was made).
       -->
-      <app-local-results [games]="localMatches()" [paneId]="paneId()" [sort]="filters().sort" [availableOnly]="filters().availableOnly"
+      <app-local-results [games]="localMatches()" [query]="filters().query" [paneId]="paneId()" [sort]="filters().sort" [availableOnly]="filters().availableOnly"
                          [players]="filters().players" [playTime]="filters().playTime" [now]="now()"
                          [weight]="filters().weight" [bestWith]="filters().bestWith" [tag]="filters().tag" [minRating]="filters().minRating"
                          [listIds]="listGameIds()" [busyIds]="busyIds()" [listName]="signedIn() ? currentList()?.name : undefined"
@@ -373,6 +406,8 @@
                 <span class="bl-status-line">
                   <span class="bl-pill" [class.out]="row.out" [blChanged]="row.out" [blChangedKey]="row.item.id" [class.new]="row.isNew" [class.bl-flip]="returns.flipped().has(row.item.id)">{{ row.status }}</span>
                   <span class="bl-shelf"><bl-icon name="pin" [size]="14" [stroke]="2.2" /><span class="visually-hidden">Shelf</span>{{ row.shelf }}</span>
+                  <!-- "1 of 3": the game's copies, now one row per game (walkthrough 2026-12-29). -->
+                  @if (row.copies) { <span class="bl-copies"><bl-icon name="copy" [size]="15" /><span class="visually-hidden">Copies: </span>{{ row.copies }}</span> }
                 </span>
                 <app-row-facts [players]="row.players" [minutes]="row.minutes" [bggId]="row.item.bgg_id" />
                 <span class="bl-row-extra">
@@ -437,6 +472,19 @@
         @if (signedIn() && selectedGame(); as g) { <app-rating-controls [game]="g" /> }
       </app-game-sheet>
     }
+  }
+  @case ('prize') {
+    <app-sheet label="Prize drawings" (closed)="closeSheet()">
+      <app-prize-card />
+    </app-sheet>
+  }
+  @case ('howto') {
+    <app-sheet label="How the library works" (closed)="closeSheet()">
+      <h2>How the library works</h2>
+      <app-library-rules [now]="now()" />
+      <!-- A clear way out, and something to focus in the scrolling sheet (axe: scrollable-region-focusable, 2026-12-29). -->
+      <button type="button" class="bl-btn" style="width: 100%; margin-top: 16px" (click)="closeSheet()">Got it</button>
+    </app-sheet>
   }
   @case ('players') {
     <app-sheet label="Players" (closed)="closeSheet()">

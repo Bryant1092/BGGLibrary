@@ -14,6 +14,7 @@ import { ThemeChoice, ThemeService } from '../service/theme.service';
 import { InstallService } from '../service/install.service';
 import { WatchService } from '../service/watch.service';
 import { EventRemindersService, REMINDER_CHOICES } from '../service/event-reminders.service';
+import { FirstRunService } from '../service/first-run.service';
 import { UserService } from '../service/user.service';
 import { OfflineReadyService } from '../service/offline-ready.service';
 import { CoverCacheService } from '../service/cover-cache.service';
@@ -287,6 +288,13 @@ import { currentOrNextConvention } from '../util/library-time';
           </div>
         }
 
+        <!-- Opens the 3-step guide new accounts see once (FirstRunGuideComponent, 2026-12-29). -->
+        <div class="card">
+          <h2>How the app works</h2>
+          <p class="muted">A 3-step tour: finding games, lists that watch for returns, and phone alerts.</p>
+          <button type="button" class="bl-btn secondary" (click)="firstRun.guideOpen.set(true)">Show the tour</button>
+        </div>
+
         <!--
           Which version this phone runs (the build's date: newer is obvious at a glance, no
           number to look up). When someone reports a problem, "what's at the bottom of
@@ -339,6 +347,7 @@ export class AccountComponent implements OnInit {
     });
   }
   updates = inject(AppUpdateService);
+  readonly firstRun = inject(FirstRunService);
   private prize = inject(PrizeService);
   /** BGG has posted at least one drawing (the con is on): show the prize card first. */
   readonly prizeFirst = computed(() => this.prize.drawings().length > 0);

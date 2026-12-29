@@ -220,6 +220,13 @@ body {
 .bl-status .lines { display: flex; flex-direction: column; min-width: 0; line-height: 16px; }
 .bl-status strong { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-status .lines span { font-size: 12px; font-weight: 600; opacity: .9; white-space: nowrap; }
+/* The status is a button (opens "How the library works", 2026-12-29): same look, a 44px-tall target, the (i). */
+.bl-status-btn { border: 0; font: inherit; text-align: left; cursor: pointer; min-height: 44px; box-sizing: border-box; }
+.bl-status-btn > bl-icon { flex: none; opacity: .9; margin-left: -2px; }
+.bl-status-btn:focus-visible { outline: 2px solid var(--bl-accent-text); outline-offset: 2px; }
+/* Smallest iPhones (320 pt): the (i) cut "Open until midnight" to "Open until midn…"; tighter gaps and a
+   little more width keep the whole status readable. */
+@media (max-width: 359px) { .bl-status-btn { gap: 6px; padding: 6px 8px; max-width: 66%; } .bl-status-btn > bl-icon { margin-left: 0; } }
 .bl-status.open { background: var(--bl-avail-bg); color: var(--bl-avail-fg); }
 .bl-status.closingSoon { background: var(--bl-late-bg); color: var(--bl-late-fg); }
 .bl-status.upcoming { background: var(--bl-due-bg); color: var(--bl-due-fg); }
@@ -236,6 +243,20 @@ body {
 .bl-win-banner .text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bl-win-banner strong { font-size: 16px; }
 .bl-win-banner .text span { font-size: 14px; color: var(--bl-muted); }
+/* "Did your badge win a prize?" on the Library home during a con (2026-12-29). */
+.bl-prize-ask { margin: 10px 16px 0; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--bl-tonal); background: var(--bl-accent-soft); display: flex; flex-direction: column; gap: 8px; }
+.bl-prize-ask .head { display: flex; align-items: center; gap: 10px; }
+.bl-prize-ask .head bl-icon { color: var(--bl-accent-text); flex: none; }
+.bl-prize-ask .head strong { font-size: 17px; }
+.bl-prize-ask p { margin: 0; font-size: 15px; line-height: 21px; }
+.bl-prize-ask .actions { display: flex; align-items: center; gap: 12px; }
+.bl-prize-ask .actions .bl-btn { width: auto; min-height: 44px; padding: 0 18px; border-radius: 22px; }
+/* One-time tips for new people (FirstRunService, 2026-12-29): quiet card, "Got it" closes it for good. */
+.bl-tip-card { margin: 10px 16px 0; padding: 12px 14px 4px; border-radius: 14px; background: var(--bl-field); display: flex; flex-direction: column; gap: 4px; }
+.bl-tip-card strong { font-size: 15px; }
+.bl-tip-card p { margin: 0; font-size: 14px; line-height: 21px; }
+.bl-tip-card p bl-icon { vertical-align: -2px; }
+.bl-tip-card .bl-link-btn { align-self: flex-end; min-height: 44px; }
 /* New in the library (2026-11-23): chip tint while there are unseen new games, banner, NEW tag. */
 .bl-chip.bl-chip-new { background: var(--bl-accent-soft); color: var(--bl-accent-text); border-color: transparent; }
 .bl-new-banner .bl-new-see { flex: none; font-size: 14px; font-weight: 700; color: var(--bl-accent-text); }
@@ -328,6 +349,8 @@ body {
 .bl-name { font-size: 16px; font-weight: 600; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .bl-status-line { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
 .bl-shelf { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
+/* "1 of 3" copies after the shelf (2026-12-29): same weight as the shelf so the status line reads as one strip. */
+.bl-copies { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
 .bl-meta { display: flex; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--bl-muted); flex-wrap: wrap; }
 .bl-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 /* Most played (all time): the number the list is sorted by, so it stands out a little. */
@@ -594,7 +617,7 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
   position: fixed; left: 12px; right: 12px; bottom: calc(var(--bl-tabbar-h) + env(safe-area-inset-bottom) + 12px); z-index: 60;
   display: flex; flex-direction: column; pointer-events: none;
 }
-.bl-dock .bl-toast, .bl-dock .bl-news-prompt { position: relative; left: auto; right: auto; bottom: auto; top: auto; width: 100%; box-sizing: border-box; margin-top: 8px; pointer-events: auto; }
+.bl-dock .bl-toast { position: relative; left: auto; right: auto; bottom: auto; top: auto; width: 100%; box-sizing: border-box; margin-top: 8px; pointer-events: auto; }
 .bl-sheet-open .bl-dock { bottom: auto; top: calc(4px + env(safe-area-inset-top)); }
 .bl-sheet-open .bl-dock .bl-toast { top: auto; }
 
@@ -677,32 +700,21 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
   font-size: 12px; font-weight: 800; line-height: 16px; text-align: center;
 }
 
-/* ---------- "New from BGG" message (NewsPromptComponent) ---------- */
-/* Same look and place as toasts (just above the tab bar) but it waits for the reader.
-   z-index under toasts (60) and sheets (50+), and hidden while a sheet is open, so it
-   never covers a sheet's buttons. */
-.bl-news-prompt {
-  position: fixed; left: 12px; right: 12px; bottom: calc(var(--bl-tabbar-h) + env(safe-area-inset-bottom) + 12px); z-index: 45;
-  max-width: 480px; margin: 0 auto; padding: 12px 14px 12px; border-radius: 16px; display: flex; flex-direction: column; gap: 8px;
-  background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: 0 8px 28px rgba(0, 0, 0, .28); font-family: var(--bl-font);
-  animation: bl-rise .32s cubic-bezier(0.32, 0.72, 0, 1);
-}
-.bl-sheet-open .bl-news-prompt { display: none; }
-@keyframes bl-rise { from { transform: translateY(16px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .bl-news-prompt { animation: none; } }
-.bl-news-prompt .head { display: flex; align-items: center; gap: 8px; }
-.bl-news-prompt .badge-icon { flex: none; width: 26px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: var(--bl-accent); color: #fff; }
-.bl-news-prompt .kicker { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--bl-toast-muted); }
-.bl-news-prompt .close { width: 44px; height: 44px; margin: -12px -10px -12px 0; border: 0; background: transparent; color: var(--bl-toast-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.bl-news-prompt .post { display: flex; flex-direction: column; gap: 2px; }
-.bl-news-prompt .post strong { font-size: 16px; line-height: 21px; }
-.bl-news-prompt .post span, .bl-news-prompt .more { font-size: 14px; line-height: 19px; color: var(--bl-toast-muted); }
-.bl-news-prompt .actions { display: flex; gap: 10px; margin-top: 4px; }
-.bl-news-prompt .actions button { height: 44px; border-radius: 12px; font: inherit; font-size: 15px; cursor: pointer; }
-/* White on the accent is 5.2:1 in both modes. */
-.bl-news-prompt .read { flex: 1; border: 0; background: var(--bl-accent); color: #fff; font-weight: 700; }
-.bl-news-prompt .later { flex: none; width: 96px; border: 1.5px solid var(--bl-toast-muted); background: transparent; color: var(--bl-toast-fg); font-weight: 600; }
-.bl-news-prompt :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+/* ---------- "New from BGG" banner (NewsPromptComponent) ---------- */
+/* One line at the top of the Library home (2026-12-29); was a dark card floating over every tab.
+   Uses the "due" blue so it reads as information, not as the accent-orange "You won"/new-games
+   banners next to it. Tap targets: the whole line (52px) and a 44px ×. */
+.bl-news-strip { margin: 10px 16px 0; border-radius: 14px; border: 1px solid var(--bl-due-border); background: var(--bl-due-bg); color: var(--bl-due-fg); }
+.bl-news-strip .bar { display: flex; align-items: center; }
+.bl-news-strip .toggle { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bl-news-strip .toggle > bl-icon { flex: none; }
+.bl-news-strip .what { flex: 1; min-width: 0; font-size: 15px; }
+.bl-news-strip .read { flex: none; font-size: 14px; font-weight: 700; }
+.bl-news-strip .close { flex: none; width: 44px; height: 52px; border: 0; background: none; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.bl-news-strip .posts { display: flex; flex-direction: column; gap: 6px; padding: 0 12px 12px; }
+.bl-news-strip .post { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--bl-surface); color: var(--bl-text); font: inherit; text-align: left; cursor: pointer; }
+.bl-news-strip .post strong { font-size: 15px; line-height: 20px; }
+.bl-news-strip .post span { font-size: 13px; line-height: 18px; color: var(--bl-muted); }
 
 /* ---------- BGG posts and guide pages (ConHtmlComponent) ---------- */
 /* Their HTML comes without styling (see cleanConHtml), so it's laid out here in the app's type. */
