@@ -34,6 +34,7 @@ import { OfflineReadyService } from './service/offline-ready.service';
 import { AppUpdateService } from './service/app-update.service';
 import { UpdateBarComponent } from './shared/update-bar.component';
 import { keepStorage } from './util/persist-storage';
+import { noteCoverSource } from './util/shared-cover';
 import { CoverCacheService } from './service/cover-cache.service';
 
 @Component({
@@ -159,10 +160,12 @@ export class AppComponent implements OnInit {
       setTimeout(() => btn.classList.remove('bl-tapped'), 1200); // covers a slow save
     };
     document.addEventListener('click', markTap, true);
+    // Shared cover (design #8): remember which row's cover was tapped, for the game pop-up.
+    document.addEventListener('click', noteCoverSource, true);
     // iPhone Safari only shows :active (press feedback: buttons at 0.97, the switch stretch) when
     // a touch listener exists on the page; an empty passive one is the standard switch-on.
     document.addEventListener('touchstart', () => undefined, { passive: true });
-    this.destroyRef.onDestroy(() => document.removeEventListener('click', markTap, true));
+    this.destroyRef.onDestroy(() => { document.removeEventListener('click', markTap, true); document.removeEventListener('click', noteCoverSource, true); });
     // Loading placeholders → content (Motion 14): whatever replaces a block of placeholder rows
     // fades in, on every page that has them, without each page doing it.
     const fadeIn = new MutationObserver(records => {

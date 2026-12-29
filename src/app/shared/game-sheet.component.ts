@@ -272,7 +272,7 @@ const LONG_TITLE = 30;
       <div class="head" [class.long]="longTitle()">
         <!-- Tap the box for the full-size cover (BGG's image), e.g. to spot it on the shelf. -->
         @if (coverUrl()) {
-          <button type="button" class="cover-btn" (click)="coverOpen.set(true)" [attr.aria-label]="'Show the box cover of ' + game().name">
+          <button type="button" class="cover-btn" data-cover-target (click)="coverOpen.set(true)" [attr.aria-label]="'Show the box cover of ' + game().name">
             <app-thumb [src]="game().bgg_icon_uri" [name]="game().name" [size]="112" [radius]="14" [lazy]="false" />
             <!-- The sharp version on top, shown only once it has fully loaded: on slow Wi-Fi the small one just stays. -->
             @if (hdUrl(); as hd) {
@@ -281,7 +281,7 @@ const LONG_TITLE = 30;
             <span class="zoom" aria-hidden="true"><bl-icon name="search" [size]="15" [stroke]="2.4" /></span>
           </button>
         } @else {
-          <app-thumb [src]="game().bgg_icon_uri" [name]="game().name" [size]="112" [radius]="14" [lazy]="false" />
+          <app-thumb data-cover-target [src]="game().bgg_icon_uri" [name]="game().name" [size]="112" [radius]="14" [lazy]="false" />
         }
         <div class="text">
           <h2>{{ game().name }}</h2>

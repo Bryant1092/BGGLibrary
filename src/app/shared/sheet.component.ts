@@ -1,4 +1,5 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, input, OnDestroy, OnInit, output, viewChild } from '@angular/core';
+import { afterNextRender, AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, Injector, input, OnDestroy, OnInit, output, viewChild } from '@angular/core';
+import { CoverFlight, flyCoverIn } from '../util/shared-cover';
 
 /** Sheets currently open, oldest first. Only the last one is "on top". */
 const openSheets: SheetComponent[] = [];
@@ -112,9 +113,16 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
           [{ clipPath: 'circle(0% at 50% 100%)' }, { clipPath: 'circle(150% at 50% 100%)' }],
           { duration: 450, easing: 'cubic-bezier(.65, 0, .35, 1)' });
       } else {
+        const ms = centered() ? 280 : 380;
+        const opened = performance.now();
         this.panel().nativeElement.animate(centered()
           ? [{ transform: 'translateY(24px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }]
-          : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: centered() ? 280 : 380, easing: SETTLE });
+          : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: ms, easing: SETTLE });
+        // Shared cover (design #8): the tapped row's cover flies to this pop-up's cover spot, once
+        // the content (the game's cover) is on the page; it lands as the pop-up settles.
+        afterNextRender(() => {
+          this.cover = flyCoverIn(this.panel().nativeElement, Math.max(200, ms - (performance.now() - opened)));
+        }, { injector: this.injector });
       }
     }
   }
@@ -131,6 +139,9 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
    * to the top and the finger moves mostly downward, so scrolling a long sheet, sideways
    * chip rows and pulling back up all work as before. × and tap-outside still work.
    */
+  private injector = inject(Injector);
+  private cover: CoverFlight | null = null;
+
   private swipeCleanup?: () => void;
 
   private listenForSwipe(): void {
@@ -169,6 +180,7 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
           panel.style.boxShadow = `0 70px 0 0 ${getComputedStyle(panel).backgroundColor}`;
         }
         dragging = true;
+        this.cover?.stop(); // a swipe during the cover's flight: land it now
         panel.style.transition = scrim.style.transition = 'none';
       }
       e.preventDefault(); // stop the sheet's own scroll / bounce while dragging it
@@ -263,6 +275,9 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
     const fromY = panel.style.transform || 'none';
     const fromOpacity = scrim.style.opacity || '1';
     scrimCopy.animate([{ opacity: fromOpacity }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+    // Shared cover: fly back into its row alongside the slide (same length as the slide).
+    this.cover?.back(panelCopy, centered() && fromY === 'none' ? 200 : 240);
+    this.cover = null;
     const slide = centered() && fromY === 'none'
       ? panelCopy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(16px) scale(.98)', opacity: 0 }], { duration: 200, easing: EXIT, fill: 'forwards' })
       : panelCopy.animate([{ transform: fromY }, { transform: 'translateY(100%)' }], { duration: 240, easing: EXIT, fill: 'forwards' });
