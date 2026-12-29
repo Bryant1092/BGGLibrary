@@ -416,6 +416,8 @@ Next: shared cover transition (#8 of the design research) with a slight arc, sin
 
 Kept on purpose: ratings sharing stays on by default (owner, Dec 29). Ideas from the laws, not built: end-of-con recap (already in the to-do list).
 
+**Six more UX laws (Dec 29, 2026; owner's videos, researched):** built the **law of closure** fix: More like this cards size to the row (`clamp(96px, (100cqi − 10px) / 3.33, 128px)`, `container-type: inline-size` on `.like`) so three show and the fourth peeks about a third on 375–430 pt iPhones (was 3 cards fitting almost exactly, 4 % of the next showing, so the row looked like the whole set); 320 pt shows 2 and most of the third. Already right: figure-ground (the pop-up backdrop drops the page from ~17:1 to ~5.6:1; 2.5:1 would need ~70 % black, too heavy), banner blindness (a prize win comes as a pop-up and a notification, not only a banner), Parkinson's law (badge, search, list and con remembered), choice overload (search and a few chips; note a 50-experiment meta-analysis found the average effect near zero). Uniform connectedness: no multi-step flows to join.
+
 ### In-app messages and alerts (Dec 24, 2026)
 
 - One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.

@@ -223,7 +223,17 @@ const LONG_TITLE = 30;
     .like-card, .mini { position: relative; }
     .mini-list { display: flex; flex-direction: column; gap: 6px; }
     /* Sideways row of cards, the pattern app stores use for "You might also like". */
-    .like { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; }
+    .like { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; container-type: inline-size; }
+    /*
+     * Law of closure (Dec 29, owner's tips): the next card peeks about a third, so the row reads as
+     * "there's more". With fixed 112 px cards three fit a 390 pt iPhone almost exactly and the fourth
+     * showed 4 %, which looked like the whole set. Width from the row: 20 + 3 × (w + 10) + w / 3 = row
+     * width, so w = (content width − 10) / 3.33; 96–128 px on small phones and the iPad dialog.
+     */
+    .like-card { width: clamp(96px, calc((100cqi - 10px) / 3.33), 128px) !important; }
+    .like-card .like-pic, .like-card app-thumb { display: block; width: 100% !important; height: auto !important; aspect-ratio: 1; }
+    /* The picture inside app-thumb is sized in styles.css (this component's styles can't reach it). */
+    .like-card .like-hd { width: 100%; height: 100%; }
     .like::-webkit-scrollbar { display: none; }
     .like-card { flex: none; width: 112px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none;
       font: inherit; color: inherit; text-align: left; cursor: pointer; }

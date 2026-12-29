@@ -1198,3 +1198,7 @@ p, .bl-empty .body { text-wrap: pretty; }
   --bl-field: #2f2c29;
   background: var(--bl-surface);
 }
+
+/* More like this cards size to the row (closure peek, Dec 29; game-sheet.component.ts): the cover
+   inside app-thumb follows the card instead of its fixed 112 px. */
+app-game-sheet .like-card app-thumb img, app-game-sheet .like-card app-thumb .fallback { width: 100% !important; height: 100% !important; }
