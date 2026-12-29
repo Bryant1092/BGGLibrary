@@ -104,6 +104,7 @@ export class LocalSearchService {
           this.picAlias = file.pics || {};
           this.byId = new Map(this.games.map(g => [g.id, g.bggId]));
           this.thumbById = undefined;
+          this.byName = undefined; this.gameById = undefined; // rebuilt on first use from the new list
           this.byBgg.clear();
           for (const g of this.games) if (g.bggId) this.byBgg.set(g.bggId, [...(this.byBgg.get(g.bggId) || []), g]);
           this.loading = false;
@@ -160,10 +161,20 @@ export class LocalSearchService {
   /** How many copies of a game (same name, util/game-format.ts copyKey) the saved list has; 0 before it loads. */
   copiesNamed(name: string): number {
     if (!this.ready()) return 0;
-    if (!this.countByName) { this.countByName = new Map(); for (const g of this.games) { const k = copyKey(g.name); this.countByName.set(k, (this.countByName.get(k) || 0) + 1); } }
-    return this.countByName.get(copyKey(name)) || 0;
+    return this.namedIndex().get(copyKey(name))?.length || 0;
   }
-  private countByName?: Map<string, number>;
+  /**
+   * Copies by name, built once per list (Dec 29): copiesByName used to scan all ~8,000 games on
+   * every call, and the Library calls it in a loop; the game pop-up's first frames are smoother too.
+   */
+  private byName?: Map<string, SearchGame[]>;
+  private namedIndex(): Map<string, SearchGame[]> {
+    if (!this.byName) {
+      this.byName = new Map();
+      for (const g of this.games) { const k = copyKey(g.name); const list = this.byName.get(k); if (list) list.push(g); else this.byName.set(k, [g]); }
+    }
+    return this.byName;
+  }
 
   /**
    * Every saved copy of a game by name (copyKey). For the pop-up's Copies list when Tabletop.Events'
@@ -172,8 +183,7 @@ export class LocalSearchService {
    */
   copiesByName(name: string): SearchGame[] {
     if (!this.ready()) return [];
-    const k = copyKey(name);
-    return this.games.filter(g => copyKey(g.name) === k);
+    return [...(this.namedIndex().get(copyKey(name)) || [])];
   }
 
   game(id: string): SearchGame | undefined {

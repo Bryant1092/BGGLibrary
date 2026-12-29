@@ -401,6 +401,10 @@ Rules kept from the research: sentence case (a choice; Apple itself uses title c
 
 Next: shared cover transition (#8 of the design research) with a slight arc, since it is the one diagonal move (Material: single-axis moves stay straight).
 
+**Shared cover transition: tried and removed (Dec 29, 2026).** Built (row cover flying into the game pop-up), then removed at the owner's request after the iPhone check: the pop-up already shows the small cover and fades to the sharp one, so a second cover flying in on top looked off. Apple's guidance agrees it suits large cells more than 52 px rows. Don't bring it back.
+
+**Pop-up slide polish (Dec 29, 2026; owner: "make sure it looks smooth to the human eye and when it closes"):** closing now uses the same iOS drawer curve as opening (`SETTLE`, 280 ms, about a quarter shorter than the 380 ms opening) instead of an ease-in that waited a beat before leaving; after a swipe down the rest of the slide is shorter in proportion (min 160 ms) so it keeps the finger's speed; the background fades with it; `will-change: transform` only while the pop-up moves so the slide starts on the GPU. Measured in Chrome (normal CPU): closing drops no frames and is mostly gone within 0.1 s. `LocalSearchService` now indexes copies by name once per list (`copiesByName` scanned all ~8,000 games per call; also called in a loop on the Library page), and that index and the id index are reset when a new list loads.
+
 ### In-app messages and alerts (Dec 24, 2026)
 
 - One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.

@@ -31,8 +31,13 @@ function unlockPage(): void {
 
 /** iOS's own sheet curve: starts fast and settles gently, so the panel doesn't snap into place. */
 const SETTLE = 'cubic-bezier(0.32, 0.72, 0, 1)';
-/** Accelerates away when closing. */
-const EXIT = 'cubic-bezier(0.4, 0, 1, 1)';
+/*
+ * Closing uses SETTLE too (Dec 29, owner: "make sure it looks smooth when it closes"). It was an
+ * ease-in (0.4, 0, 1, 1) that started slowly, so after a tap on × the pop-up seemed to wait a beat
+ * before leaving. iOS sheets start moving at once; ease-out-style curves for exits (Emil Kowalski:
+ * "never ease-in on UI"). 280 ms: about a quarter shorter than the 380 ms opening.
+ */
+const CLOSE_MS = 280;
 /**
  * iPad and other wide windows show the sheet as a centered card (styles.css, "iPad and wider
  * windows"), so it fades in with a short rise instead of sliding up the whole screen. Same
@@ -112,9 +117,14 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
           [{ clipPath: 'circle(0% at 50% 100%)' }, { clipPath: 'circle(150% at 50% 100%)' }],
           { duration: 450, easing: 'cubic-bezier(.65, 0, .35, 1)' });
       } else {
-        this.panel().nativeElement.animate(centered()
+        const panel = this.panel().nativeElement;
+        // Tell the browser before the first frame that this layer will move, so the slide starts
+        // on the GPU without a stutter; cleared afterwards (it costs memory while set).
+        panel.style.willChange = 'transform';
+        const open = panel.animate(centered()
           ? [{ transform: 'translateY(24px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }]
           : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: centered() ? 280 : 380, easing: SETTLE });
+        open.onfinish = open.oncancel = () => { panel.style.willChange = ''; };
       }
     }
   }
@@ -262,10 +272,16 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
     // After a swipe down the panel is part-way down and the background part-faded: carry on from there.
     const fromY = panel.style.transform || 'none';
     const fromOpacity = scrim.style.opacity || '1';
-    scrimCopy.animate([{ opacity: fromOpacity }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+    panelCopy.style.willChange = 'transform, opacity';
+    // After a swipe the panel is already part-way down: the rest of the way takes less time, so it
+    // keeps the finger's speed instead of slowing down (never under 160 ms).
+    const pulled = /translateY\((-?[\d.]+)px\)/.exec(fromY);
+    const left = pulled ? Math.max(0, 1 - parseFloat(pulled[1]) / Math.max(1, panel.offsetHeight || panelCopy.offsetHeight)) : 1;
+    const ms = Math.max(160, Math.round(CLOSE_MS * left));
+    scrimCopy.animate([{ opacity: fromOpacity }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
     const slide = centered() && fromY === 'none'
-      ? panelCopy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(16px) scale(.98)', opacity: 0 }], { duration: 200, easing: EXIT, fill: 'forwards' })
-      : panelCopy.animate([{ transform: fromY }, { transform: 'translateY(100%)' }], { duration: 240, easing: EXIT, fill: 'forwards' });
+      ? panelCopy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(16px) scale(.98)', opacity: 0 }], { duration: 220, easing: SETTLE, fill: 'forwards' })
+      : panelCopy.animate([{ transform: fromY }, { transform: 'translateY(100%)' }], { duration: ms, easing: SETTLE, fill: 'forwards' });
     slide.onfinish = () => ghost.remove();
     setTimeout(() => ghost.remove(), 600); // in case the animation is interrupted
   }
