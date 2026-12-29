@@ -159,6 +159,9 @@ export class AppComponent implements OnInit {
       setTimeout(() => btn.classList.remove('bl-tapped'), 1200); // covers a slow save
     };
     document.addEventListener('click', markTap, true);
+    // iPhone Safari only shows :active (press feedback: buttons at 0.97, the switch stretch) when
+    // a touch listener exists on the page; an empty passive one is the standard switch-on.
+    document.addEventListener('touchstart', () => undefined, { passive: true });
     this.destroyRef.onDestroy(() => document.removeEventListener('click', markTap, true));
     // Loading placeholders → content (Motion 14): whatever replaces a block of placeholder rows
     // fades in, on every page that has them, without each page doing it.

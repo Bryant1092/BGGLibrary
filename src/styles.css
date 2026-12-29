@@ -589,6 +589,11 @@ html.bl-stale .bl-pill:not(.pending) { background: var(--bl-field); color: var(-
 .bl-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
 [role="switch"][aria-checked="true"] .bl-switch { background: var(--bl-accent); }
 [role="switch"][aria-checked="true"] .bl-switch::after { transform: translateX(18px); }
+/* Switch stretch (Dec 29, owner's motion tips; the iPhone's own switches do this): while a finger
+   is down the knob widens 12% toward the middle, then slides and settles to a circle. */
+.bl-switch::after { transition: transform .2s cubic-bezier(.22, 1, .36, 1), width .15s ease-out; }
+[role="switch"]:active .bl-switch::after { width: 25px; }
+[role="switch"][aria-checked="true"]:active .bl-switch::after { transform: translateX(15px); }
 /* Your rating on a My Lists row (Liked / Not for me / Want to buy). */
 .bl-row.has-rate { flex-wrap: wrap; row-gap: 2px; }
 /* Second line under the game (lines up with the name, past the 52px picture). */
@@ -1167,3 +1172,16 @@ p, .bl-empty .body { text-wrap: pretty; }
 /* Research build 4 (2026-12-29): long reading text stops at about 65 characters a line so the
    eye finds the next line (wide iPad pop-ups and panes). */
 .desc, .fm-desc, .bl-con-html p, .bl-con-html li { max-width: 34em; } /* about 65–70 characters */
+
+
+/* Press feedback (Dec 29, owner's motion tips; Emil Kowalski's 0.97): buttons and chips shrink a
+   little while a finger is down, so the tap is felt before anything else happens. Transform only,
+   100 ms in / 160 ms back. Off with Reduce Motion (the color change on tap still shows). The
+   List + button keeps its own 0.94 on the circle. */
+.bl-btn, .bl-chip, .bl-icon-btn { transition: transform .16s cubic-bezier(.22, 1, .36, 1); }
+.bl-btn:active:not(:disabled), .bl-chip:active:not(:disabled), .bl-icon-btn:active:not(:disabled) { transform: scale(.97); transition-duration: .1s; }
+@media (prefers-reduced-motion: reduce) {
+  .bl-btn:active, .bl-chip:active, .bl-icon-btn:active { transform: none; }
+  [role="switch"]:active .bl-switch::after { width: 22px; }
+  [role="switch"][aria-checked="true"]:active .bl-switch::after { transform: translateX(18px); }
+}

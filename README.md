@@ -392,6 +392,15 @@ Fixed at the same time: since round 12 (#56) the search field's magnifier and X 
 
 Rules kept from the research: sentence case (a choice; Apple itself uses title case on iOS buttons); grays tinted toward the brand orange, not blue; button text 15–17 pt in 44 pt buttons (no "half the height" standard). Still to do: shared cover transition (row cover grows into the pop-up cover, soft cover first, sharp one fades in after landing; mockup shown Dec 29; not built yet, needs a real-iPhone check of view transitions).
 
+**Motion tips, second list (Dec 29, 2026; researched: Emil Kowalski, Material, Apple WWDC23 springs):** already followed: ease-out entrances / ease-in-out on-screen moves, exits shorter than entrances (pop-up 380 → 240 ms), no bouncy springs, drags follow the finger 1:1, pulse on success, icon blur crossfade, rubber band, mask reveals. Not used: dropdown / popover rules (the app has bottom pop-ups, not popovers), 30 ms row stagger (lists reload on every search; frequent = no motion). Built:
+
+| # | Effect | Where | Time | Reduce Motion |
+|---|---|---|---|---|
+| 59 | Buttons, chips and icon buttons shrink to 0.97 while pressed | `.bl-btn`, `.bl-chip`, `.bl-icon-btn` `:active`; empty passive `touchstart` in `AppComponent` so iPhone Safari shows `:active` | 100 ms in, 160 ms back | off |
+| 60 | Switch knob stretches 12 % toward the middle while pressed, like iOS switches | `.bl-switch::after` | 150 ms | off |
+
+Next: shared cover transition (#8 of the design research) with a slight arc, since it is the one diagonal move (Material: single-axis moves stay straight).
+
 ### In-app messages and alerts (Dec 24, 2026)
 
 - One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.
