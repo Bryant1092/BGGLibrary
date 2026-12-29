@@ -245,7 +245,19 @@ export class LibraryComponent implements OnInit, OnDestroy {
   listsLoaded = signal(false);
   private currentListId$ = new BehaviorSubject<string | undefined>(undefined);
   /** Ids of games in the current list, kept live so friends' changes show up. */
-  listGameIds = signal<Set<string>>(new Set());
+  /** The ids saved on the current list (the copies people added). */
+  savedListIds = signal<Set<string>>(new Set());
+  /**
+   * Every copy of the games on the current list (2026-12-29): rows are one per game and show
+   * whichever copy is on the shelf, so "on your list" goes by game. Before, a row showing the other
+   * copy offered "+" again and the game was saved twice.
+   */
+  listGameIds = computed(() => {
+    const saved = this.savedListIds();
+    const all = new Set(saved);
+    for (const id of saved) { const g = this.localSearch.game(id); if (g) for (const c of this.localSearch.copiesByName(g.name)) all.add(c.id); }
+    return all;
+  });
   /** Games with an add/remove in progress, keyed by id. */
   busyIds = signal<Set<string>>(new Set());
 
@@ -799,7 +811,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
       switchMap(id => id ? this.gameService.watchGameList(id).pipe(catchError(() => of(undefined))) : of(undefined)),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(list => {
-      this.listGameIds.set(new Set((list?.gameList || []).map(g => g.id!).filter(Boolean)));
+      this.savedListIds.set(new Set((list?.gameList || []).map(g => g.id!).filter(Boolean)));
     });
 
     if (this.items().length === 0) {
@@ -1123,7 +1135,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
     this.setBusy(item.id, true);
     this.gameService.addGameToList(list.id, { bgg_id: item.bgg_id, name: item.name, photo: item.bgg_icon_uri, id: item.id })
       .then(() => {
-        this.listGameIds.update(ids => new Set(ids).add(item.id));
+        this.savedListIds.update(ids => new Set(ids).add(item.id));
         if (offerUndo) {
           this.toast.show({ text: `Added ${item.name} to ${list.name}`, actionLabel: 'Undo', action: () => this.removeGame(item, list, false) });
         }
@@ -1138,11 +1150,14 @@ export class LibraryComponent implements OnInit, OnDestroy {
 
   private removeGame(item: BggItem, list: UserGameListRef, offerUndo: boolean): void {
     this.setBusy(item.id, true);
-    this.gameService.removeGamefromList(list.id, { id: item.id })
+    // The saved entry may be another copy of this game (or two copies): remove whichever are saved.
+    const saved = this.savedListIds();
+    const ids = [item.id, ...this.localSearch.copiesByName(item.name).map(c => c.id)].filter((id, i, a) => saved.has(id) && a.indexOf(id) === i);
+    this.gameService.removeGamesFromList(list.id, ids.length ? ids : [item.id])
       .then(() => {
-        this.listGameIds.update(ids => {
-          const next = new Set(ids);
-          next.delete(item.id);
+        this.savedListIds.update(cur => {
+          const next = new Set(cur);
+          for (const id of ids) next.delete(id);
           return next;
         });
         if (offerUndo) {

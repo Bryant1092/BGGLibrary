@@ -57,7 +57,15 @@ type ListSheet = 'lists' | 'rate' | 'details' | 'actions' | 'create' | 'rename' 
 
 interface ListRow {
   game: Game;
+  /**
+   * The copy the row shows (2026-12-29, owner-approved mockup "My Lists with several copies"): the saved
+   * copy, or when it's out another copy that's on the shelf, or when all are out the one due back first.
+   */
   item?: BggItem;
+  /** The saved copy's own live record (what was added to the list). */
+  own?: BggItem;
+  /** Other entries on this list for the same game (a second copy added): one row, removed and played together. */
+  alsoIds?: string[];
   /** The game from the phone's saved list while `item` (live) loads: facts and shelf only, never Available / Out. */
   savedItem?: BggItem;
   failed: boolean;
@@ -340,9 +348,20 @@ export class ListsComponent implements OnInit, OnDestroy {
     const details = this.details();
     const failed = this.failedIds();
     const reactions = this.reactions.byGame();
-    return (this.games() || []).map(game => {
+    this.copyStatus.live(); // re-run when another copy's status arrives (bestCopy reads it)
+    // One row per game (copyKey): two copies of a game added to a list show once, the unplayed one first.
+    const groups = new Map<string, Game[]>();
+    for (const g of this.games() || []) {
+      const k = copyKey(g.name || '');
+      const list = groups.get(k);
+      if (list) list.push(g); else groups.set(k, [g]);
+    }
+    return [...groups.values()].map(group => {
+      const game = group.find(g => !g.played) ?? group[0];
+      const alsoIds = group.filter(g => g !== game).map(g => g.id!);
       const reaction = reactions.get(game.id!) || {};
-      const item = details.get(game.id!);
+      const own = details.get(game.id!);
+      const item = this.bestCopy(own);
       // Until the live record arrives, players, time, shelf and cover come from the phone's saved
       // list (2026-12-28: rows used to show only the name and "Checking…" for the first second or
       // two). Only Available / Out waits for Tabletop.Events.
@@ -351,7 +370,7 @@ export class ListsComponent implements OnInit, OnDestroy {
       const facts = item ?? savedItem;
       const shelf = facts ? shelfText(facts) : '';
       return {
-        game, item, savedItem, failed: failed.has(game.id!), shelf, shelfFit: LETTERED_SHELVES[shelf.toUpperCase()] ? 'two' : shelf.length <= 2 ? 'short' : shelf.length === 3 ? 'mid' : 'long', badgeShelf: shelfBadgeText(shelf),
+        game, item, own, alsoIds, savedItem, failed: failed.has(game.id!), shelf, shelfFit: LETTERED_SHELVES[shelf.toUpperCase()] ? 'two' : shelf.length <= 2 ? 'short' : shelf.length === 3 ? 'mid' : 'long', badgeShelf: shelfBadgeText(shelf),
         badgeTop: LETTERED_SHELVES[shelf.toUpperCase()] ?? '', badgeLetter: LETTERED_SHELVES[shelf.toUpperCase()] ? shelfLetterOf(game.name || '') : '',
         liked: reaction.liked ?? null, buy: !!reaction.buy,
         checkedIn: item ? checkedInText(item, now) : '',
@@ -447,22 +466,49 @@ export class ListsComponent implements OnInit, OnDestroy {
    */
   private copyStatus = inject(ShelfService);
   private otherCopies(item: BggItem): string[] {
-    return this.localSearch.copiesOfBgg(item.bgg_id || 0).filter(g => g.id !== item.id && copyKey(g.name) === copyKey(item.name)).map(g => g.id);
+    return this.localSearch.copiesByName(item.name || '').filter(g => g.id !== item.id).map(g => g.id);
+  }
+  /** A copy's latest record: asked for by ShelfService, or the list's own lookup for a saved copy. */
+  private copyRecord(id: string): BggItem | undefined {
+    return this.copyStatus.live().get(id) ?? this.details().get(id);
+  }
+  /**
+   * The copy a row shows: the saved one while it's in; when it's out, another copy on the shelf
+   * (first on the walk, so the shelf badge sends you to a box you can take; Blorp! has copies on NEW
+   * and B); when every copy is known to be out, the one due back first.
+   */
+  private bestCopy(own: BggItem | undefined): BggItem | undefined {
+    if (!own || !own.is_checked_out) return own;
+    const others = this.otherCopies(own).map(id => this.copyRecord(id));
+    const free = others.filter((c): c is BggItem => !!c && !c.is_checked_out)
+      .sort((a, b) => shelfWalkOrder(shelfText(a)) - shelfWalkOrder(shelfText(b)));
+    if (free.length) return free[0];
+    if (others.some(c => !c)) return own;
+    const due = (c: BggItem) => dueInfo(c, this.now())?.dueAt ?? Infinity;
+    return [own, ...(others as BggItem[])].sort((a, b) => due(a) - due(b))[0];
   }
   private askOtherCopies = effect(() => {
     for (const row of this.rows()) {
-      if (!row.item?.is_checked_out) continue;
-      const ids = this.otherCopies(row.item);
+      if (!row.own?.is_checked_out) continue;
+      const ids = this.otherCopies(row.own);
       untracked(() => { for (const id of ids) this.copyStatus.want(id); });
     }
   });
+  /** Every copy of the row's game (null for a one-copy game): "1 of 3" and the notice tag's "1 of 2 copies: …". */
+  copyItems(row: ListRow): (BggItem | undefined)[] | null {
+    const own = row.own;
+    if (!own) return null;
+    const others = this.otherCopies(own);
+    return others.length ? [own, ...others.map(id => this.copyRecord(id))] : null;
+  }
   copiesFor(row: ListRow): string {
-    const item = row.item;
-    if (!item) return '';
-    const others = this.otherCopies(item);
-    if (!others.length) return '';
-    const live = this.copyStatus.live();
-    return copiesText([!item.is_checked_out, ...others.map(id => { const i = live.get(id); return i ? !Number(i.is_checked_out) : undefined; })]);
+    const all = this.copyItems(row);
+    return all ? copiesText(all.map(i => i ? !Number(i.is_checked_out) : undefined)) : '';
+  }
+  /** The saved entries a row stands for (the game, plus a second copy added to the list). */
+  private rowIds(id: string): string[] {
+    const row = this.rows().find(r => r.game.id === id);
+    return [id, ...(row?.alsoIds ?? [])];
   }
 
   entries = computed(() => {
@@ -509,7 +555,9 @@ export class ListsComponent implements OnInit, OnDestroy {
   private host = inject(ElementRef);
 
   summary = computed(() => {
-    const games = this.games() || [];
+    // Count rows, not saved entries: two saved copies of one game are one row now,
+    // so "6 games" over five rows would look like a game had gone missing.
+    const games = this.rows();
     const available = this.rows().filter(r => r.item && !r.item.is_checked_out).length;
     // Checked out too, so the line adds up at a glance ("12 games · 9 available · 3 out").
     // "out", like the rows' "Out 1d" pills: "checked out" wrapped onto a second line
@@ -808,7 +856,8 @@ export class ListsComponent implements OnInit, OnDestroy {
     // message and the bell change wait for the save, and a failed save leaves the bell as it was.
     const played = !game.played;
     const moved = played && this.filter() === 'all' ? 'Moved to Played' : '';
-    this.gameService.setPlayed(list.id, game.id!, played).then(() => {
+    // Every saved copy of the game together, so a second copy on the list doesn't stay "to play".
+    Promise.all(this.rowIds(game.id!).map(id => this.gameService.setPlayed(list.id, id, played))).then(() => {
       if (!played) { this.watch.unmuteForPlayed(game.id!); return; }
       // Under All the row leaves for the collapsed Played section, so say where it went.
       const bellWasOn = this.watch.muteForPlayed(game.id!);
@@ -851,10 +900,11 @@ export class ListsComponent implements OnInit, OnDestroy {
 
   removePicked(): void {
     const list = this.selectedList();
-    const ids = [...this.picked()];
+    // A row can stand for two saved copies of the same game: remove both.
+    const ids = [...this.picked()].flatMap(id => this.rowIds(id));
     if (!list || !ids.length || this.busy()) return;
     const removed = (this.games() || []).filter(g => ids.includes(g.id!));
-    const label = ids.length === 1 ? removed[0]?.name || '1 game' : `${ids.length} games`;
+    const label = this.picked().size === 1 ? removed[0]?.name || '1 game' : `${this.picked().size} games`;
     this.busy.set(true);
     // The rows fade and the rest close the gap (Motion 23), like removing one.
     animateListChange(this.appRef, () => this.gameService.removeGamesFromList(list.id, ids)).then(() => {
@@ -930,8 +980,9 @@ export class ListsComponent implements OnInit, OnDestroy {
     const selected = this.selectedGame();
     if (!list || !selected) return;
     this.busy.set(true);
-    // The row fades and the rest close the gap (Motion 23).
-    animateListChange(this.appRef, () => this.gameService.removeGamefromList(list.id, { id: selected.game.id })).then(() => {
+    // The row fades and the rest close the gap (Motion 23). A second saved copy of the game goes too.
+    const ids = this.rowIds(selected.game.id!);
+    animateListChange(this.appRef, () => this.gameService.removeGamesFromList(list.id, ids)).then(() => {
       this.sheet.set(null);
       this.paneOpen.set(false);
       this.toast.show({

@@ -174,14 +174,16 @@
                 -->
                 @let hidePill = !!row.item && !e.out && !e.played && row.status === 'Available';
                 @let notify = !selecting() && !!row.item && (e.out || (e.played && !!row.item.is_checked_out));
-                @if (!hidePill || notify) {
+                <!-- Also shown for "1 of 2" on an available game with several copies (2026-12-29). -->
+                @let copies = copiesFor(row);
+                @if (!hidePill || notify || (row.item && copies)) {
                   <span class="bl-status-line">
                     @if (row.historyOnly) {
                       <span class="bl-removed">Removed from this list</span>
                     } @else if (row.item) {
                       @if (!hidePill) { <span class="bl-pill" [class.out]="e.out" [blChanged]="e.out" [blChangedKey]="row.game.id" [class.bl-flip]="returns.flipped().has(row.game.id!)">{{ row.status }}</span> }
                       <!-- Other copies of a checked-out game ("1 of 3" = one is on the shelf; 2026-12-29). -->
-                      @if (copiesFor(row); as c) { <span class="bl-copies"><bl-icon name="copy" [size]="15" /><span class="visually-hidden">Copies: </span>{{ c }}</span> }
+                      @if (copies; as c) { <span class="bl-copies"><bl-icon name="copy" [size]="15" /><span class="visually-hidden">Copies: </span>{{ c }}</span> }
                       @if (notify) {
                         <button type="button" class="bl-notify" [class.on]="watch.isWatched(row.game.id!)" (click)="toggleWatch(row)"
                                 [attr.aria-label]="watch.isWatched(row.game.id!) ? 'Notifying you when ' + row.game.name + ' is back. Turn off' : 'Notify me when ' + row.game.name + ' is back'">
@@ -205,7 +207,7 @@
                 }
                 <span class="bl-row-extra">
                   <!-- Missing pieces / damage on this copy (util/game-notice.ts). -->
-                  <app-notice-tag [game]="row.item" />
+                  <app-notice-tag [game]="row.item" [copies]="copyItems(row)" />
                   @if (row.hot) { <span class="bl-hot-tag"><bl-icon name="flame" [size]="13" />Hot Games</span> }
                   @if (row.checkedIn) { <span class="bl-checked-in">{{ row.checkedIn }}</span> }
                 </span>
