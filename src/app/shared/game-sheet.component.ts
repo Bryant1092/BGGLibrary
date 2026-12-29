@@ -1177,9 +1177,31 @@ export class GameSheetComponent {
     this.seriesOpen.set(false);
     this.host.nativeElement.querySelector('.bl-sheet')?.scrollTo({ top: 0 });
     // Sideways rows too (Dec 29, owner): the same More like this row is reused for the next game, so
-    // it kept its old position and opened already swiped to the end. Start every row at its start.
-    (this.host.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.like, .bl-chips, .chips').forEach(el => { el.scrollLeft = 0; });
+    // it kept its old position and opened already swiped to the end. Start every row at its start,
+    // now and again once the new game's cards are drawn (resetRowsAfterRender).
+    this.startRows();
+    this.rowsPending = true;
   }, { allowSignalWrites: true });
+
+  /**
+   * Safari re-snaps a scroll-snap row to the card it was last snapped to when the cards change, if
+   * that card is still there: a game in both More like this lists pulled the new row to its 3rd card
+   * (owner's iPhone, Dec 29). So after the new cards are drawn, reset again with snapping paused,
+   * which makes the first card the snapped one.
+   */
+  private rowsPending = false;
+  private resetRowsAfterRender = effect(() => {
+    this.similar(); // the new game's cards
+    if (!this.rowsPending) return;
+    afterNextRender(() => { this.rowsPending = false; this.startRows(); }, { injector: this.injector });
+  });
+  private startRows(): void {
+    (this.host.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.like, .bl-chips, .chips').forEach(el => {
+      el.style.scrollSnapType = 'none';
+      el.scrollLeft = 0;
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.scrollSnapType = ''; }));
+    });
+  }
 
   /**
    * A different game is showing: a fresh open starts a new Back history; Back returns to where
