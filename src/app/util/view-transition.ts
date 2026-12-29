@@ -100,7 +100,7 @@ export function swapFade(host: Element | null | undefined): void {
  * nothing replaces it: if another element matching `selector` is still there, no copy.
  * Returns a function that stops watching.
  */
-export function ghostOnRemove(container: HTMLElement, selector: string, frames: (height: number) => Keyframe[], ms: number): () => void {
+export function ghostOnRemove(container: HTMLElement, selector: string, frames: (height: number) => Keyframe[], ms: number, easing = 'ease-in'): () => void {
   if (typeof MutationObserver === 'undefined' || !(Element.prototype as Partial<Element>).animate) return () => undefined;
   const mo = new MutationObserver(muts => {
     if (container.querySelector(`${selector}:not(.bl-ghost)`)) return; // replaced by another one
@@ -113,7 +113,7 @@ export function ghostOnRemove(container: HTMLElement, selector: string, frames: 
       g.style.pointerEvents = 'none'; g.style.animation = 'none';
       const parent = m.target as Node;
       parent.insertBefore(g, m.nextSibling && m.nextSibling.parentNode === parent ? m.nextSibling : null);
-      const anim = g.animate(frames(g.offsetHeight), { duration: reduceMotion() ? Math.min(ms, 120) : ms, easing: 'ease-in', fill: 'forwards' });
+      const anim = g.animate(frames(g.offsetHeight), { duration: reduceMotion() ? Math.min(ms, 120) : ms, easing, fill: 'forwards' });
       const done = () => g.remove();
       anim.onfinish = done; setTimeout(done, ms + 200); // safety
     }

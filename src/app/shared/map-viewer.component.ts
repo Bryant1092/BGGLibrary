@@ -186,7 +186,12 @@ const SETTLE_MS = 200;
     .hint { position: absolute; left: calc(16px + env(safe-area-inset-left)); right: calc(80px + env(safe-area-inset-right)); z-index: 2; display: flex; align-items: center; gap: 4px; padding: 6px 4px 6px 14px; border-radius: 14px; font-size: 14px; line-height: 19px; background: var(--bl-toast-bg); color: var(--bl-toast-fg); box-shadow: var(--bl-shadow-control); }
     .hint span { flex: 1; }
     .hint .icon-btn { color: var(--bl-toast-fg); }
-    .key-scrim { position: absolute; inset: 0; z-index: 5; border: 0; padding: 0; background: rgba(0, 0, 0, .45); }
+    .key-scrim { position: absolute; inset: 0; z-index: 5; border: 0; padding: 0; background: rgba(0, 0, 0, .45); animation: key-fade .25s ease-out; }
+    /* Opens like the app's pop-ups (Dec 29): slides up on the iOS curve, 380 ms; closes via ghostOnRemove. */
+    .key-sheet { animation: key-up .38s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
+    @keyframes key-up { from { transform: translateY(100%); } }
+    @keyframes key-fade { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .key-sheet { animation: key-fade .2s ease-out; } }
     .key-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 85%; overflow-y: auto; box-sizing: border-box; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--bl-surface); color: var(--bl-text); display: flex; flex-direction: column; box-shadow: var(--bl-shadow-up); }
     .key-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
     .key-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
@@ -1099,7 +1104,12 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private stopCardGhost = afterNextRender(() => {
     const stop = ghostOnRemove(this.mapHost.nativeElement, '.vm-card', () =>
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? fadeFrames() : [{ transform: 'none' }, { transform: 'translateY(100%)' }], 200);
-    this.destroyRef.onDestroy(stop);
+    // Map key and More places panels (Dec 29, owner: "it's an instant show"): they close like the
+    // app's other pop-ups, 320 ms on the same ease-in-out, the dim background fading with them.
+    const reduce = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const stopSheet = ghostOnRemove(this.mapHost.nativeElement, '.key-sheet', () => reduce() ? fadeFrames() : [{ transform: 'none' }, { transform: 'translateY(100%)' }], 320, 'cubic-bezier(0.4, 0, 0.2, 1)');
+    const stopScrim = ghostOnRemove(this.mapHost.nativeElement, '.key-scrim', fadeFrames, 320, 'cubic-bezier(0.4, 0, 0.2, 1)');
+    this.destroyRef.onDestroy(() => { stop(); stopSheet(); stopScrim(); });
   });
   private destroyRef = inject(DestroyRef);
   private leaving = false;
