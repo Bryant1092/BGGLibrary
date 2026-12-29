@@ -21,6 +21,7 @@ import { CoverCacheService } from '../service/cover-cache.service';
 import { ChangedDirective } from '../shared/changed.directive';
 import { ToastService } from '../service/toast.service';
 import { AppUpdateService } from '../service/app-update.service';
+import { FLEA_PREVIEW_ENDS, FLEA_PREVIEW_KEY, fleaPreviewOn } from '../util/flea-market';
 import { currentOrNextConvention } from '../util/library-time';
 
 /**
@@ -297,6 +298,16 @@ import { currentOrNextConvention } from '../util/library-time';
         }
 
         <!-- Opens the 3-step guide new accounts see once (FirstRunGuideComponent, 2026-12-29). -->
+        @if (fleaPreviewAvailable) {
+          <!-- TEMPORARY (Dec 29, 2026, until Feb 1, 2027): see util/flea-market.ts fleaPreviewOn. -->
+          <div class="card">
+            <button type="button" class="alerts" role="switch" [attr.aria-checked]="fleaPreview" (click)="toggleFleaPreview()">
+              <span><strong>Preview the last flea market</strong>
+                <small>For testing: shows BGG.CON 2026's flea market as if it were on now, on this {{ device }} only. Reloads the app.</small></span>
+              <span class="bl-switch" aria-hidden="true"></span>
+            </button>
+          </div>
+        }
         <div class="card">
           <h2>How the app works</h2>
           <p class="muted">A 3-step tour: finding games, lists that watch for returns, and phone alerts.</p>
@@ -340,6 +351,12 @@ export class AccountComponent implements OnInit {
   private toast = inject(ToastService);
   readonly device = /iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? 'iPad' : 'phone';
   readonly fmt = (n: number) => n.toLocaleString('en-US');
+  readonly fleaPreviewAvailable = Date.now() < FLEA_PREVIEW_ENDS;
+  readonly fleaPreview = fleaPreviewOn();
+  toggleFleaPreview(): void {
+    try { localStorage.setItem(FLEA_PREVIEW_KEY, this.fleaPreview ? '0' : '1'); } catch { /* storage blocked */ }
+    location.reload();
+  }
   /** Size of the covers still to save (thumbs/info.json's average × how many), rounded up: to 5 MB when big, to 1 MB when small. */
   readonly missingMb = () => {
     const info = this.covers.info(), n = this.covers.missing() ?? 0;

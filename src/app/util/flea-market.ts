@@ -210,7 +210,21 @@ export interface FleaExchange { start: number; end: number; room: string }
  * pop-up's "For sale" card and the "On your lists" counts don't nag.
  */
 export function inSeason(exchange: FleaExchange | null, now: number): boolean {
+  if (fleaPreviewOn() && exchange) return true;
   return !!exchange && now <= exchange.end + 24 * 3600 * 1000;
+}
+
+/**
+ * TEMPORARY test switch (owner's request, Dec 29, 2026): Account → "Preview the last flea market"
+ * treats the BGG.CON 2026 flea market as current on this phone only, to check the flea parts of
+ * the app between cons. Stops working by itself on FLEA_PREVIEW_ENDS. Remove before BGG.Spring 2027
+ * (README to-do).
+ */
+export const FLEA_PREVIEW_KEY = 'bgglibrary.fleaPreview';
+export const FLEA_PREVIEW_ENDS = Date.parse('2027-02-01T00:00:00-06:00');
+export function fleaPreviewOn(now = Date.now()): boolean {
+  if (now >= FLEA_PREVIEW_ENDS) return false;
+  try { return localStorage.getItem(FLEA_PREVIEW_KEY) === '1'; } catch { return false; }
 }
 
 /**
@@ -222,7 +236,7 @@ export function saleSummary(listings: FleaListing[] | undefined, x: FleaExchange
   if (!listings?.length || !inSeason(x, now)) return null;
   const prices = listings.map(l => l.kind === 'a' ? Math.max(l.price, l.bid) : l.price).filter(p => p > 0);
   const day = x ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short' }).format(x.start) : '';
-  const when = x && x.end > now ? `${day} ${formatLibraryTime(x.start, x.start).replace(/ (AM|PM)$/, '')}–${formatLibraryTime(x.end, x.start)}` : '';
+  const when = x && (x.end > now || fleaPreviewOn(now)) ? `${day} ${formatLibraryTime(x.start, x.start).replace(/ (AM|PM)$/, '')}–${formatLibraryTime(x.end, x.start)}` : '';
   return { count: listings.length, from: prices.length ? money(Math.min(...prices)) : '', when };
 }
 

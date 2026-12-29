@@ -764,6 +764,10 @@ just stops.**
 
 ### Build before the next con
 
+- [ ] **Remove the temporary "Preview the last flea market" switch** (Account; `fleaPreviewOn` /
+      `FLEA_PREVIEW_*` in util/flea-market.ts, added Dec 29, 2026 for testing). It stops working by
+      itself on Feb 1, 2027, but take the code out before BGG.Spring 2027.
+
 Ordered by how much they'd have helped this time:
 
 **Firebase and server work for BGG.Spring 2027 (May 27–31).** The owner is holding these until
