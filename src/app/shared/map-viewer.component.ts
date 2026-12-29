@@ -256,12 +256,18 @@ const SETTLE_MS = 200;
     .vm-card { animation: card-up .26s cubic-bezier(.22, .9, .3, 1); }
     @keyframes card-up { from { transform: translateY(100%); } }
     .zoom, .key-btn { transition: bottom .26s cubic-bezier(.22, .9, .3, 1); }
+    /* Press feedback like every other button (Dec 29): 0.97 while pressed. */
+    .icon-btn, .chip, .more-btn, .zoom button { transition: transform .16s cubic-bezier(.22, 1, .36, 1); }
+    .key-btn { transition: bottom .26s cubic-bezier(.22, .9, .3, 1), transform .16s cubic-bezier(.22, 1, .36, 1); }
+    .icon-btn:active, .chip:active, .more-btn:active, .zoom button:active, .key-btn:active { transform: scale(.97); }
+    .empty-clear { margin: 4px 0 8px; }
     /* Motion 33: the highlight pill eases in. */
     .hl-pill { animation: pill-in .2s cubic-bezier(.22, .9, .3, 1); }
     @keyframes pill-in { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
     @media (prefers-reduced-motion: reduce) {
       .vm-card { animation: card-fade .15s ease-out; } .hl-pill { animation: card-fade .15s ease-out; }
       .zoom, .key-btn { transition: none; }
+      .icon-btn:active, .chip:active, .more-btn:active, .zoom button:active, .key-btn:active { transform: none; }
     }
     @keyframes card-fade { from { opacity: 0; } }
     .swatch { flex: none; width: 36px; height: 36px; border-radius: 10px; margin-top: 2px; border: 2px solid var(--bl-accent); box-sizing: border-box; overflow: hidden; }
@@ -519,6 +525,8 @@ const SETTLE_MS = 200;
             }
           } @empty {
             <p class="empty">No rooms or exhibitors match “{{ query() }}”.</p>
+            <!-- Empty-state next step (Dec 29): the fix, right where the problem shows. -->
+            <button type="button" class="bl-btn outline empty-clear" (click)="query.set(''); searchBox()?.nativeElement?.focus()">Clear search</button>
           }
         </div>
       }
@@ -534,7 +542,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   private stage = viewChild<ElementRef<HTMLElement>>('stage');
   private cardEl = viewChild<ElementRef<HTMLElement>>('cardEl');
-  private searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
+  protected searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
   private floorsEl = viewChild<ElementRef<HTMLElement>>('floorsEl');
   /**
    * Screen px on the left taken by the floor buttons (2026-12-29: with words like "Atrium" the

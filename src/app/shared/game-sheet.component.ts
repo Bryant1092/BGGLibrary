@@ -211,6 +211,9 @@ const LONG_TITLE = 30;
     .tag-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 18px; font: inherit; font-size: 14px; font-weight: 600;
       border: 1.5px solid var(--bl-control-border); background: var(--bl-surface); color: var(--bl-text); cursor: pointer; }
     .tag-chip.more { border-style: dashed; color: var(--bl-muted); }
+    .tag-chip { transition: transform .16s cubic-bezier(.22, 1, .36, 1); }
+    .tag-chip:active { transform: scale(.97); transition-duration: .1s; } /* press, like the other chips (Dec 29) */
+    @media (prefers-reduced-motion: reduce) { .tag-chip:active { transform: none; } }
     .mini { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 6px 8px; border-radius: 10px; border: 0; background: var(--bl-field);
       font: inherit; color: inherit; text-align: left; cursor: pointer; }
     .mini-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

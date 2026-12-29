@@ -420,6 +420,8 @@ Kept on purpose: ratings sharing stays on by default (owner, Dec 29). Ideas from
 
 **Fix (Dec 29, owner):** opening a game from More like this reused the same row, so the new game's More like this opened already swiped to the end; every sideways row in the pop-up (More like this, chips) now starts at its beginning for each new game (`resetOnNewGame`). Second fix after the iPhone check: Safari re-snapped the row to the card it was last snapped to when that game was also in the new list (it opened on the 3rd card), so the rows reset again after the new cards are drawn, with scroll snapping paused for that moment (`resetRowsAfterRender`). Checked: row swiped to 761 px → 0 px after opening a game from it.
 
+**Coverage pass (Dec 29, 2026; owner asked whether today's changes reach every part of the app):** the app-wide ones did; four gaps fixed: (1) hall map search "No rooms or exhibitors match" now has a Clear search button; (2) 0.97 press on choice buttons (`.bl-option`), the list / con / hour fields (`.bl-list-switch`), the game pop-up's tag chips and the hall map's buttons (zoom, Map key, More places, chips, icon buttons); (3) rows show a light gray while pressed, like iPhone list rows (`--bl-press`; game rows via `:has(> .bl-row-open:active, > .bl-row-main:active)`, event rows, Shop, guide, news, prototype and friend rows, pop-up choice rows); a button inside a row keeps its own effect and doesn't light the row; (4) dark mode: the hall map's place card and Map key panel use the lighter pop-up surface. Not audited exhaustively: nested corners beyond the three fixed in design round 2.
+
 ### In-app messages and alerts (Dec 24, 2026)
 
 - One message at a time; the rest wait in line (`ToastService`). Before, a new message replaced the one on screen.

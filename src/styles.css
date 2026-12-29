@@ -1180,10 +1180,10 @@ p, .bl-empty .body { text-wrap: pretty; }
    little while a finger is down, so the tap is felt before anything else happens. Transform only,
    100 ms in / 160 ms back. Off with Reduce Motion (the color change on tap still shows). The
    List + button keeps its own 0.94 on the circle. */
-.bl-btn, .bl-chip, .bl-icon-btn { transition: transform .16s cubic-bezier(.22, 1, .36, 1); }
-.bl-btn:active:not(:disabled), .bl-chip:active:not(:disabled), .bl-icon-btn:active:not(:disabled) { transform: scale(.97); transition-duration: .1s; }
+.bl-btn, .bl-chip, .bl-icon-btn, .bl-option, .bl-list-switch { transition: transform .16s cubic-bezier(.22, 1, .36, 1); }
+.bl-btn:active:not(:disabled), .bl-chip:active:not(:disabled), .bl-icon-btn:active:not(:disabled), .bl-option:active:not(:disabled), .bl-list-switch:active { transform: scale(.97); transition-duration: .1s; }
 @media (prefers-reduced-motion: reduce) {
-  .bl-btn:active, .bl-chip:active, .bl-icon-btn:active { transform: none; }
+  .bl-btn:active, .bl-chip:active, .bl-icon-btn:active, .bl-option:active, .bl-list-switch:active { transform: none; }
   [role="switch"]:active .bl-switch::after { width: 22px; }
   [role="switch"][aria-checked="true"]:active .bl-switch::after { transform: translateX(18px); }
 }
@@ -1202,3 +1202,21 @@ p, .bl-empty .body { text-wrap: pretty; }
 /* More like this cards size to the row (closure peek, Dec 29; game-sheet.component.ts): the cover
    inside app-thumb follows the card instead of its fixed 112 px. */
 app-game-sheet .like-card app-thumb img, app-game-sheet .like-card app-thumb .fallback { width: 100% !important; height: 100% !important; }
+
+/* Row press highlight (Dec 29): the app turns Safari's gray tap flash off, so rows showed nothing
+   while a finger was down. Like iPhone list rows: a light gray at once, fading out on release.
+   Only the row itself; the +, bell and Played buttons inside keep their own press effects. Color
+   only, so it also shows with Reduce Motion. */
+:root { --bl-press: rgba(28, 27, 26, .08); }
+:root[data-theme="dark"] { --bl-press: rgba(255, 250, 245, .08); }
+.bl-choice, .ex-row, .guide-row, .post-row, .pt-row, .fr-row { transition: background-color .2s ease-out; }
+.bl-row:has(> .bl-row-open:active, > .bl-row-main:active), .bl-choice:active,
+.ev-row:has(> .ev-main:active), .ex-row:active, .guide-row:active, .post-row:active, .pt-row:active, .fr-row:active {
+  background-color: var(--bl-press); transition-duration: 0s;
+}
+
+/* Dark-mode depth on the hall map (Dec 29): its place card and Map key panel sit over the map like
+   pop-ups, so they get the same lighter dark surface as the other pop-ups. */
+:root[data-theme="dark"] app-map-viewer .vm-card, :root[data-theme="dark"] app-map-viewer .key-sheet {
+  --bl-surface: #23211f; --bl-field: #2f2c29; background: var(--bl-surface);
+}
