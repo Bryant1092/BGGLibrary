@@ -672,7 +672,8 @@ export class ListsComponent implements OnInit, OnDestroy {
       })) : of(undefined)),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(list => {
-      this.games.set(this.selectedId() ? list?.gameList || [] : null);
+      this.lastServer = this.selectedId() ? list?.gameList || [] : null;
+      this.games.set(this.lastServer);
       this.playedHistory.set(list?.playedHistory || []);
       this.listVisible.set(list?.visible !== false);
       // Lists made before friends existed: the owner fills in owner/visible so friends can find it.
@@ -724,6 +725,7 @@ export class ListsComponent implements OnInit, OnDestroy {
     this.selectedId.set(id);
     if (this.selectedId$.value !== id) {
       this.games.set(null);
+      this.lastServer = null;
       this.selectedId$.next(id);
     }
   }
@@ -866,6 +868,24 @@ export class ListsComponent implements OnInit, OnDestroy {
       sale: rows.filter(r => !!this.fleaFor(r)).length };
   });
 
+  /**
+   * Optimistic list changes (Dec 30, 2026; "optimistic UI"). A list's games live in one document and
+   * every change is a transaction, so the row only moved once the server answered: 1-3 s on con
+   * Wi-Fi. Now the change shows at once; the save runs behind it, and if it fails the rows go back to
+   * what the server last sent, with a message. (The December outage tests are why the message waits
+   * for the save: "Moved to Played" used to show while the save was quietly failing.)
+   */
+  private lastServer: Game[] | null = null;
+  private optimistic(change: (games: Game[]) => Game[], save: () => Promise<unknown>): Promise<unknown> {
+    const now = this.games();
+    // A game just added fills in its shelf and status like any other row.
+    if (now) animateListChange(this.appRef, () => this.games.set(change(now))).then(() => this.loadDetails());
+    return save().catch(err => {
+      animateListChange(this.appRef, () => this.games.set(this.lastServer));
+      throw err;
+    });
+  }
+
   togglePlayed(game: Game): void {
     const list = this.selectedList();
     if (!list) return;
@@ -878,7 +898,9 @@ export class ListsComponent implements OnInit, OnDestroy {
     const played = !game.played;
     const moved = played && this.filter() === 'all' ? 'Moved to Played' : '';
     // Every saved copy of the game together, so a second copy on the list doesn't stay "to play".
-    Promise.all(this.rowIds(game.id!).map(id => this.gameService.setPlayed(list.id, id, played))).then(() => {
+    const ids = this.rowIds(game.id!);
+    this.optimistic(gs => gs.map(g => ids.includes(g.id!) ? { ...g, played } : g),
+      () => Promise.all(ids.map(id => this.gameService.setPlayed(list.id, id, played)))).then(() => {
       if (!played) { this.watch.unmuteForPlayed(game.id!); return; }
       // Under All the row leaves for the collapsed Played section, so say where it went.
       const bellWasOn = this.watch.muteForPlayed(game.id!);
@@ -928,13 +950,13 @@ export class ListsComponent implements OnInit, OnDestroy {
     const label = this.picked().size === 1 ? removed[0]?.name || '1 game' : `${this.picked().size} games`;
     this.busy.set(true);
     // The rows fade and the rest close the gap (Motion 23), like removing one.
-    animateListChange(this.appRef, () => this.gameService.removeGamesFromList(list.id, ids)).then(() => {
-      this.stopSelecting();
+    this.stopSelecting();
+    this.optimistic(gs => gs.filter(g => !ids.includes(g.id!)), () => this.gameService.removeGamesFromList(list.id, ids)).then(() => {
       this.toast.show({
         text: `Removed ${label} from ${list.name}`,
         actionLabel: 'Undo',
         // Undo: they glide back into their places instead of popping in.
-        action: () => animateListChange(this.appRef, () => this.gameService.addGamesToList(list.id, removed))
+        action: () => this.optimistic(gs => [...gs, ...removed.filter(r => !gs.some(g => g.id === r.id))], () => this.gameService.addGamesToList(list.id, removed))
           .catch(() => this.toast.error("Couldn't put them back. Add them again from the Library.")),
       }, 6000);
     }).catch(err => {
@@ -986,10 +1008,10 @@ export class ListsComponent implements OnInit, OnDestroy {
     const list = this.selectedList(), selected = this.selectedGame();
     if (!list || !selected || this.busy()) return;
     this.busy.set(true);
-    animateListChange(this.appRef, () => this.gameService.addGameToList(list.id, selected.game)).then(() => {
+    this.optimistic(gs => gs.some(g => g.id === selected.game.id) ? gs : [...gs, selected.game], () => this.gameService.addGameToList(list.id, selected.game)).then(() => {
       this.toast.show({
         text: `Added ${selected.game.name} to ${list.name}`, actionLabel: 'Undo',
-        action: () => animateListChange(this.appRef, () => this.gameService.removeGamefromList(list.id, { id: selected.game.id }))
+        action: () => this.optimistic(gs => gs.filter(g => g.id !== selected.game.id), () => this.gameService.removeGamefromList(list.id, { id: selected.game.id }))
           .catch(() => this.toast.error("Couldn't undo. Remove it from the list instead.")),
       });
     }).catch(() => this.toast.error(navigator.onLine ? "Couldn't add the game. Try again." : "You're offline. Adding games needs a connection."))
@@ -1003,13 +1025,13 @@ export class ListsComponent implements OnInit, OnDestroy {
     this.busy.set(true);
     // The row fades and the rest close the gap (Motion 23). A second saved copy of the game goes too.
     const ids = this.rowIds(selected.game.id!);
-    animateListChange(this.appRef, () => this.gameService.removeGamesFromList(list.id, ids)).then(() => {
-      this.sheet.set(null);
-      this.paneOpen.set(false);
+    this.sheet.set(null);
+    this.paneOpen.set(false);
+    this.optimistic(gs => gs.filter(g => !ids.includes(g.id!)), () => this.gameService.removeGamesFromList(list.id, ids)).then(() => {
       this.toast.show({
         text: `Removed from ${list.name}`,
         actionLabel: 'Undo',
-        action: () => animateListChange(this.appRef, () => this.gameService.addGameToList(list.id, selected.game))
+        action: () => this.optimistic(gs => gs.some(g => g.id === selected.game.id) ? gs : [...gs, selected.game], () => this.gameService.addGameToList(list.id, selected.game))
           .catch(() => this.toast.error("Couldn't put it back. Add it again from the Library.")),
       });
     }).catch(err => {
