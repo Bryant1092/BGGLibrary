@@ -1230,7 +1230,11 @@ Built:
   request for the latest 100 check-ins still on the shelf instead of one per game, like the server's
   watcher. A bell not in it hasn't come back as long as the list reaches back to the last full check;
   otherwise (first check, app away a while) those games are looked up one by one as before.
-  Tabletop.Events has no documented "several ids" lookup, so the check-in list is the way.
+  Tabletop.Events has no documented "several ids" lookup, so the check-in list is the way. Mostly a
+  behind-the-scenes gain: their API guide asks for no more than 1 request a second, and 10 bells
+  sent 10 back to back; for people it's a faster check on slow Wi-Fi (one round trip), same
+  2-minute rhythm. 25 items, not 100: each is a full game record, so 100 used more data than a few
+  single lookups.
 - Left as is: Alerts history looks up its games 4 at a time, only while the tab is open.
 
 ## Security review (Dec 29, 2026): to-do

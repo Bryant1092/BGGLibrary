@@ -138,8 +138,11 @@ export class BggService {
    * (Dec 30, 2026). The bells use it instead of one request per belled game, the way the server's
    * watcher already does (functions/index.js). Tabletop.Events list endpoints take field filters
    * (is_checked_out=0) and _order_by/_sort_order, as the app's other list calls do.
+   * 25 (their default page): each item is a whole game record, so 100 cost more data than a few
+   * single lookups; 25 still covers several minutes of check-ins at a busy con, and a gap longer
+   * than that falls back to single lookups (WatchService.check).
    */
-  recentCheckins(size = 100): Observable<BggItem[]> {
+  recentCheckins(size = 25): Observable<BggItem[]> {
     const params = new HttpParams().append('_items_per_page', size).append('_order_by', 'last_checkin_date')
       .append('_sort_order', 'desc').append('is_checked_out', '0').append('_include', 'bgg_icon_uri');
     return this.http.get<{ result?: { items?: BggItem[] } }>(this.libraryUrl, { params }).pipe(
