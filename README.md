@@ -1213,6 +1213,32 @@ market, the game pop-up's explanation) are BGG's: green under 3, orange 3–3.9,
 (`weightBand`: filters, the game pop-up) are Light under 2, Medium 2–3, Heavy 3+. So a 2.5 game is
 green but "Medium", and the first-run tip says "green light, orange medium, red heavy".
 
+## Security review (Dec 29, 2026): to-do
+
+Clean: no secrets in the code or in the git history (detect-secrets on all files; history searched
+for private keys, service-account JSON, GitHub/AWS/Slack tokens, BGG token values, VAPID private key).
+What's in the code is public by design: the Firebase web config (`apiKey` etc.) and the VAPID public
+key. The service account, BGG token and VAPID private key live only in GitHub/Firebase secrets.
+`firebase-debug.log` was committed once and removed (emulator log, nothing secret).
+
+1. [ ] **Emails can be listed (server, needs owner's OK).** `users` allows `list` with `limit == 1`, but
+       nothing stops paging with cursors, so anyone who signs in could read every user's email one
+       document at a time. Fix: look friends up by exact email through a `get`-only doc
+       (`emails/{email} -> { uid }`, each user writes their own) or a callable function, then drop `list`.
+2. [ ] **Restrict the Firebase API keys** (Google Cloud console → Credentials): HTTP referrer
+       `bryant1092.github.io/*` (+ localhost for testing) and only the Firebase APIs the app uses.
+3. [ ] **Turn on App Check** (reCAPTCHA Enterprise for web; free up to 10,000 checks a month) and
+       enforce it for Firestore once the app sends tokens. Not set up today.
+4. [ ] **Server packages:** `npm audit fix` in functions/ (node-forge, websocket-driver; no breaking
+       changes), then deploy (needs owner's OK).
+5. [ ] **Angular 19 → 22** before BGG.Spring 2027: 19 gets no more fixes. Of the advisories, the one
+       that touches this app is the service worker's header leak on cross-origin redirects; the
+       others are for server-side rendering/hydration, which the app doesn't use. A project of its own.
+6. [ ] **Workflows:** pass `FIREBASE_SERVICE_ACCOUNT` through `env:` and `printf '%s' "$SA"` instead
+       of `echo '${{ secrets... }}'`, and consider storing it base64-encoded (GitHub: JSON secrets may
+       not be fully redacted in logs). Add `permissions: contents: read` to the workflows without one.
+7. [ ] Check Firebase Auth → Settings → "Email enumeration protection" is on.
+
 ## Features to build
 
 New features the owner wants, not built yet. Mockups are kept privately by the owner; ask for
