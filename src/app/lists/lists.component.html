@@ -50,7 +50,12 @@
         </button>
         <div class="bl-subrow">
           <span>{{ summary() }}</span>
-          <span class="check-progress" aria-live="off">{{ refreshing() ? (checkTotal() > 1 ? (checkDone() ? 'Checking ' + checkDone() + ' of ' + checkTotal() + '…' : 'Checking ' + checkTotal() + ' games…') : 'Checking…') : updatedText() }}</span>
+          @if (waiting() && !refreshing()) {
+            <!-- Changes kept on the phone while offline (ListOutboxService); they go out when it's back. -->
+            <span class="waiting"><bl-icon name="cloudOff" [size]="14" />Waiting to sync</span>
+          } @else {
+            <span class="check-progress" aria-live="off">{{ refreshing() ? (checkTotal() > 1 ? (checkDone() ? 'Checking ' + checkDone() + ' of ' + checkTotal() + '…' : 'Checking ' + checkTotal() + ' games…') : 'Checking…') : updatedText() }}</span>
+          }
         </div>
         @if (games()?.length) {
           <!-- Liked / Want to buy are your own ratings; To play hides what the group already played. -->

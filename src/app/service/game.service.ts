@@ -6,6 +6,7 @@ import { limit, where } from '@angular/fire/firestore';
 import { firstValueFrom, Observable } from 'rxjs';
 import { GameList, PlayedGame } from '../model/gamelist.model';
 import { UserGameListRef } from '../model/user-gamelist-ref.model';
+import { ListOp, ListOutboxService } from './list-outbox.service';
 
 export const DATALIST_DB = {
   DATA_LISTS: 'dataLists'
@@ -17,6 +18,17 @@ export const DATALIST_DB = {
 export class GameService {
   private firestore = inject(FirestoreService);
   private userService = inject(UserService);
+  /**
+   * Adds, removes and Played ticks go through the outbox (Dec 30, 2026): sent now, or kept on the
+   * phone when offline and sent later (ListOutboxService). The send* methods are the real saves.
+   */
+  private outbox = inject(ListOutboxService);
+  constructor() {
+    this.outbox.setRunner((op: ListOp) =>
+      op.kind === 'add' ? (op.games.length === 1 ? this.sendAdd(op.listId, op.games[0]) : this.sendAddMany(op.listId, op.games))
+        : op.kind === 'remove' ? this.sendRemove(op.listId, op.ids)
+          : this.sendPlayed(op.listId, op.id, op.played));
+  }
 
   /**
    * Creates the list and the owner's reference to it in one atomic write.
@@ -42,6 +54,9 @@ export class GameService {
 
   /** Adds the game unless a game with the same id is already in the list. */
   addGameToList(listId: string, game: Game): Promise<string> {
+    return this.outbox.save({ kind: 'add', listId, games: [game] });
+  }
+  private sendAdd(listId: string, game: Game): Promise<string> {
     return this.firestore.transactUpdate<GameList>(current => {
       const gameList = current?.gameList || [];
       if (gameList.some(g => g.id === game.id)) {
@@ -56,6 +71,9 @@ export class GameService {
    * friend adding to the same shared list at that moment doesn't lose their game.
    */
   removeGamesFromList(listId: string, ids: string[]): Promise<string> {
+    return this.outbox.save({ kind: 'remove', listId, ids });
+  }
+  private sendRemove(listId: string, ids: string[]): Promise<string> {
     const drop = new Set(ids);
     return this.firestore.transactUpdate<GameList>(current => ({
       gameList: (current?.gameList || []).filter(g => !drop.has(g.id!)),
@@ -65,6 +83,9 @@ export class GameService {
 
   /** Puts several games back (Undo after removing them); skips any already on the list. */
   addGamesToList(listId: string, games: Game[]): Promise<string> {
+    return this.outbox.save({ kind: 'add', listId, games });
+  }
+  private sendAddMany(listId: string, games: Game[]): Promise<string> {
     return this.firestore.transactUpdate<GameList>(current => {
       const gameList = current?.gameList || [];
       const have = new Set(gameList.map(g => g.id));
@@ -74,10 +95,7 @@ export class GameService {
 
   /** Removes every entry with the game's id, even if other stored fields (like the photo URL) changed. */
   removeGamefromList(listId: string, game: Game): Promise<string> {
-    return this.firestore.transactUpdate<GameList>(current => ({
-      gameList: (current?.gameList || []).filter(g => g.id !== game.id),
-      playedHistory: keepPlayed(current, g => g.id === game.id),
-    }), DATALIST_DB.DATA_LISTS, listId);
+    return this.outbox.save({ kind: 'remove', listId, ids: [game.id!] });
   }
 
   createUserGameList(gameListId: string, gameListName: string): Promise<string> {
@@ -116,6 +134,9 @@ export class GameService {
 
   /** Sets a game's Played tick. A transaction, like add/remove, so two people ticking at once can't overwrite each other's changes. */
   setPlayed(listId: string, gameId: string, played: boolean): Promise<string> {
+    return this.outbox.save({ kind: 'played', listId, id: gameId, played });
+  }
+  private sendPlayed(listId: string, gameId: string, played: boolean): Promise<string> {
     return this.firestore.transactUpdate<GameList>(current => {
       const gameList = (current?.gameList || []).map(g => g.id === gameId ? { ...g, played } : g);
       // History: ticking adds it, unticking removes it (a mis-tap shouldn't stay in history).

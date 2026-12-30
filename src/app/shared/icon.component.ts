@@ -23,6 +23,8 @@ const ICONS: Record<string, string> = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  // Changes kept on the phone until the connection is back (My Lists, Dec 30, 2026).
+  cloudOff: '<path d="M7.5 19H17a4 4 0 0 0 1.2-7.8M15.4 6.2A6 6 0 0 0 6.2 10 4.5 4.5 0 0 0 7.5 19"/><path d="m3 3 18 18"/>',
   // Two arrows on one circle centred on the grid (12,12), each the other turned 180° (Dec 30, 2026).
   // The old single arrow's circle sat 1 unit above centre with its arrowhead on one side, so it
   // looked off-centre and wobbled while spinning; this one is balanced, so the spin reads as even.

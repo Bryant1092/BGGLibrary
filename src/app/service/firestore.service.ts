@@ -68,7 +68,16 @@ export class FirestoreService {
     const batch = writeBatch(this.firestore);
     batch.set(ref, data as DocumentData);
     batch.set(doc(this.firestore, segments.shift()!, ...segments), refData(ref.id) as DocumentData);
-    return needsServer(() => batch.commit()).then(() => ref.id);
+    // Offline or slow (Dec 30, 2026): a batch is a plain write, which Firestore keeps on the phone
+    // and sends when it can, even after the app is closed. It shows in the lists at once, so don't
+    // wait for the server; a refusal later (rules) is logged. Online it still waits, as before.
+    const commit = batch.commit();
+    const queued = () => { commit.catch(err => console.error('A list made offline was refused', err)); return ref.id; };
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return Promise.resolve(queued());
+    return needsServer(() => commit).then(() => ref.id, err => {
+      if ((err as { code?: string })?.code === 'deadline-exceeded' || (err as { code?: string })?.code === 'unavailable') return queued();
+      throw err;
+    });
   }
 
   docExists(...pathSegments: string[]): Promise<boolean> {

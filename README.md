@@ -1252,6 +1252,25 @@ Built:
   centred on the grid, each the other turned 180°. The old one's circle sat 1 unit above centre
   (drawing centre 12, 11.09) with one arrowhead on the side, so it looked off and wobbled while spinning.
 
+## Lists work offline: send later (Dec 30, 2026)
+
+Owner's pick ("A") over moving list games out of one array (that needs a Firebase deploy and a data
+move). `ListOutboxService`: adding, removing and Played go through `GameService` → `outbox.save`.
+Sent now when possible; when the network is the problem (offline, `unavailable`,
+`deadline-exceeded`) the change is kept on the phone (localStorage `bgglibrary.listOutbox`, per
+account) and sent in order on `online`, when the app comes to the front, every 30 s while anything
+waits, and at start. A list with changes waiting queues new ones behind them. Every change is keyed
+by game id, so sending twice can't double anything. My Lists shows waiting changes on top of the
+server's copy (`applyTo`, also after a reload offline) and "Waiting to sync" under the list name;
+messages: "Saved on this phone. It'll sync when you're back online." once, then "Synced N changes".
+A change the server refuses when it arrives is dropped with a message and the server's copy shows
+again (`rejected$`). **New lists offline**: `createWithRef` no longer refuses offline; the batch is a
+plain write Firestore keeps on the phone itself (persistent cache) and the list shows at once; the
+outbox waits for it (`waitForPendingWrites`, max 10 s) before adding games to it. Renaming, sharing
+and deleting a list still need a connection. Limits: no background sync on iPhone (Safari), so
+waiting changes go out while the app is open; Safari can clear them after 7 days unused unless the
+app is on the Home Screen.
+
 ## Security review (Dec 29, 2026): to-do
 
 Clean: no secrets in the code or in the git history (detect-secrets on all files; history searched

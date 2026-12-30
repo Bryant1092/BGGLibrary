@@ -43,6 +43,7 @@ import { ShelfService } from '../service/shelf.service';
 import { itemFromSaved } from '../util/saved-game';
 import { isHotGame } from '../util/hot-games';
 import { NoticeTagComponent } from '../shared/notice-tag.component';
+import { ListOutboxService } from '../service/list-outbox.service';
 import { RowFactsComponent } from '../shared/row-facts.component';
 
 /**
@@ -104,6 +105,7 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy' | 'sale';
   // Select mode (pick several games to remove). Custom names on purpose: never .row / .card,
   // which Bootstrap styles app-wide.
   styles: `
+    .waiting { display: inline-flex; align-items: center; gap: 4px; color: var(--bl-accent-text); font-weight: 600; white-space: nowrap; }
     /* The count changes width as it goes; same-width digits keep it from jiggling. */
     .check-progress { font-variant-numeric: tabular-nums; }
     .rate-undo { margin: -8px 0 0; font-size: 15px; color: var(--bl-muted); }
@@ -689,7 +691,9 @@ export class ListsComponent implements OnInit, OnDestroy {
       })) : of(undefined)),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(list => {
-      this.lastServer = this.selectedId() ? list?.gameList || [] : null;
+      // Changes waiting on this phone (offline) stay shown on top of what the server has.
+      this.rawServer = this.selectedId() ? list?.gameList || [] : null;
+      this.lastServer = this.rawServer && this.outbox.applyTo(this.selectedId()!, this.rawServer);
       this.games.set(this.lastServer);
       this.playedHistory.set(list?.playedHistory || []);
       this.listVisible.set(list?.visible !== false);
@@ -890,6 +894,15 @@ export class ListsComponent implements OnInit, OnDestroy {
    * for the save: "Moved to Played" used to show while the save was quietly failing.)
    */
   private lastServer: Game[] | null = null;
+  private rawServer: Game[] | null = null;
+  readonly outbox = inject(ListOutboxService);
+  /** "Saved on this phone · will sync" while this list has changes waiting (offline). */
+  waiting = computed(() => { this.outbox.queue(); const id = this.selectedId(); return id ? this.outbox.pendingFor(id) : 0; });
+  private outboxRejected = this.outbox.rejected$.pipe(takeUntilDestroyed()).subscribe(listId => {
+    if (listId !== this.selectedId() || !this.rawServer) return;
+    this.lastServer = this.outbox.applyTo(listId, this.rawServer);
+    animateListChange(this.appRef, () => this.games.set(this.lastServer));
+  });
   private optimistic(change: (games: Game[]) => Game[], save: () => Promise<unknown>): Promise<unknown> {
     const now = this.games();
     // A game just added fills in its shelf and status like any other row.
