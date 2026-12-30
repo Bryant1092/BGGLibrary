@@ -1213,6 +1213,26 @@ market, the game pop-up's explanation) are BGG's: green under 3, orange 3–3.9,
 (`weightBand`: filters, the game pop-up) are Light under 2, Medium 2–3, Heavy 3+. So a 2.5 game is
 green but "Medium", and the first-run tip says "green light, orange medium, red heavy".
 
+## Speed review from a video checklist (Dec 30, 2026)
+
+N+1 queries, indexes, caching, lazy images, optimistic UI. Already in place: Firestore's automatic
+single-field indexes plus `firestore.indexes.json` for the server's collection-group queries;
+caching at every layer (Firestore persistent cache, service worker for the data files and
+Tabletop.Events answers, the con list, notice.json); `loading="lazy"` with sizes on every cover.
+Built:
+
+- **Optimistic My Lists** (`ListsComponent.optimistic`): adding, removing (one or picked) and Played
+  move the rows at once; a list's games are one document saved by transaction, so before this nothing
+  moved for the 1-3 s the server took on con Wi-Fi. A failed save puts back the server's last copy
+  (`lastServer`) with the usual message; the "Moved to Played" message and the bell change still wait
+  for the save (the December outage tests).
+- **Bells in one request** (`BggService.recentCheckins`, `WatchService.check`): with 3+ bells, one
+  request for the latest 100 check-ins still on the shelf instead of one per game, like the server's
+  watcher. A bell not in it hasn't come back as long as the list reaches back to the last full check;
+  otherwise (first check, app away a while) those games are looked up one by one as before.
+  Tabletop.Events has no documented "several ids" lookup, so the check-in list is the way.
+- Left as is: Alerts history looks up its games 4 at a time, only while the tab is open.
+
 ## Security review (Dec 29, 2026): to-do
 
 Clean: no secrets in the code or in the git history (detect-secrets on all files; history searched

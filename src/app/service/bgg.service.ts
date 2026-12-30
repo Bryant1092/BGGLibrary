@@ -134,6 +134,19 @@ export class BggService {
   // relationship links that were also requested made each response ~2.5x larger
   // (about 1.9 KB -> 0.76 KB), which adds up because the lists page requests one per game.
   /**
+   * The library's most recent check-ins that are still on the shelf, newest first, one request
+   * (Dec 30, 2026). The bells use it instead of one request per belled game, the way the server's
+   * watcher already does (functions/index.js). Tabletop.Events list endpoints take field filters
+   * (is_checked_out=0) and _order_by/_sort_order, as the app's other list calls do.
+   */
+  recentCheckins(size = 100): Observable<BggItem[]> {
+    const params = new HttpParams().append('_items_per_page', size).append('_order_by', 'last_checkin_date')
+      .append('_sort_order', 'desc').append('is_checked_out', '0').append('_include', 'bgg_icon_uri');
+    return this.http.get<{ result?: { items?: BggItem[] } }>(this.libraryUrl, { params }).pipe(
+      map(r => (r?.result?.items || []).map(correctGame)));
+  }
+
+  /**
    * One game's live record. Answers are shared for GAME_INFO_TTL_MS: My Lists re-checks its
    * checked-out games every 2 minutes and the bell watcher checks the same games on its own
    * 2-minute timer, so without sharing the same game was often fetched twice (~100 requests

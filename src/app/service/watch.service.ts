@@ -263,10 +263,29 @@ export class WatchService {
     // Stress test, Dec 2026: this was the only check that kept going in the background.
     if (this.checking || games.length === 0 || !navigator.onLine || document.visibilityState === 'hidden') return;
     this.checking = true;
+    const started = Date.now();
     try {
+      // Several bells: one request for the latest check-ins instead of one per game (Dec 30, 2026).
+      // A belled game that isn't in it hasn't come back, as long as the list reaches back to the
+      // last check; when it doesn't (first check, or the app was away a while), those games are
+      // looked up one by one as before.
+      let recent: Map<string, BggItem> | null = null, reachesBack = false;
+      if (games.length > 2) {
+        const items = await firstValueFrom(this.bggService.recentCheckins().pipe(catchError(() => of(null))));
+        if (items) {
+          recent = new Map(items.map(i => [i.id, i]));
+          const oldest = parseTteDate(items[items.length - 1]?.last_checkin_date)?.getTime() ?? 0;
+          reachesBack = items.length > 0 && this.lastFullCheck > 0 && oldest <= this.lastFullCheck;
+        }
+      }
+      let allOk = true;
       for (const game of games) {
-        const response = await firstValueFrom(this.bggService.getBggGameInfo(game.id).pipe(catchError(() => of(null))));
-        const item = response?.result as BggItem | undefined;
+        let item = recent?.get(game.id);
+        if (!item && !(recent && reachesBack)) {
+          const response = await firstValueFrom(this.bggService.getBggGameInfo(game.id).pipe(catchError(() => of(null))));
+          item = response?.result as BggItem | undefined;
+          if (!item) allOk = false;
+        }
         if (item && !item.is_checked_out && this.isWatched(game.id)) {
           // After a desk outage, staff type in the backlog: a "fresh" check-in may be hours old, and
           // the game may be out again moments later. Wait until it has stayed in ALERT_HOLD_MS (the
@@ -277,10 +296,13 @@ export class WatchService {
           this.alert({ ...game, shelf: item.custom_fields?.Location || game.shelf }, item.last_checkin_date, item.bgg_icon_uri);
         }
       }
+      if (allOk) this.lastFullCheck = started;
     } finally {
       this.checking = false;
     }
   }
+  /** When every bell was last checked successfully (for the one-request check above). */
+  private lastFullCheck = 0;
 
   /** Game id -> when we last alerted for it (this app session). */
   private alertedAt = new Map<string, number>();
