@@ -173,6 +173,11 @@ export class WatchService {
     return wasOn;
   }
 
+  /** Undo of Played: the bell exactly as it was before, quietly (no message, no permission ask). */
+  restoreWatch(game: WatchedGame): void {
+    this.update(map => map.set(game.id, game));
+  }
+
   /** Played unticked (a mistake): let the automatic bell come back if it's checked out. */
   unmuteForPlayed(id: string): void {
     if (this.muted.delete(id)) this.saveMuted();

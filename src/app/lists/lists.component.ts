@@ -20,7 +20,7 @@ import { FleaMarketService } from '../service/flea-market.service';
 import { saleSummary } from '../util/flea-market';
 import { ReturnTracker } from '../util/return-tracker';
 import { animateListChange, swapFade, vtName } from '../util/view-transition';
-import { WatchService } from '../service/watch.service';
+import { WatchService, WatchedGame } from '../service/watch.service';
 import { RecentService } from '../service/recent.service';
 import { GameSheetComponent } from '../shared/game-sheet.component';
 import { IconComponent } from '../shared/icon.component';
@@ -104,6 +104,7 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy' | 'sale';
   // Select mode (pick several games to remove). Custom names on purpose: never .row / .card,
   // which Bootstrap styles app-wide.
   styles: `
+    .rate-undo { margin: -8px 0 0; font-size: 15px; color: var(--bl-muted); }
     /* iPad split view: the Select bar spans the list column only, not the details pane. */
     .bl-page-list .select-bar { right: auto; width: var(--bl-list-w); }
     /* Filters on the left, Select / Done on the right, centered over the Played column (34px from the edge). */
@@ -889,28 +890,58 @@ export class ListsComponent implements OnInit, OnDestroy {
   togglePlayed(game: Game): void {
     const list = this.selectedList();
     if (!list) return;
-    // Right after playing is when the group says whether they liked it, so ask then.
-    if (!game.played) { this.rating.set(game); this.sheet.set('rate'); }
+    const played = !game.played;
+    // Every saved copy of the game together, so a second copy on the list doesn't stay "to play".
+    const ids = this.rowIds(game.id!);
+    // The bell as it was, so Undo can put it back exactly (marking Played turns yours off).
+    const bellBefore = this.watch.watched().get(game.id!);
+    const undo = { done: false, run: () => this.undoPlayed(game, ids, bellBefore, save, undo) };
+    // Right after playing is when the group says whether they liked it, so ask then. The pop-up
+    // has its own Undo link (owner, Dec 30, 2026): it covers most of the screen, so a mis-tap on
+    // the circle is fixed where the person is looking.
+    if (played) { this.rating.set(game); this.playedUndo.set(undo); this.sheet.set('rate'); }
     // Your bell for it goes off once you've played it; unticking (a mistake) lets it come back.
     // Confirmed only after the save (signed-in outage tests, 2026-12-16): with Firebase unreachable,
     // "Moved to Played" showed at once, the row didn't move, and an error came 10 s later. Now the
     // message and the bell change wait for the save, and a failed save leaves the bell as it was.
-    const played = !game.played;
-    const moved = played && this.filter() === 'all' ? 'Moved to Played' : '';
-    // Every saved copy of the game together, so a second copy on the list doesn't stay "to play".
-    const ids = this.rowIds(game.id!);
-    this.optimistic(gs => gs.map(g => ids.includes(g.id!) ? { ...g, played } : g),
-      () => Promise.all(ids.map(id => this.gameService.setPlayed(list.id, id, played)))).then(() => {
+    const save = this.optimistic(gs => gs.map(g => ids.includes(g.id!) ? { ...g, played } : g),
+      () => Promise.all(ids.map(id => this.gameService.setPlayed(list.id, id, played))));
+    save.then(() => {
       if (!played) { this.watch.unmuteForPlayed(game.id!); return; }
-      // Under All the row leaves for the collapsed Played section, so say where it went.
+      if (undo.done) return;
       const bellWasOn = this.watch.muteForPlayed(game.id!);
-      const bell = bellWasOn ? 'your alert is off (tap its bell to turn it back on)' : '';
-      const text = [moved, bell].filter(Boolean).join('. ');
-      if (text) this.toast.show({ text: text.charAt(0).toUpperCase() + text.slice(1) + '.' });
+      // Every time, with Undo (owner, Dec 30, 2026), like Remove and Add. Under All the row leaves for
+      // the collapsed Played section, so say where it went.
+      const first = this.filter() === 'all' ? 'Moved to Played' : `Marked ${game.name} as played`;
+      const bell = bellWasOn ? 'Your alert is off (tap its bell to turn it back on)' : '';
+      this.toast.show({ text: [first, bell].filter(Boolean).join('. ') + '.', actionLabel: 'Undo', action: () => undo.run() }, 6000);
     }).catch(err => {
       console.error('Failed to update played', err);
+      if (this.playedUndo() === undo) { this.playedUndo.set(null); if (this.sheet() === 'rate') this.sheet.set(null); }
       this.toast.error(navigator.onLine ? "Couldn't save that. Try again." : "You're offline. Changes to lists need a connection.");
     });
+  }
+
+  /** The rating pop-up's "Not played yet? Undo", while it's open for the game just marked played. */
+  playedUndo = signal<{ done: boolean; run: () => void } | null>(null);
+
+  /**
+   * Undo for Played: back out of Played at once, the pop-up closes, the bell comes back as it was.
+   * A rating picked meanwhile stays (it's an opinion of the game, not of the tick). The save waits
+   * for the Played save, so the two can't land in the wrong order.
+   */
+  private undoPlayed(game: Game, ids: string[], bellBefore: WatchedGame | undefined,
+                     pending: Promise<unknown>, undo: { done: boolean }): void {
+    const list = this.selectedList();
+    if (!list || undo.done) return;
+    undo.done = true;
+    if (this.playedUndo() === undo) this.playedUndo.set(null);
+    if (this.sheet() === 'rate' && this.rating()?.id === game.id) this.sheet.set(null);
+    this.optimistic(gs => gs.map(g => ids.includes(g.id!) ? { ...g, played: false } : g),
+      () => pending.catch(() => undefined).then(() => Promise.all(ids.map(id => this.gameService.setPlayed(list.id, id, false))))).then(() => {
+      this.watch.unmuteForPlayed(game.id!);
+      if (bellBefore) this.watch.restoreWatch(bellBefore);
+    }).catch(() => this.toast.error(navigator.onLine ? "Couldn't undo that. Untick Played on the game instead." : "You're offline. Changes to lists need a connection."));
   }
 
   // ---------- Select several games to remove ----------

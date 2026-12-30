@@ -360,11 +360,14 @@
   }
   @case ('rate') {
     @if (rating(); as g) {
-      <app-sheet [label]="'How was ' + g.name + '?'" (closed)="sheet.set(null)">
+      <app-sheet [label]="'How was ' + g.name + '?'" (closed)="sheet.set(null); playedUndo.set(null)">
         <h2>How was {{ g.name }}?</h2>
         <p class="bl-sheet-note">Your own rating. Friends see it unless you turn that off on Account. Change it any time.</p>
+        @if (playedUndo(); as u) {
+          <p class="rate-undo">Not played yet? <button type="button" class="bl-link-btn" (click)="u.run()">Undo</button></p>
+        }
         <app-rating-controls [game]="g" />
-        <button type="button" class="bl-btn secondary" (click)="sheet.set(null)">Done</button>
+        <button type="button" class="bl-btn secondary" (click)="sheet.set(null); playedUndo.set(null)">Done</button>
       </app-sheet>
     }
   }

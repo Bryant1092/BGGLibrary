@@ -1236,6 +1236,11 @@ Built:
   2-minute rhythm. 25 items, not 100: each is a full game record, so 100 used more data than a few
   single lookups.
 - Left as is: Alerts history looks up its games 4 at a time, only while the tab is open.
+- **Undo for Played** (owner, same day): the message comes every time now, under any filter ("Moved
+  to Played" on All, "Marked Zoo Vadis as played" elsewhere), with Undo, and the "How was …?" pop-up
+  has "Not played yet? Undo" while it's open. Undo moves the game back at once, closes the pop-up,
+  turns the bell back on as it was (`WatchService.restoreWatch`) and keeps any rating picked; its
+  save waits for the Played save so the two can't land in the wrong order (`undoPlayed`).
 
 ## Security review (Dec 29, 2026): to-do
 
