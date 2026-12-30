@@ -1271,6 +1271,17 @@ and deleting a list still need a connection. Limits: no background sync on iPhon
 waiting changes go out while the app is open; Safari can clear them after 7 days unused unless the
 app is on the Home Screen.
 
+## Algorithm review: O(1) / O(log n)? (Dec 30, 2026)
+
+Hot lookups are already O(1) maps/sets: game by id (`gameById`), by name (`byName`, `copiesNamed`),
+cover by id (`thumbById`), flea copies by BGG id (`byBgg`), saved listings, list ids, the Library's
+`fleaByBgg`. Scans timed with the real data (laptop; an iPhone maybe 3-5x slower, still far under a
+16 ms frame): library search per keystroke 0.22-0.26 ms over 9,106 games, library sort by name
+1.1 ms, flea filters 0.4-0.6 ms over 10,696 listings, flea sort by price 2.5 ms. Search matches words
+anywhere in a name, so it scans; a word index would save ~0.2 ms a keystroke for memory and start-up
+work, worth it only at 100k+ items. The other nested loops are over tiny lists (4 rating choices, a
+few map rooms, the selection). Decision: no change; the time goes to the network and drawing.
+
 ## Security review (Dec 29, 2026): to-do
 
 Clean: no secrets in the code or in the git history (detect-secrets on all files; history searched
