@@ -104,6 +104,8 @@ type ListFilter = 'all' | 'toplay' | 'liked' | 'buy' | 'sale';
   // Select mode (pick several games to remove). Custom names on purpose: never .row / .card,
   // which Bootstrap styles app-wide.
   styles: `
+    /* The count changes width as it goes; same-width digits keep it from jiggling. */
+    .check-progress { font-variant-numeric: tabular-nums; }
     .rate-undo { margin: -8px 0 0; font-size: 15px; color: var(--bl-muted); }
     /* iPad split view: the Select bar spans the list column only, not the details pane. */
     .bl-page-list .select-bar { right: auto; width: var(--bl-list-w); }
@@ -323,6 +325,19 @@ export class ListsComponent implements OnInit, OnDestroy {
   private failedIds = signal<Set<string>>(new Set());
   private pendingIds = new Set<string>();
   private detailRequests = new Subject<string[]>();
+  /**
+   * "Checking 12 of 30…" under the list name (Dec 30, 2026). NN/g: a spinner alone is fine for 2-10 s;
+   * past 10 s people need to see how far along it is, and a list of 30-40 games on con Wi-Fi takes
+   * that long. Counts every game queued since the queue was last empty, failed ones included.
+   */
+  checkTotal = signal(0);
+  checkDone = signal(0);
+  private queueDetails(ids: string[]): void {
+    if (this.pendingIds.size === 0) { this.checkTotal.set(0); this.checkDone.set(0); }
+    ids.forEach(id => this.pendingIds.add(id));
+    this.checkTotal.update(n => n + ids.length);
+    this.detailRequests.next(ids);
+  }
   updatedAt = signal<number | null>(null);
   refreshing = signal(false);
 
@@ -614,6 +629,7 @@ export class ListsComponent implements OnInit, OnDestroy {
         catchError(() => of({ id, item: undefined })),
         finalize(() => {
           this.pendingIds.delete(id);
+          this.checkDone.update(n => n + 1);
           if (this.pendingIds.size === 0) {
             this.refreshing.set(false);
             this.updatedAt.set(Date.now());
@@ -693,8 +709,7 @@ export class ListsComponent implements OnInit, OnDestroy {
     if (document.visibilityState !== 'visible' || !this.failedIds().size) return;
     const ids = [...this.failedIds()].filter(id => !this.pendingIds.has(id));
     if (!ids.length) return;
-    ids.forEach(id => this.pendingIds.add(id));
-    this.detailRequests.next(ids);
+    this.queueDetails(ids);
   };
   private retryTimer = setInterval(this.retryFailed, 20_000);
 
@@ -715,8 +730,7 @@ export class ListsComponent implements OnInit, OnDestroy {
       .filter(item => onList.has(item.id) && item.is_checked_out && !this.pendingIds.has(item.id))
       .map(item => item.id);
     if (ids.length) {
-      ids.forEach(id => this.pendingIds.add(id));
-      this.detailRequests.next(ids);
+      this.queueDetails(ids);
     }
   }
 
@@ -796,9 +810,8 @@ export class ListsComponent implements OnInit, OnDestroy {
     if (!ids.length) {
       return;
     }
-    ids.forEach(id => this.pendingIds.add(id));
     this.refreshing.set(true);
-    this.detailRequests.next(ids);
+    this.queueDetails(ids);
   }
 
   /** Set while a refresh the person asked for is running; called once every game is back. */

@@ -1242,6 +1242,16 @@ Built:
   turns the bell back on as it was (`WatchService.restoreWatch`) and keeps any rating picked; its
   save waits for the Played save so the two can't land in the wrong order (`undoPlayed`).
 
+## Progress count and a balanced refresh icon (Dec 30, 2026)
+
+- **My Lists: "Checking 12 of 30…"** under the list name while statuses load (`checkTotal`,
+  `checkDone`, `queueDetails`); "Checking 30 games…" before the first answer, then "Updated just
+  now". NN/g: a spinner alone is for 2-10 s waits; past 10 s show how far along it is, and a list of
+  30-40 games on con Wi-Fi takes that long. Same-width digits so it doesn't jiggle.
+- **New refresh icon** (all three places: My Lists, Events, Account): two arrows on one circle
+  centred on the grid, each the other turned 180°. The old one's circle sat 1 unit above centre
+  (drawing centre 12, 11.09) with one arrowhead on the side, so it looked off and wobbled while spinning.
+
 ## Security review (Dec 29, 2026): to-do
 
 Clean: no secrets in the code or in the git history (detect-secrets on all files; history searched
